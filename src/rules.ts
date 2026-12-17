@@ -39,3 +39,21 @@ export function cells(dfen: string): string[] {
     .replace(/[1-8]/g, (n) => ' '.repeat(+n))
     .split('')
 }
+
+// Only White moves in a puzzle. The black king stays on its opening square,
+// so the first depth that reaches that square in the legal turn tree is optimal.
+export function shortestCapture(opening: Position): number {
+  const target = squares[cells(opening.dfen).indexOf('k')]
+  let level = [opening.moves]
+  for (let depth = 1; level.length; depth++) {
+    const next: MoveTree[] = []
+    for (const moves of level) {
+      for (const move of Object.keys(moves)) {
+        if (move.slice(2, 4) === target) return depth
+        next.push(moves[move])
+      }
+    }
+    level = next
+  }
+  throw new Error('No capture in this position')
+}

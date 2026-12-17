@@ -2,7 +2,15 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource/anton/latin-400.css'
 import './style.css'
 import { piece, pieceNames, icon, spark } from './art.ts'
-import { Game, records, record, duration } from './game.ts'
+import {
+  Game,
+  records,
+  previousRecords,
+  record,
+  duration,
+  efficiency,
+  perfectPoints,
+} from './game.ts'
 import { puzzles } from './puzzles.ts'
 import { position, squares, cells } from './rules.ts'
 
@@ -33,6 +41,7 @@ const icons: Record<string, string> = {
   close: 'close',
   clockLabel: 'timer',
   scoreLabel: 'trophy',
+  total: 'trophy',
 }
 for (const [id, name] of Object.entries(icons))
   $('#' + id).insertAdjacentHTML('afterbegin', icon(name))
@@ -45,6 +54,7 @@ function soundButton() {
   sound.setAttribute('aria-label', sound.title)
 }
 soundButton()
+$('#kingLabel').insertAdjacentHTML('afterbegin', piece('k'))
 function chime(...notes: number[]) {
   if (muted || !window.AudioContext) return
   try {
@@ -140,6 +150,7 @@ function render() {
     })
     .join('')
   $('#points').textContent = String(game.score)
+  $('#kings').textContent = String(game.kings)
 }
 $('#dice').onclick = (e) => {
   const face = (e.target as Element).closest<HTMLButtonElement>('[data-face]')?.dataset.face
@@ -169,7 +180,7 @@ function show(next: typeof state) {
 function home() {
   game = undefined
   cursor = 45
-  $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + '</strong>'
+  $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
 }
 function tick() {
@@ -232,6 +243,7 @@ function choose(i: number) {
   const moves = Object.keys(game.turn.moves)
   const uci = selected + name
   if (selected && moves.includes(uci)) {
+    const before = game.score
     const outcome = game.play(uci, t)
     selected = ''
     if (game.result) {
@@ -240,8 +252,14 @@ function choose(i: number) {
     }
     if (outcome === 'capture') {
       chime(523, 659, 784)
-      flash('+1')
-      hint('King captured! Next puzzle.')
+      const points = game.score - before
+      flash('+' + points)
+      const extra = perfectPoints - points
+      hint(
+        extra === 0
+          ? 'Perfect! +3 points'
+          : '+' + points + ' · ' + extra + ' extra ' + (extra === 1 ? 'move' : 'moves'),
+      )
     } else if (outcome === 'miss') {
       chime(230, 185)
       hint('Out of dice. Try again!')
@@ -309,13 +327,14 @@ function finish() {
   record(result)
   show('finish')
   $('#finish h2').textContent = result.reason === 'complete' ? 'Deck cleared!' : 'Time’s up!'
-  $('#total').innerHTML = piece('k') + result.score
+  $('#finalScore').textContent = String(result.score)
+  $('#unit').textContent = result.score === 1 ? 'point' : 'points'
+  $('#captured').textContent = String(result.kings)
+  $('#perfect').textContent = String(result.perfect)
+  $('#efficiency').textContent = efficiency(result) + '%'
   $('#summary').textContent =
-    (high ? 'New personal best! ' : '') +
-    result.score +
-    ' ' +
-    (result.score === 1 ? 'king' : 'kings') +
-    ' captured · ' +
+    (high ? 'New personal best!' : 'Personal best ' + best() + ' pts') +
+    ' · ' +
     result.skipped +
     ' skipped'
   chime(784, 659, 523)
@@ -352,24 +371,38 @@ $('#help').onclick = () =>
     'How to play',
     `
  <p><b>1. Follow the dice.</b> Each die lets you move one matching white piece once. Use them in any order.</p>
- <p><b>2. Take the black king.</b> Tap a white piece, then a marked square. Capture the king in one turn to score and advance.</p>
- <p><b>3. Beat the clock.</b> Reset a puzzle or skip it for zero points. The same 60 seconds cover the whole run.</p>
+ <p><b>2. Take the black king.</b> Tap a white piece, then a marked square. The shortest capture earns <b>3 points</b>, even if it takes all three dice. Each extra move costs one point, down to 1.</p>
+ <p><b>3. Beat the clock.</b> Reset for a fresh attempt or skip for zero points. The same 60 seconds cover all 30 puzzles.</p>
+ <small>Perfect counts shortest captures. Efficiency compares your points with 3 per captured king.</small>
  <small>Keyboard: arrows to move, Enter to select, Esc to deselect.</small>
  <small><a target="_blank" rel="noopener" href="https://github.com/fortemate/dicechess-blitz">Source code</a> · AGPL-3.0-only · <a target="_blank" rel="noopener" href="./notices.txt">Licenses</a></small>`,
   )
-$('#best').onclick = $('#scores').onclick = () =>
-  modal(
-    'Leaderboard',
-    records.length
-      ? '<p>Top runs on this device</p>' +
-          records
-            .map(
-              (r, i) =>
-                `<div class="rank"><strong>#${i + 1}</strong><span>${new Date(r.date).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span><b>${r.score} ${r.score === 1 ? 'king' : 'kings'}</b></div>`,
-            )
-            .join('')
-      : '<p>Capture your first king to earn a spot on this device’s leaderboard.</p>',
-  )
+function shortDate(date: number) {
+  return new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
+}
+$('#best').onclick = $('#scores').onclick = () => {
+  const current = records.length
+    ? `<table>
+        <caption>Top runs on this device</caption>
+        <thead><tr><th scope="col">Run</th><th scope="col">Points</th><th scope="col">Kings</th><th scope="col">Perfect</th><th scope="col" aria-label="Efficiency">Eff.</th></tr></thead>
+        <tbody>${records
+          .map(
+            (r, i) =>
+              `<tr class="rank"><th scope="row">#${i + 1} <span>${shortDate(r.date)}</span></th><td><b>${r.score}</b></td><td>${r.kings}</td><td>${r.perfect}</td><td>${efficiency(r)}%</td></tr>`,
+          )
+          .join('')}</tbody>
+      </table>
+      <small>Perfect counts shortest captures. Efficiency is your share of possible points for the kings you took.</small>`
+    : '<p>Capture your first king to earn a spot on this device’s leaderboard.</p>'
+  const previous = previousRecords.length
+    ? `<details><summary>Earlier records · kings only</summary><ol>${previousRecords
+        .map(
+          (r) => `<li>${shortDate(r.date)} · ${r.score} ${r.score === 1 ? 'king' : 'kings'}</li>`,
+        )
+        .join('')}</ol></details>`
+    : ''
+  modal('Leaderboard', current + previous)
+}
 $('#start').onclick = $('#again').onclick = start
 $('#back').onclick = home
 $('#skip').onclick = () => action(true)

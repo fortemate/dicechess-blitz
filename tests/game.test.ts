@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Game } from '../src/game.ts'
+import { Game, efficiency, record, records } from '../src/game.ts'
 import { puzzles } from '../src/puzzles.ts'
-import { winningLines, position, step, cells } from '../src/rules.ts'
+import { shortestCapture, winningLines, position, step, cells } from '../src/rules.ts'
 
 test('all puzzles have a valid target, three dice, no promotions and a winning path', () => {
   assert.equal(new Set(puzzles).size, puzzles.length)
@@ -13,6 +13,7 @@ test('all puzzles have a valid target, three dice, no promotions and a winning p
     assert.match(p, / [PNBRQ]{3}$/)
     const wins = winningLines(p)
     assert.ok(wins.length, p)
+    assert.equal(shortestCapture(position(p)), Math.min(...wins.map((line) => line.length)), p)
     assert.ok(wins.every((line) => line.length <= 3 && line.every((m) => m.length === 4)))
   }
 })
@@ -26,7 +27,14 @@ test('one continuous clock, immediate capture, retry and skip', () => {
   assert.equal(game.index, 2)
   assert.equal(game.remaining(1000), 59020)
   game.closed(60020)
-  assert.deepEqual(game.result, { score: 1, skipped: 1, reason: 'time', elapsed: 60000 })
+  assert.deepEqual(game.result, {
+    score: 3,
+    kings: 1,
+    perfect: 1,
+    skipped: 1,
+    reason: 'time',
+    elapsed: 60000,
+  })
 })
 test('late input cannot score even when the last timer tick was delayed', () => {
   for (const time of [59999, 60000, 60200]) {
@@ -34,7 +42,7 @@ test('late input cannot score even when the last timer tick was delayed', () => 
     game.play('f3f7', time)
     game.play('f3f7', time + 1)
     game.skip(time + 1)
-    assert.equal(game.score, time < 60000 ? 1 : 0)
+    assert.equal(game.score, time < 60000 ? 3 : 0)
     assert.equal(game.result?.reason, time < 60000 ? 'complete' : 'time')
   }
 })
@@ -46,9 +54,85 @@ test('a spent die cannot be reused, and a failed turn resets the position', () =
   assert.equal(game.turn.dfen, p)
   assert.equal(game.score, 0)
 })
-test('the entire deck can be cleared', () => {
+test('the shortest solution in every puzzle scores 90 points across the deck', () => {
   const game = new Game(0)
-  for (const p of puzzles) for (const uci of winningLines(p)[0]) game.play(uci, 1000)
-  assert.equal(game.result?.score, puzzles.length)
+  for (const p of puzzles) {
+    const shortest = winningLines(p).sort((a, b) => a.length - b.length)[0]
+    for (const uci of shortest) game.play(uci, 1000)
+  }
+  assert.equal(game.result?.kings, puzzles.length)
+  assert.equal(game.result?.perfect, puzzles.length)
+  assert.equal(efficiency(game), 100)
+  assert.equal(game.result?.score, 90)
   assert.equal(game.result?.reason, 'complete')
+})
+
+test('all six combinations of minimum and actual moves score by excess only', () => {
+  for (const [index, moves, points] of [
+    [0, 'f3f7', 3],
+    [0, 'b3b4 f3f7', 2],
+    [0, 'b3b4 c2a1 f3f7', 1],
+    [4, 'e5c4 e2e7', 3],
+    [4, 'c2c3 e5c4 e2e7', 2],
+    [15, 'a4b2 a1a8 a8e8', 3],
+  ] as const) {
+    const game = new Game(0, [puzzles[index]])
+    for (const move of moves.split(' ')) game.play(move, 1)
+    assert.deepEqual(
+      game.result,
+      {
+        score: points,
+        kings: 1,
+        perfect: points === 3 ? 1 : 0,
+        skipped: 0,
+        elapsed: 1,
+        reason: 'complete',
+      },
+      moves,
+    )
+  }
+})
+test('retry, exhausted dice and skip clear the attempt without reducing the next award', () => {
+  const opening = 'k7/8/8/8/8/8/8/R1K5 w - - 0 1 RBP'
+  const game = new Game(0, [puzzles[0], opening, puzzles[0]])
+  assert.equal(efficiency(game), 0)
+  game.play('b3b4', 100)
+  game.skip(200)
+  assert.equal(game.play('a1a2', 300), 'miss')
+  game.play('a1a8', 400)
+  game.play('b3b4', 500)
+  game.retry(600)
+  game.play('f3f7', 700)
+  assert.deepEqual(game.result, {
+    score: 6,
+    kings: 2,
+    perfect: 2,
+    skipped: 1,
+    elapsed: 700,
+    reason: 'complete',
+  })
+  assert.equal(efficiency(game), 100)
+  assert.equal(efficiency({ score: 38, kings: 15 }), 84)
+})
+test('rank by points, then kings, keeping only the best five nonzero runs', () => {
+  const submit = (score: number, kings: number, perfect: number) =>
+    record({ score, kings, perfect, skipped: 0, elapsed: 60000, reason: 'time' })
+  submit(0, 0, 0)
+  assert.equal(records.length, 0)
+  submit(6, 2, 2)
+  submit(6, 3, 1)
+  submit(5, 4, 0)
+  submit(1, 1, 0)
+  submit(90, 30, 30)
+  submit(2, 1, 0)
+  assert.deepEqual(
+    records.map((r) => [r.score, r.kings]),
+    [
+      [90, 30],
+      [6, 3],
+      [6, 2],
+      [5, 4],
+      [2, 1],
+    ],
+  )
 })

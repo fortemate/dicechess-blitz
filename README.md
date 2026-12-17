@@ -1,6 +1,6 @@
 # Dice Chess Blitz
 
-Capture as many kings as you can in **60 seconds**. A solo, offline-friendly puzzle sprint
+Capture kings in **60 seconds** and earn up to **90 points**. A solo, offline-friendly puzzle sprint
 for the Cloud9 × JetBrains Event Mini Game category.
 
 ![Dice Chess Blitz start screen with the opening puzzle](docs/preview.png)
@@ -9,15 +9,28 @@ for the Cloud9 × JetBrains Event Mini Game category.
 
 Choose **Start game**. Each of the three dice lets you move one matching white piece once.
 Tap a white piece or its die, then a marked square. The same piece can move twice if you have
-two matching dice. Capture the black king to score one point and advance immediately.
+two matching dice. Capture the black king to score and advance immediately.
 For the opening puzzle, take the rook on f3 straight up to f7.
+
+## Scoring
+
+The shortest legal capture from the starting position earns **3 points**, whether
+it takes one, two or three moves. One extra move earns **2 points** and two extra
+moves earn **1 point**. On the first puzzle, moving a pawn before the winning rook
+move earns 2 points. Only moves in the successful attempt count.
+
+**Perfect** counts shortest captures. **Efficiency** is the percentage of available
+points earned for captured kings, rounded to the nearest whole percent. A run with
+no captures shows 0%. Skips earn no points and do not enter the percentage.
 
 - Use the arrow keys to navigate, Enter or Space to select and Escape to deselect.
 - **Reset** restores the puzzle and dice. **Skip** advances without scoring. Neither stops the clock.
 - Running out of moves automatically resets that position. The run ends when the clock expires
   or all 30 puzzles have been played. The result screen resets after 10 seconds.
 - Every run has the same puzzle order. The top five scoring runs are kept in the current
-  browser. Storage availability for local files varies. No accounts or server are required.
+  browser. Ties are settled by more kings, then less time, then fewer skips. Earlier
+  kings-only records remain available separately. Storage availability for local files
+  varies. No accounts or server are required.
 
 ## Run locally
 

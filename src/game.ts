@@ -1,12 +1,28 @@
-import { captured, position, step, type Position } from './rules.ts'
+import { captured, position, shortestCapture, step, type Position } from './rules.ts'
 import { puzzles } from './puzzles.ts'
 
 export const duration = 60_000
+export const perfectPoints = 3
 export type Reason = 'time' | 'complete'
-export type Result = { score: number; skipped: number; elapsed: number; reason: Reason }
+export type Result = {
+  score: number
+  kings: number
+  perfect: number
+  skipped: number
+  elapsed: number
+  reason: Reason
+}
+export function efficiency({ score, kings }: Pick<Result, 'score' | 'kings'>) {
+  return kings ? Math.round((100 * score) / (perfectPoints * kings)) : 0
+}
+
 export class Game {
   index = 0
   score = 0
+  kings = 0
+  perfect = 0
+  private opening: Position
+  private moves = 0
   turn: Position
   result?: Result
   readonly start: number
@@ -14,7 +30,7 @@ export class Game {
   constructor(now: number, deck: readonly string[] = puzzles) {
     this.start = now
     this.deck = deck
-    this.turn = position(deck[0])
+    this.opening = this.turn = position(deck[0])
   }
   remaining(now: number) {
     return Math.max(0, duration - (now - this.start))
@@ -26,7 +42,9 @@ export class Game {
   private finish(now: number, reason: Reason) {
     this.result = {
       score: this.score,
-      skipped: this.index - this.score,
+      kings: this.kings,
+      perfect: this.perfect,
+      skipped: this.index - this.kings,
       elapsed: Math.min(duration, now - this.start),
       reason,
     }
@@ -34,19 +52,28 @@ export class Game {
   private advance(now: number) {
     this.index++
     if (this.index === this.deck.length) this.finish(now, 'complete')
-    else this.turn = position(this.deck[this.index])
+    else {
+      this.opening = position(this.deck[this.index])
+      this.retry(now)
+    }
   }
   skip(now: number) {
     if (!this.closed(now)) this.advance(now)
   }
   retry(now: number) {
-    if (!this.closed(now)) this.turn = position(this.deck[this.index])
+    if (this.closed(now)) return
+    this.turn = this.opening
+    this.moves = 0
   }
   play(uci: string, now: number) {
     if (this.closed(now)) return 'closed'
     this.turn = step(this.turn, uci)
+    this.moves++
     if (captured(this.turn)) {
-      this.score++
+      const extra = this.moves - shortestCapture(this.opening)
+      this.score += Math.max(1, perfectPoints - extra)
+      this.kings++
+      if (extra === 0) this.perfect++
       this.advance(now)
       return 'capture'
     }
@@ -59,22 +86,16 @@ export class Game {
 }
 
 export type Entry = Result & { date: number }
-const key = 'fortemate.blitz.sprint-1'
-function read(): Entry[] {
+const key = 'fortemate.blitz.sprint-2'
+function read<T>(storageKey: string, valid: (entry: T) => boolean): T[] {
   if (typeof window === 'undefined') return []
   try {
-    const data = JSON.parse(localStorage.getItem(key) ?? '[]')
+    const data = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
     return Array.isArray(data)
       ? data
           .filter(
             (v) =>
-              v &&
-              Number.isInteger(v.score) &&
-              v.score > 0 &&
-              v.score <= puzzles.length &&
-              Number.isFinite(v.date) &&
-              Number.isFinite(v.elapsed) &&
-              Number.isInteger(v.skipped),
+              v && Number.isFinite(v.date) && Number.isInteger(v.score) && v.score > 0 && valid(v),
           )
           .slice(0, 5)
       : []
@@ -82,12 +103,36 @@ function read(): Entry[] {
     return []
   }
 }
-export let records = read()
+// Earlier runs stored only king counts. Keep them readable without inventing point values.
+export const previousRecords = read<Pick<Entry, 'date' | 'score'>>(
+  'fortemate.blitz.sprint-1',
+  (v) => v.score <= puzzles.length,
+)
+export let records = read<Entry>(
+  key,
+  (v) =>
+    Number.isInteger(v.kings) &&
+    v.kings > 0 &&
+    v.kings <= puzzles.length &&
+    Number.isInteger(v.perfect) &&
+    v.perfect >= 0 &&
+    v.perfect <= v.kings &&
+    v.score >= v.kings + 2 * v.perfect &&
+    v.score <= 2 * v.kings + v.perfect &&
+    Number.isFinite(v.elapsed) &&
+    Number.isInteger(v.skipped) &&
+    v.skipped >= 0 &&
+    v.kings + v.skipped <= puzzles.length,
+)
 export function record(result: Result) {
   if (result.score === 0) return
   records = [...records, { ...result, date: Date.now() }]
-    .sort((a, b) => b.score - a.score || a.elapsed - b.elapsed || a.skipped - b.skipped)
+    .sort(
+      (a, b) =>
+        b.score - a.score || b.kings - a.kings || a.elapsed - b.elapsed || a.skipped - b.skipped,
+    )
     .slice(0, 5)
+  if (typeof window === 'undefined') return
   try {
     localStorage.setItem(key, JSON.stringify(records))
   } catch {
