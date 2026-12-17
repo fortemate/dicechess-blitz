@@ -18,7 +18,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
     "@fontsource/anton": "5.3.1",
-    "@fortemate/dicechess-engine": "0.14.9"
+    "@fortemate/dicechess-engine": "0.19.3"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
