@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#eeeaff" />
+    <title>Dice Chess Blitz · Fortemate</title>
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img width="40" height="40" src="/mark.svg" alt="" />Fortemate</div>
+      <nav aria-label="Game controls">
+        <button id="scores" class="tool" aria-label="Leaderboard"><span>Leaderboard</span></button>
+        <button id="help" class="tool" aria-label="How to play"><span>How to play</span></button>
+        <button id="exit" class="tool" hidden><span>End run</span></button>
+        <button id="sound" class="tool" aria-label="Mute sound"></button>
+      </nav>
+    </header>
+    <main>
+      <section id="panel" aria-label="Dice Chess Blitz">
+        <div id="home">
+          <h1 aria-label="Dice Chess Blitz">
+            <span class="title top" data-label="DICE CHESS">DICE CHESS</span>
+            <span class="title bottom" data-label="BLITZ">BLITZ</span>
+            <img class="diceArt" alt="" src="/dice.svg" />
+            <i class="speed"></i>
+          </h1>
+          <p class="pitch">
+            Capture as many kings as you can<br />
+            in <strong>60 seconds.</strong>
+          </p>
+          <button class="primary" id="start">Start game</button>
+          <button id="best"></button>
+        </div>
+        <div id="run" hidden>
+          <div class="meters">
+            <div><small id="clockLabel">Time left</small><strong id="clock">1:00</strong></div>
+            <div><small id="scoreLabel">Kings</small><strong id="points">0</strong></div>
+          </div>
+          <div class="track"><div></div></div>
+          <h2>Capture the king!</h2>
+          <div id="dice" aria-label="Dice"></div>
+          <div id="hint" role="status"></div>
+          <div class="actions">
+            <button id="retry" class="tool">Reset</button>
+            <button id="skip" class="tool">Skip</button>
+          </div>
+        </div>
+        <div id="finish" hidden>
+          <h2></h2>
+          <div id="total"></div>
+          <p id="summary"></p>
+          <button id="again" class="primary">Play again</button>
+          <button id="back">Back to home</button>
+        </div>
+      </section>
+      <section id="stage" aria-label="Chessboard">
+        <div class="frame">
+          <div id="board" role="group" aria-label="White to move"></div>
+          <svg class="route" viewBox="0 0 800 800" aria-hidden="true">
+            <path
+              stroke="#211d42"
+              stroke-width="14"
+              d="M550 491V252"
+              stroke-linecap="round"
+              stroke-dasharray="14 27"
+            />
+            <path
+              fill="#ffdb48"
+              stroke="#211d42"
+              stroke-width="6"
+              stroke-linejoin="round"
+              d="M550 204 515 256 550 246 585 256Z"
+            />
+          </svg>
+        </div>
+        <div id="flash" aria-hidden="true"></div>
+      </section>
+    </main>
+    <dialog aria-labelledby="modalTitle">
+      <button id="close" class="tool" aria-label="Close dialog"></button>
+      <h2 id="modalTitle"></h2>
+      <div id="content"></div>
+      <button class="primary" id="accept">Got it</button>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
