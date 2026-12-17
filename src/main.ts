@@ -87,68 +87,71 @@ $('#sound').onclick = () => {
 const tiles = squares.map((name, i) => {
   const b = document.createElement('button')
   b.type = 'button'
+  b.className = 'cell'
+  b.classList.toggle('dark', ((i % 8) + Math.floor(i / 8)) % 2 === 1)
   b.dataset.square = name
   b.onclick = () => choose(i)
   board.append(b)
   return b
 })
-function render() {
-  const p = game?.turn ?? demo,
-    pieces = cells(p.dfen),
-    moves = Object.keys(p.moves)
-  const active = state === 'run',
-    home = state === 'home'
-  for (const [i, tile] of tiles.entries()) {
-    const name = squares[i],
-      c = pieces[i],
-      target = selected && moves.includes(selected + name)
-    const enabled = moves.some((m) => m.startsWith(name))
-    const file = i % 8,
-      rank = Math.floor(i / 8)
-    const label =
-      c === ' '
-        ? 'empty'
-        : (c === c.toLowerCase() ? 'black ' : 'white ') + pieceNames[c.toLowerCase()]
-    tile.className =
-      'cell ' +
-      ((file + rank) % 2 ? 'dark ' : '') +
-      (c === 'k' ? 'king ' : '') +
-      (enabled ? 'playable ' : '') +
-      (home && name === 'f3' ? 'origin ' : '') +
-      (active && enabled ? 'enabled ' : '') +
-      (selected === name ? 'selected ' : '') +
-      (target ? 'dest ' : '') +
-      (target && c !== ' ' ? 'take ' : '')
-    tile.tabIndex = cursor === i ? 0 : -1
-    tile.disabled = state === 'finish'
-    tile.setAttribute(
-      'aria-label',
-      name +
-        ', ' +
-        label +
-        (target ? ', move here' : enabled ? ', playable' : '') +
-        (selected === name ? ', selected' : ''),
-    )
-    if (tile.dataset.piece !== c) {
-      tile.innerHTML =
-        (c === ' ' ? '' : piece(c)) +
-        (file === 0 ? '<b>' + name[1] + '</b>' : '') +
-        (rank === 7 ? '<em>' + name[0] + '</em>' : '')
-      tile.dataset.piece = c
-    }
-  }
-  if (!game || !active) return
-  const dice = puzzles[game.index].split(' ')[6]
-  let left = p.dfen.split(' ')[6] ?? ''
+function pieceLabel(c: string) {
+  if (c === ' ') return 'empty'
+  const color = c === c.toLowerCase() ? 'black' : 'white'
+  return color + ' ' + pieceNames[c.toLowerCase()]
+}
+
+function renderSquare(i: number, c: string, moves: string[]) {
+  const tile = tiles[i]
+  const name = squares[i]
+  const target = selected !== '' && moves.includes(selected + name)
+  const enabled = moves.some((move) => move.startsWith(name))
+  tile.classList.toggle('king', c === 'k')
+  tile.classList.toggle('playable', enabled)
+  tile.classList.toggle('origin', state === 'home' && name === 'f3')
+  tile.classList.toggle('enabled', state === 'run' && enabled)
+  tile.classList.toggle('selected', selected === name)
+  tile.classList.toggle('dest', target)
+  tile.classList.toggle('take', target && c !== ' ')
+  tile.tabIndex = cursor === i ? 0 : -1
+  tile.disabled = state === 'finish'
+
+  const label = [name, pieceLabel(c)]
+  if (target) label.push('move here')
+  else if (enabled) label.push('playable')
+  if (selected === name) label.push('selected')
+  tile.setAttribute('aria-label', label.join(', '))
+
+  if (tile.dataset.piece === c) return
+  tile.innerHTML =
+    (c === ' ' ? '' : piece(c)) +
+    (name.startsWith('a') ? '<b>' + name[1] + '</b>' : '') +
+    (name.endsWith('1') ? '<em>' + name[0] + '</em>' : '')
+  tile.dataset.piece = c
+}
+
+function renderDice(dice: string, remaining: string, pieces: string[], moves: string[]) {
+  let left = remaining
   $('#dice').innerHTML = [...dice]
     .map((c) => {
-      const spent = !left.includes(c)
-      left = left.replace(c, '')
-      const valid = moves.some((m) => pieces[squares.indexOf(m.slice(0, 2))] === c)
       const name = pieceNames[c.toLowerCase()]
-      return `<button ${spent || !valid ? 'disabled' : ''} data-face="${c}" class="die ${spent ? 'used' : valid ? '' : 'blocked'}" aria-label="${name}${spent ? ', used' : valid ? '' : ', blocked'}" title="${name}">${piece(c)}</button>`
+      let status = ''
+      if (!left.includes(c)) status = 'used'
+      else if (!moves.some((move) => pieces[squares.indexOf(move.slice(0, 2))] === c))
+        status = 'blocked'
+      left = left.replace(c, '')
+      const label = status ? name + ', ' + status : name
+      return `<button ${status ? 'disabled' : ''} data-face="${c}" class="die ${status}" aria-label="${label}" title="${name}">${piece(c)}</button>`
     })
     .join('')
+}
+
+function render() {
+  const p = game?.turn ?? demo
+  const pieces = cells(p.dfen)
+  const moves = Object.keys(p.moves)
+  pieces.forEach((c, i) => renderSquare(i, c, moves))
+  if (!game || state !== 'run') return
+  renderDice(puzzles[game.index].split(' ')[6], p.dfen.split(' ')[6] ?? '', pieces, moves)
   $('#points').textContent = String(game.score)
   $('#kings').textContent = String(game.kings)
 }
@@ -220,13 +223,41 @@ function flash(message: string) {
   const el = $('#flash')
   clearTimeout(flashTimer)
   el.textContent = message
-  el.className = ''
-  void el.offsetWidth
   el.className = 'pop'
+  // Restart the score pop even when two captures land within one animation.
+  for (const animation of el.getAnimations()) {
+    animation.cancel()
+    animation.play()
+  }
   flashTimer = window.setTimeout(() => {
     el.className = ''
   }, 570)
 }
+function playMove(round: Game, uci: string, t: number) {
+  const before = round.score
+  const outcome = round.play(uci, t)
+  selected = ''
+  if (round.result) {
+    finish()
+    return
+  }
+  if (outcome === 'capture') {
+    chime(523, 659, 784)
+    const points = round.score - before
+    flash('+' + points)
+    const extra = perfectPoints - points
+    const unit = extra === 1 ? 'move' : 'moves'
+    hint(extra === 0 ? 'Perfect! +3 points' : `+${points} · ${extra} extra ${unit}`)
+  } else if (outcome === 'miss') {
+    chime(230, 185)
+    hint('Out of dice. Try again!')
+  } else {
+    chime(415)
+    hint()
+  }
+  render()
+}
+
 function choose(i: number) {
   const name = squares[i]
   if (state === 'home') {
@@ -243,28 +274,10 @@ function choose(i: number) {
   const moves = Object.keys(game.turn.moves)
   const uci = selected + name
   if (selected && moves.includes(uci)) {
-    const before = game.score
-    const outcome = game.play(uci, t)
-    selected = ''
-    if (game.result) {
-      finish()
-      return
-    }
-    if (outcome === 'capture') {
-      chime(523, 659, 784)
-      const points = game.score - before
-      flash('+' + points)
-      const extra = perfectPoints - points
-      const unit = extra === 1 ? 'move' : 'moves'
-      hint(extra === 0 ? 'Perfect! +3 points' : `+${points} · ${extra} extra ${unit}`)
-    } else if (outcome === 'miss') {
-      chime(230, 185)
-      hint('Out of dice. Try again!')
-    } else {
-      chime(415)
-      hint()
-    }
-  } else if (name === selected) {
+    playMove(game, uci, t)
+    return
+  }
+  if (name === selected) {
     selected = ''
     hint()
   } else if (moves.some((m) => m.startsWith(name))) {

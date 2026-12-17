@@ -30,6 +30,9 @@ button {
   background: none;
   border: 0;
   font: inherit;
+  justify-content: center;
+  gap: 0.55em;
+  font-weight: 800;
   cursor: pointer;
   padding: 0;
   touch-action: manipulation;
@@ -59,11 +62,6 @@ main,
 #total {
   display: flex;
   align-items: center;
-}
-button {
-  justify-content: center;
-  gap: 0.55em;
-  font-weight: 800;
 }
 header {
   margin: 0 auto;
@@ -294,6 +292,10 @@ h1 .spark:last-of-type {
   overflow: hidden;
 }
 #board {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
@@ -551,6 +553,7 @@ h2 {
   z-index: 2;
 }
 #hint {
+  display: block;
   font-size: clamp(15px, 4.2cqw, 21px);
   min-height: 2.6em;
   font-weight: 650;
