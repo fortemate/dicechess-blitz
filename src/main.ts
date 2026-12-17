@@ -4,7 +4,7 @@ import './style.css'
 import { piece, pieceNames, icon, spark } from './art.ts'
 import {
   Game,
-  records,
+  getRecords,
   previousRecords,
   record,
   duration,
@@ -28,7 +28,7 @@ let frame = 0,
   hintTimer = 0,
   flashTimer = 0
 let state: 'home' | 'run' | 'finish' = 'home'
-const best = () => records[0]?.score ?? 0
+const best = () => getRecords()[0]?.score ?? 0
 const now = () => performance.now()
 const icons: Record<string, string> = {
   start: 'play',
@@ -255,11 +255,8 @@ function choose(i: number) {
       const points = game.score - before
       flash('+' + points)
       const extra = perfectPoints - points
-      hint(
-        extra === 0
-          ? 'Perfect! +3 points'
-          : '+' + points + ' · ' + extra + ' extra ' + (extra === 1 ? 'move' : 'moves'),
-      )
+      const unit = extra === 1 ? 'move' : 'moves'
+      hint(extra === 0 ? 'Perfect! +3 points' : `+${points} · ${extra} extra ${unit}`)
     } else if (outcome === 'miss') {
       chime(230, 185)
       hint('Out of dice. Try again!')
@@ -381,6 +378,7 @@ function shortDate(date: number) {
   return new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }
 $('#best').onclick = $('#scores').onclick = () => {
+  const records = getRecords()
   const current = records.length
     ? `<table>
         <caption>Top runs on this device</caption>

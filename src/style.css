@@ -1016,12 +1016,10 @@ summary {
   }
   #total {
     font-size: 18cqw;
+    margin: 3cqw auto;
   }
   #finish h2 {
     font-size: 9cqw;
-  }
-  #total {
-    margin: 3cqw auto;
   }
   .stats {
     margin: 3cqw 1cqw 5cqw;
