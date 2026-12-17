@@ -32,6 +32,9 @@
         Fortemate
       </div>
       <nav aria-label="Game controls">
+        <button id="booth" class="tool" aria-label="Booth mode" aria-pressed="false">
+          <span>Booth mode</span>
+        </button>
         <button id="scores" class="tool" aria-label="Leaderboard"><span>Leaderboard</span></button>
         <button id="help" class="tool" aria-label="How to play"><span>How to play</span></button>
         <button id="exit" class="tool" aria-label="End run" hidden><span>End run</span></button>
@@ -120,6 +123,28 @@
       <div id="content"></div>
       <button class="primary" id="accept">Got it</button>
     </dialog>
+    <template id="spectator">
+      <div class="billboard">
+        <div class="masthead">
+          <div class="wordmark"><img src="/blitz.svg" alt="" />Dice Chess <b>Blitz</b></div>
+          <div class="eventDate"></div>
+          <button class="expand" aria-label="Enter fullscreen" title="Enter fullscreen"></button>
+        </div>
+        <div class="mirror" inert></div>
+        <div class="standings">
+          <section class="live">
+            <div class="liveLine"><span class="phase"></span><strong class="timer"></strong></div>
+            <div class="lineup">
+              <div class="entrant" dir="auto"></div>
+              <div class="roll" inert></div>
+            </div>
+            <div class="details"></div>
+          </section>
+          <h2 class="leaders">Today's top 5</h2>
+          <ol class="places"></ol>
+        </div>
+      </div>
+    </template>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

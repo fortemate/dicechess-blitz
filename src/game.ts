@@ -108,9 +108,12 @@ export const previousRecords = read<Pick<Entry, 'date' | 'score'>>(
   'fortemate.blitz.sprint-1',
   (v) => v.score <= puzzles.length,
 )
-let records = read<Entry>(
-  key,
-  (v) =>
+export function validResult(v: Result) {
+  return (
+    Number.isInteger(v.score) &&
+    v.score > 0 &&
+    v.elapsed >= 0 &&
+    v.elapsed <= duration &&
     Number.isInteger(v.kings) &&
     v.kings > 0 &&
     v.kings <= puzzles.length &&
@@ -122,19 +125,19 @@ let records = read<Entry>(
     Number.isFinite(v.elapsed) &&
     Number.isInteger(v.skipped) &&
     v.skipped >= 0 &&
-    v.kings + v.skipped <= puzzles.length,
-)
+    v.kings + v.skipped <= puzzles.length
+  )
+}
+export function compareRuns(a: Result, b: Result) {
+  return b.score - a.score || b.kings - a.kings || a.elapsed - b.elapsed || a.skipped - b.skipped
+}
+let records = read<Entry>(key, validResult)
 export function getRecords(): readonly Readonly<Entry>[] {
   return records
 }
 export function record(result: Result) {
   if (result.score === 0) return
-  records = [...records, { ...result, date: Date.now() }]
-    .sort(
-      (a, b) =>
-        b.score - a.score || b.kings - a.kings || a.elapsed - b.elapsed || a.skipped - b.skipped,
-    )
-    .slice(0, 5)
+  records = [...records, { ...result, date: Date.now() }].sort(compareRuns).slice(0, 5)
   if (typeof window === 'undefined') return
   try {
     localStorage.setItem(key, JSON.stringify(records))
