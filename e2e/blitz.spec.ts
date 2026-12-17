@@ -13,13 +13,15 @@ test('capture, reset, skip, expiry, leaderboard and replay', async ({ page }, in
   await expect(page.locator('.used')).toHaveCount(0)
   await press('[data-face=R]')
   await press('[data-square=f7]')
-  await expect(page.locator('#points')).toHaveText('1')
+  await expect(page.locator('#points')).toHaveText('3')
   await press('[data-square=g3]')
   await press('[data-square=c7]')
-  await expect(page.locator('#points')).toHaveText('2')
+  await expect(page.locator('#points')).toHaveText('6')
   await press('#skip')
   await page.clock.fastForward(60001)
-  await expect(page.locator('#summary')).toContainText('2 kings captured · 1 skipped')
+  await expect(page.locator('#summary')).toContainText('1 skipped')
+  await expect(page.locator('#finalScore')).toHaveText('6')
+  await expect(page.locator('.stats dd')).toHaveText(['2', '2', '100%'])
   await press('#again')
   await expect(page.locator('#points')).toHaveText('0')
   await press('#exit')
@@ -27,7 +29,7 @@ test('capture, reset, skip, expiry, leaderboard and replay', async ({ page }, in
   await page.reload()
   await press('#scores')
   await expect(page.locator('.rank')).toHaveCount(1)
-  await expect(page.locator('.rank')).toContainText('2 kings')
+  await expect(page.locator('.rank td')).toHaveText(['6', '2', '2', '100%'])
 })
 test('keyboard and automatic reset after a round', async ({ page }) => {
   await page.clock.install()
@@ -37,7 +39,7 @@ test('keyboard and automatic reset after a round', async ({ page }) => {
   await page.keyboard.press('Enter')
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
-  await expect(page.locator('#points')).toHaveText('1')
+  await expect(page.locator('#points')).toHaveText('3')
   await page.clock.fastForward(60100)
   await expect(page.locator('#finish')).toBeVisible()
   await page.clock.fastForward(10100)
@@ -62,7 +64,7 @@ test('standalone file plays without network, including help and licenses', async
   await page.locator('#accept').click()
   await page.locator('[data-square=f3]').click()
   await page.locator('[data-square=f7]').click()
-  await expect(page.locator('#points')).toHaveText('1')
+  await expect(page.locator('#points')).toHaveText('3')
 })
 test('a booth can serve 20 players without leaking the previous run', async ({ page }) => {
   await page.clock.install()
@@ -74,9 +76,44 @@ test('a booth can serve 20 players without leaking the previous run', async ({ p
     await page.locator('[data-square=f3]').click()
     await page.locator('[data-square=f7]').click()
     await page.clock.fastForward(60100)
-    await expect(page.locator('#summary')).toContainText('1 king captured')
+    await expect(page.locator('#captured')).toHaveText('1')
+    await expect(page.locator('#finalScore')).toHaveText('3')
     await page.locator('#back').click()
   }
   await page.locator('#scores').click()
   await expect(page.locator('.rank')).toHaveCount(5)
+})
+test('mixed captures, points and original kings-only records stay distinct after reload', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.goto('/')
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'fortemate.blitz.sprint-1',
+      JSON.stringify([{ score: 17, date: Date.now(), elapsed: 60000, skipped: 1 }]),
+    ),
+  )
+  await page.reload()
+  await expect(page.locator('#best')).toContainText('0 pts')
+  await page.locator('#start').click()
+  for (const [squares, award] of [
+    ['b3 b4 c2 a1 f3 f7', '+1'],
+    ['b3 a1 g3 c7', '+2'],
+    ['e5 g6', '+3'],
+  ]) {
+    for (const sq of squares.split(' ')) await page.locator('[data-square=' + sq + ']').click()
+    await expect(page.locator('#flash')).toHaveText(award)
+  }
+  await expect(page.locator('#points')).toHaveText('6')
+  await expect(page.locator('#kings')).toHaveText('3')
+  await page.clock.fastForward(60100)
+  await expect(page.locator('#summary')).toContainText('New personal best!')
+  await expect(page.locator('.stats dd')).toHaveText(['3', '1', '67%'])
+  await page.reload()
+  await expect(page.locator('#best')).toContainText('6 pts')
+  await page.locator('#best').click()
+  await expect(page.locator('.rank td')).toHaveText(['6', '3', '1', '67%'])
+  await page.locator('summary').click()
+  await expect(page.locator('details li')).toContainText('17 kings')
 })

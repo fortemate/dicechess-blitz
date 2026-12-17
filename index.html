@@ -21,7 +21,7 @@
       <nav aria-label="Game controls">
         <button id="scores" class="tool" aria-label="Leaderboard"><span>Leaderboard</span></button>
         <button id="help" class="tool" aria-label="How to play"><span>How to play</span></button>
-        <button id="exit" class="tool" hidden><span>End run</span></button>
+        <button id="exit" class="tool" aria-label="End run" hidden><span>End run</span></button>
         <button id="sound" class="tool" aria-label="Mute sound"></button>
       </nav>
     </header>
@@ -35,8 +35,8 @@
             <i class="speed"></i>
           </h1>
           <p class="pitch">
-            Capture as many kings as you can<br />
-            in <strong>60 seconds.</strong>
+            Capture kings in <strong>60 seconds.</strong><br />
+            Shortest captures earn 3 points.
           </p>
           <button class="primary" id="start">Start game</button>
           <button id="best"></button>
@@ -44,7 +44,8 @@
         <div id="run" hidden>
           <div class="meters">
             <div><small id="clockLabel">Time left</small><strong id="clock">1:00</strong></div>
-            <div><small id="scoreLabel">Kings</small><strong id="points">0</strong></div>
+            <div><small id="kingLabel">Kings</small><strong id="kings">0</strong></div>
+            <div><small id="scoreLabel">Points</small><strong id="points">0</strong></div>
           </div>
           <div class="track"><div></div></div>
           <h2>Capture the king!</h2>
@@ -57,8 +58,22 @@
         </div>
         <div id="finish" hidden>
           <h2></h2>
-          <div id="total"></div>
+          <div id="total"><span id="finalScore"></span> <span id="unit"></span></div>
           <p id="summary"></p>
+          <dl class="stats">
+            <div>
+              <dt>Kings</dt>
+              <dd id="captured"></dd>
+            </div>
+            <div>
+              <dt>Perfect</dt>
+              <dd id="perfect"></dd>
+            </div>
+            <div>
+              <dt>Efficiency</dt>
+              <dd id="efficiency"></dd>
+            </div>
+          </dl>
           <button id="again" class="primary">Play again</button>
           <button id="back">Back to home</button>
         </div>
