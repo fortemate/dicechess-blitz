@@ -1,0 +1,40 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: wednesday
+      time: '08:00'
+      timezone: Europe/Riga
+    open-pull-requests-limit: 4
+    labels: [dependencies]
+    commit-message:
+      prefix: chore
+    groups:
+      development-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+      fonts:
+        patterns: ['@fontsource/*', '@fontsource-variable/*']
+        update-types: [minor, patch]
+    ignore:
+      # Update the type definitions alongside the runtime in .node-version.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: '08:00'
+      timezone: Europe/Riga
+    open-pull-requests-limit: 3
+    labels: [ci-cd, dependencies]
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]

@@ -3,6 +3,9 @@
 Capture kings in **60 seconds** and earn up to **90 points**. A solo, offline-friendly puzzle sprint
 for the Cloud9 × JetBrains Event Mini Game category.
 
+[Play Dice Chess Blitz](https://fortemate.github.io/dicechess-blitz/) ·
+[Open the standalone HTML](https://fortemate.github.io/dicechess-blitz/Dice-Chess-Blitz.html)
+
 ![Dice Chess Blitz start screen with the opening puzzle](docs/preview.png)
 
 ## Play
@@ -46,8 +49,24 @@ Open the URL Vite prints. For a booth, run `npm run build` and copy
 `dist/Dice-Chess-Blitz.html` to the machine. Open that single file in a modern browser,
 even without a network. Alternatively serve the whole `dist/` directory over HTTP.
 
-For browser tests install Google Chrome, run `npx playwright install webkit`, then
-`npm run build` and `npm run test:e2e`. Playwright starts its own production preview.
+Run `npm run check` to check formatting, run the puzzle tests, type-check the
+client and build both editions. For browser tests install Google Chrome, run
+`npx playwright install webkit`, then `npm run test:e2e`. Playwright starts
+its own production preview.
+
+## Checks and delivery
+
+Pull requests run the same checks plus Playwright in Chromium and touch-emulated
+WebKit. Dependency review flags newly introduced high and critical vulnerabilities.
+Dependabot checks npm and GitHub Actions weekly. Changes go through pull requests.
+
+Each successful build saves the standalone HTML as the `dice-chess-blitz` artifact
+for 14 days. Pushes to `main` deploy the tested site to GitHub Pages. To redeploy,
+run **CI** on `main` with the tag field empty.
+
+To prepare a release, run **CI** on `main` with a new tag such as `v0.1.0`.
+This creates an unpublished draft with the tested HTML and notes grouped by
+pull request labels. Review and publish it manually in GitHub Releases.
 
 ## How it works
 
