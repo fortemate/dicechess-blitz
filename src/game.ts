@@ -108,7 +108,7 @@ export const previousRecords = read<Pick<Entry, 'date' | 'score'>>(
   'fortemate.blitz.sprint-1',
   (v) => v.score <= puzzles.length,
 )
-export let records = read<Entry>(
+let records = read<Entry>(
   key,
   (v) =>
     Number.isInteger(v.kings) &&
@@ -124,6 +124,9 @@ export let records = read<Entry>(
     v.skipped >= 0 &&
     v.kings + v.skipped <= puzzles.length,
 )
+export function getRecords(): readonly Readonly<Entry>[] {
+  return records
+}
 export function record(result: Result) {
   if (result.score === 0) return
   records = [...records, { ...result, date: Date.now() }]

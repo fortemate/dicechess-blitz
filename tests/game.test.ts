@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Game, efficiency, record, records } from '../src/game.ts'
+import { Game, efficiency, record, getRecords } from '../src/game.ts'
 import { puzzles } from '../src/puzzles.ts'
 import { shortestCapture, winningLines, position, step, cells } from '../src/rules.ts'
 
@@ -118,7 +118,7 @@ test('rank by points, then kings, keeping only the best five nonzero runs', () =
   const submit = (score: number, kings: number, perfect: number) =>
     record({ score, kings, perfect, skipped: 0, elapsed: 60000, reason: 'time' })
   submit(0, 0, 0)
-  assert.equal(records.length, 0)
+  assert.equal(getRecords().length, 0)
   submit(6, 2, 2)
   submit(6, 3, 1)
   submit(5, 4, 0)
@@ -126,7 +126,7 @@ test('rank by points, then kings, keeping only the best five nonzero runs', () =
   submit(90, 30, 30)
   submit(2, 1, 0)
   assert.deepEqual(
-    records.map((r) => [r.score, r.kings]),
+    getRecords().map((r) => [r.score, r.kings]),
     [
       [90, 30],
       [6, 3],

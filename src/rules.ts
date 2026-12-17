@@ -45,7 +45,8 @@ export function cells(dfen: string): string[] {
 export function shortestCapture(opening: Position): number {
   const target = squares[cells(opening.dfen).indexOf('k')]
   let level = [opening.moves]
-  for (let depth = 1; level.length; depth++) {
+  let depth = 1
+  while (level.length > 0) {
     const next: MoveTree[] = []
     for (const moves of level) {
       for (const move of Object.keys(moves)) {
@@ -54,6 +55,7 @@ export function shortestCapture(opening: Position): number {
       }
     }
     level = next
+    depth++
   }
   throw new Error('No capture in this position')
 }
