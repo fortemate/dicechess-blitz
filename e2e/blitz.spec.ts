@@ -47,7 +47,12 @@ test('standalone file plays without network, including help and licenses', async
   await page.context().setOffline(true)
   await page.goto(pathToFileURL('dist/Dice-Chess-Blitz.html').href)
   await expect(page.locator('.cell')).toHaveCount(64)
-  await expect(page.locator('img').first()).toHaveJSProperty('complete', true)
+  const logo = page.locator('.brand img')
+  await expect(logo).toHaveAttribute('src', /^data:image\/svg\+xml;base64,/)
+  expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  expect(await logo.getAttribute('src')).not.toBe(
+    await page.locator('link[rel="icon"]').getAttribute('href'),
+  )
   await page.locator('#help').click()
   await page.getByText('Licenses', { exact: true }).click()
   await expect(page.locator('#licenses')).toContainText('SIL OPEN FONT LICENSE')

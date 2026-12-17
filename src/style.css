@@ -638,11 +638,11 @@ dialog .primary {
   }
   .brand {
     font-size: 22px;
-    gap: 5px;
+    gap: 7px;
   }
   .brand img {
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
   }
   .tool {
     width: 38px;
@@ -809,7 +809,6 @@ dialog .primary {
   .brand {
     font-size: 20px;
   }
-  .brand img,
   #sound,
   nav .tool {
     width: 32px;
