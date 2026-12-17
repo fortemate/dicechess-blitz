@@ -15,6 +15,28 @@ Tap a white piece or its die, then a marked square. The same piece can move twic
 two matching dice. Capture the black king to score and advance immediately.
 For the opening puzzle, take the rook on f3 straight up to f7.
 
+## Booth mode
+
+Choose **Booth mode** on the home screen. For two monitors, extend the desktop,
+choose **Open spectator screen**, move the new window to the second display and
+use its fullscreen button. Allow pop-ups if prompted. **Play on one screen**
+works without a second monitor. To leave, choose **Booth on → Exit booth mode**.
+
+- Each visitor enters a public nickname (up to 12 characters) or skips it for
+  a guest name. The timer only starts after confirmation. The result screen
+  offers **Next player** and returns home automatically after 10 seconds.
+- The daily top five keep the best completed, nonzero score per nickname
+  (case-insensitive). Use distinct nicknames for different people. Guest numbers
+  are reused once they leave the top five. The day changes at local midnight,
+  using the finish time. Personal records stay separate.
+- Run one player window per station. The player window mirrors the board, dice,
+  clock and scores directly into a read-only window on the same computer. No
+  account, server or Wi-Fi is needed when using the standalone HTML. The scores
+  stay in this browser, or in memory until reload if storage is unavailable.
+  Reloading the game returns to solo play. Reopen the display from **Booth mode**.
+
+![Spectator window during a run with example scores](docs/booth.png)
+
 ## Scoring
 
 The shortest legal capture from the starting position earns **3 points**, whether

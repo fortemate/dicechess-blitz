@@ -1,9 +1,12 @@
 import '@fontsource-variable/dm-sans'
 import '@fontsource/anton/latin-400.css'
 import './style.css'
+import './booth.css'
+import { Booth } from './booth-ui.ts'
 import { piece, pieceNames, icon, spark } from './art.ts'
 import {
   Game,
+  type Result,
   getRecords,
   previousRecords,
   record,
@@ -28,9 +31,11 @@ let frame = 0,
   hintTimer = 0,
   flashTimer = 0
 let state: 'home' | 'run' | 'finish' = 'home'
+const booth = new Booth(modal, home)
 const best = () => getRecords()[0]?.score ?? 0
 const now = () => performance.now()
 const icons: Record<string, string> = {
+  booth: 'monitor',
   start: 'play',
   again: 'retry',
   scores: 'trophy',
@@ -150,10 +155,12 @@ function render() {
   const pieces = cells(p.dfen)
   const moves = Object.keys(p.moves)
   pieces.forEach((c, i) => renderSquare(i, c, moves))
-  if (!game || state !== 'run') return
-  renderDice(puzzles[game.index].split(' ')[6], p.dfen.split(' ')[6] ?? '', pieces, moves)
-  $('#points').textContent = String(game.score)
-  $('#kings').textContent = String(game.kings)
+  if (game && state === 'run') {
+    renderDice(puzzles[game.index].split(' ')[6], p.dfen.split(' ')[6] ?? '', pieces, moves)
+    $('#points').textContent = String(game.score)
+    $('#kings').textContent = String(game.kings)
+  }
+  booth.render(game)
 }
 $('#dice').onclick = (e) => {
   const face = (e.target as Element).closest<HTMLButtonElement>('[data-face]')?.dataset.face
@@ -171,6 +178,7 @@ function show(next: typeof state) {
   state = next
   document.body.dataset.state = next
   for (const id of ['run', 'home', 'finish']) $('#' + id).hidden = id !== next
+  $('#booth').hidden = next !== 'home'
   $('#scores').hidden = $('#help').hidden = next === 'run'
   $('#exit').hidden = next !== 'run'
   selected = ''
@@ -183,7 +191,8 @@ function show(next: typeof state) {
 function home() {
   game = undefined
   cursor = 45
-  $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
+  if (booth.active) booth.welcome()
+  else $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
 }
 function tick() {
@@ -197,7 +206,10 @@ function tick() {
     secs = Math.ceil(left / 1000)
   const clock = $('#clock'),
     label = secs === 60 ? '1:00' : '0:' + String(secs).padStart(2, '0')
-  if (clock.textContent !== label) clock.textContent = label
+  if (clock.textContent !== label) {
+    clock.textContent = label
+    booth.screen.clock(label)
+  }
   clock.classList.toggle('urgent', secs <= 10)
   $('.track div').style.transform = 'scaleX(' + left / duration + ')'
   frame = requestAnimationFrame(tick)
@@ -262,6 +274,7 @@ function choose(i: number) {
   const name = squares[i]
   if (state === 'home') {
     if (!Object.keys(demo.moves).some((m) => m.startsWith(name))) return
+    if (booth.active) return booth.enter(start)
     start()
   }
   if (!game || state !== 'run' || dialog.open) return
@@ -329,12 +342,16 @@ function action(skip: boolean) {
   hint(skip ? 'Skipped. Next puzzle.' : 'Position reset.')
   chime(295)
 }
+function personalResult(result: Result) {
+  const high = result.score > best()
+  record(result)
+  return high ? 'New personal best!' : 'Personal best ' + best() + ' pts'
+}
 function finish() {
   if (!game?.result || state !== 'run') return
   dialog.close()
-  const result = game.result,
-    high = result.score > best()
-  record(result)
+  const result = game.result
+  const summary = booth.active ? booth.result(result) : personalResult(result)
   show('finish')
   $('#finish h2').textContent = result.reason === 'complete' ? 'Deck cleared!' : 'Time’s up!'
   $('#finalScore').textContent = String(result.score)
@@ -342,11 +359,7 @@ function finish() {
   $('#captured').textContent = String(result.kings)
   $('#perfect').textContent = String(result.perfect)
   $('#efficiency').textContent = efficiency(result) + '%'
-  $('#summary').textContent =
-    (high ? 'New personal best!' : 'Personal best ' + best() + ' pts') +
-    ' · ' +
-    result.skipped +
-    ' skipped'
+  $('#summary').textContent = summary + ' · ' + result.skipped + ' skipped'
   chime(784, 659, 523)
   $('#again').focus({ preventScroll: true })
   homeTimer = window.setTimeout(home, 10000)
@@ -391,6 +404,7 @@ function shortDate(date: number) {
   return new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }
 $('#best').onclick = $('#scores').onclick = () => {
+  if (booth.active) return booth.scores()
   const records = getRecords()
   const current = records.length
     ? `<table>
@@ -414,7 +428,7 @@ $('#best').onclick = $('#scores').onclick = () => {
     : ''
   modal('Leaderboard', current + previous)
 }
-$('#start').onclick = $('#again').onclick = start
+$('#start').onclick = $('#again').onclick = () => booth.enter(start)
 $('#back').onclick = home
 $('#skip').onclick = () => action(true)
 $('#retry').onclick = () => action(false)
