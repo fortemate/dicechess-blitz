@@ -1,24 +1,13 @@
-enhancement:
-  - head-branch: ['^task/', '^feat/', '^feature/']
-bug:
-  - head-branch: ['^bug/', '^fix/']
-refactoring:
-  - head-branch: ['^refactor/']
-performance:
-  - head-branch: ['^perf/']
+# File rules only. The PR Labeler workflow handles branch prefixes.
 ci-cd:
-  - head-branch: ['^ci/']
   - changed-files:
       - any-glob-to-any-file: ['.github/**', '.node-version']
 dependencies:
-  - head-branch: ['^dependabot/']
   - changed-files:
       - any-glob-to-any-file: ['package-lock.json']
 testing:
-  - head-branch: ['^test/']
   - changed-files:
       - any-glob-to-any-file: ['tests/**', 'e2e/**', 'playwright.config.ts']
 documentation:
-  - head-branch: ['^docs/']
   - changed-files:
       - any-glob-to-any-file: ['*.md', 'docs/**']
