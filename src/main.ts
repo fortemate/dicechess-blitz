@@ -124,8 +124,8 @@ function renderSquare(i: number, c: string, moves: string[]) {
   if (tile.dataset.piece === c) return
   tile.innerHTML =
     (c === ' ' ? '' : piece(c)) +
-    (name[0] === 'a' ? '<b>' + name[1] + '</b>' : '') +
-    (name[1] === '1' ? '<em>' + name[0] + '</em>' : '')
+    (name.startsWith('a') ? '<b>' + name[1] + '</b>' : '') +
+    (name.endsWith('1') ? '<em>' + name[0] + '</em>' : '')
   tile.dataset.piece = c
 }
 
