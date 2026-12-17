@@ -1,0 +1,19 @@
+# The first matching category wins. Keep gameplay labels ahead of path labels.
+changelog:
+  categories:
+    - title: New features
+      labels: [enhancement]
+    - title: Bug fixes
+      labels: [bug]
+    - title: Performance and refactoring
+      labels: [performance, refactoring]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Build and deployment
+      labels: [ci-cd]
+    - title: Tests
+      labels: [testing]
+    - title: Documentation
+      labels: [documentation]
+    - title: Other changes
+      labels: ['*']
