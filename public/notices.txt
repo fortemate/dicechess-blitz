@@ -2,7 +2,8 @@ Dice Chess Blitz | Copyright 2026 Fortemate
 https://github.com/fortemate/dicechess-blitz
 Built with Dice Chess Engine 0.14.9 | Fortemate
 https://github.com/fortemate/dicechess-engine
-Both are distributed under AGPL-3.0-only, without warranty.
+Both codebases are distributed under AGPL-3.0-only, without warranty.
+The Fortemate name and logo are excluded from the software license.
 Fonts: Anton and DM Sans, each under SIL OFL 1.1.
 
                     GNU AFFERO GENERAL PUBLIC LICENSE

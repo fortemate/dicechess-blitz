@@ -20,7 +20,6 @@ const html = read('index.html')
     return '<script type="module">' + script + '</script>'
   })
   .replaceAll('./mark.svg', dataUrl('mark.svg', 'image/svg+xml'))
-  .replaceAll('./fortemate-mark-black.svg', dataUrl('fortemate-mark-black.svg', 'image/svg+xml'))
   .replaceAll('./dice.svg', dataUrl('dice.svg', 'image/svg+xml'))
   .replace(
     '</body>',

@@ -640,7 +640,7 @@ dialog .primary {
     font-size: 22px;
     gap: 7px;
   }
-  .brand img {
+  .brand svg {
     width: 24px;
     height: 24px;
   }

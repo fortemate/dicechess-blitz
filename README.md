@@ -47,9 +47,11 @@ reset are new. See [the workflow notes](AI_SHOWCASE.md) for a concrete testing e
 - [Round controller](src/game.ts) uses an absolute deadline and checks it on every action.
 - [Browser client](src/main.ts) handles input, sound and the result screen.
 
-The header uses the [official Fortemate mark](https://github.com/fortemate/brand/blob/a436e340c928f0f496d89bece42f695e142fe472/dist/identity/fortemate-mark-black.svg). The colorful die is the game icon.
+The inline Fortemate mark inherits the name’s text color. The colorful die is the game icon.
 
 ## License
+
+The Fortemate name and logo are reserved for identification and are excluded from the software license.
 
 [AGPL-3.0-only](LICENSE). The client bundles the Fortemate Dice Chess engine under the
 same license. Anton and DM Sans are distributed under the SIL Open Font License 1.1.
