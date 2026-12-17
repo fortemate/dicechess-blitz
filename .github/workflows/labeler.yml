@@ -1,10 +1,11 @@
 name: PR Labeler
 
-# Use the base branch configuration only. Never check out or execute PR code here.
+# CI runs on PR open, reopen and synchronize. Keep label writes in a separate
+# workflow from the default branch. Never consume PR code, caches or artifacts.
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize]
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
 
 permissions:
   contents: read
@@ -12,7 +13,53 @@ permissions:
 
 jobs:
   labeler:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository != null
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+      # workflow_run.pull_requests can be empty, especially for forks. Resolve
+      # the open PR via GitHub and ignore obsolete runs after a newer push.
+      - name: Find the open PR for this revision
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          number=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base=main -f "head=$OWNER:$BRANCH" |
+            jq -r 'first(.[] | select(
+              (.head.repo.id | tostring) == env.REPO_ID and
+              .head.ref == env.BRANCH and .head.sha == env.HEAD_SHA
+            ) | .number) // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      # actions/labeler reads head-branch from pull_request, which is absent
+      # on workflow_run even with pr-number. Use the verified ref directly.
+      - name: Apply the branch label
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.number }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        shell: bash
+        run: |
+          case "$BRANCH" in
+            task/*|feat/*|feature/*) label=enhancement ;;
+            bug/*|fix/*) label=bug ;;
+            refactor/*) label=refactoring ;;
+            perf/*) label=performance ;;
+            ci/*) label=ci-cd ;;
+            dependabot/*) label=dependencies ;;
+            test/*) label=testing ;;
+            docs/*) label=documentation ;;
+            *) exit 0 ;;
+          esac
+          gh api --silent --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=$label"
+      - name: Apply file labels from the default branch
+        if: steps.pr.outputs.number != ''
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          pr-number: ${{ steps.pr.outputs.number }}
