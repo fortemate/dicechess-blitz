@@ -1,6 +1,4 @@
-import { appendFileSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs'
-
-copyFileSync('docs/preview.png', 'dist/preview.png')
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 
 // Keep the notices in both builds in sync with dependency updates.
 const engine = JSON.parse(
