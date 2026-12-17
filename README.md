@@ -60,7 +60,9 @@ reset are new. See [the workflow notes](AI_SHOWCASE.md) for a concrete testing e
 - [Round controller](src/game.ts) uses an absolute deadline and checks it on every action.
 - [Browser client](src/main.ts) handles input, sound and the result screen.
 
-The inline Fortemate mark inherits the name’s text color. The colorful die is the game icon.
+The [lightning die](public/blitz.svg) identifies Dice Chess Blitz beside the Fortemate
+name and in the browser tab. The [home screen icon](public/blitz-180.png) uses the same
+die on the game's lavender background.
 
 ## License
 
