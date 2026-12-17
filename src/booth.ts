@@ -7,6 +7,8 @@ export function nickname(input: string) {
   const clean = input
     .normalize('NFKC')
     .replaceAll(/[^\p{L}\p{M}\p{N} _-]/gu, '')
+    // Removing a separator can bring a letter and a combining mark together.
+    .normalize('NFKC')
     .trim()
   return Array.from(clean.replaceAll(/ +/g, ' ')).slice(0, 12).join('').trim()
 }

@@ -20,7 +20,7 @@ for (const offline of [false, true]) {
   test(
     'live spectator view and next player ' + (offline ? 'from a local HTML file' : 'on the web'),
     async ({ page }) => {
-      await page.clock.install()
+      await page.clock.install({ time: new Date(2027, 0, 3, 12) })
       if (offline) await page.context().setOffline(true)
       await page.goto(offline ? pathToFileURL('dist/Dice-Chess-Blitz.html').href : '/')
       const screen = await openScreen(page)
@@ -91,7 +91,7 @@ test('blocked popups and unavailable storage still allow local booth play', asyn
       },
     })
   })
-  await page.clock.install()
+  await page.clock.install({ time: new Date(2027, 0, 3, 12) })
   await page.goto('/')
   await page.locator('#booth').click()
   await page.locator('#openScreen').click()

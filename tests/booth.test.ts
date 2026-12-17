@@ -43,3 +43,16 @@ test('short, plain-text nicknames and distinct guests even when the board is ful
   board.submit(board.guest(), run(6))
   assert.equal(board.guest(), 'Guest #1')
 })
+
+test('a filtered nickname survives validation and shares a place with its composed spelling', () => {
+  const board = new DailyBoard()
+  const date = new Date(2027, 0, 3, 12).getTime()
+  const name = nickname('A<\u030A')
+  assert.equal(name, 'Å')
+  assert.equal(board.submit(name, run(2), date), 1)
+  board.submit('å', run(1), date)
+  assert.deepEqual(
+    board.today(date).map((row) => [row.name, row.score]),
+    [['Å', 6]],
+  )
+})
