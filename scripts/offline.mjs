@@ -19,7 +19,8 @@ const html = read('index.html')
       .replace('./notices.txt', '#licenses')
     return '<script type="module">' + script + '</script>'
   })
-  .replaceAll('./mark.svg', dataUrl('mark.svg', 'image/svg+xml'))
+  .replaceAll('./blitz.svg', dataUrl('blitz.svg', 'image/svg+xml'))
+  .replaceAll('./blitz-180.png', dataUrl('blitz-180.png', 'image/png'))
   .replaceAll('./dice.svg', dataUrl('dice.svg', 'image/svg+xml'))
   .replace(
     '</body>',
