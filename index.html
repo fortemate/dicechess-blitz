@@ -50,14 +50,14 @@
           <div class="track"><div></div></div>
           <h2>Capture the king!</h2>
           <div id="dice" aria-label="Dice"></div>
-          <div id="hint" role="status"></div>
+          <output id="hint"></output>
           <div class="actions">
             <button id="retry" class="tool">Reset</button>
             <button id="skip" class="tool">Skip</button>
           </div>
         </div>
         <div id="finish" hidden>
-          <h2></h2>
+          <h2>Results</h2>
           <div id="total"><span id="finalScore"></span> <span id="unit"></span></div>
           <p id="summary"></p>
           <dl class="stats">
@@ -80,7 +80,7 @@
       </section>
       <section id="stage" aria-label="Chessboard">
         <div class="frame">
-          <div id="board" role="group" aria-label="White to move"></div>
+          <fieldset id="board" aria-label="White to move"></fieldset>
           <svg class="route" viewBox="0 0 800 800" aria-hidden="true">
             <path
               stroke="#211d42"
@@ -103,7 +103,7 @@
     </main>
     <dialog aria-labelledby="modalTitle">
       <button id="close" class="tool" aria-label="Close dialog"></button>
-      <h2 id="modalTitle"></h2>
+      <h2 id="modalTitle">Dice Chess Blitz</h2>
       <div id="content"></div>
       <button class="primary" id="accept">Got it</button>
     </dialog>

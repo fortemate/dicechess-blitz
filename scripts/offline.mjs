@@ -15,7 +15,7 @@ const html = read('index.html')
   })
   .replace(/<script type="module"[^>]+src="([^"]+)"[^>]*><\/script>/, (_, path) => {
     const script = read(path)
-      .replace(/<\/script/gi, '<\\/script')
+      .replace(/<\/script/gi, String.raw`<\/script`)
       .replace('./notices.txt', '#licenses')
     return '<script type="module">' + script + '</script>'
   })
