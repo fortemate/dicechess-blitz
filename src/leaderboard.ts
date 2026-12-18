@@ -1,7 +1,7 @@
 import './leaderboard.css'
 import { efficiency } from './score.ts'
 import { standings, standalone, type Proof } from './online.ts'
-import { publicName, type Place, type Standings } from './standings.ts'
+import { publicName, topShare, type Place, type Standings } from './standings.ts'
 
 type Changed = (data: Standings) => void
 type Period = 'today' | 'all'
@@ -101,8 +101,20 @@ function render(panel: HTMLElement, data: Standings, period: Period, edit: () =>
       <table><thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col">Player</th><th scope="col">Kings</th><th scope="col" aria-label="Efficiency">Eff.</th><th scope="col">Pts</th></tr></thead><tbody></tbody></table>
     </div>`
   const own = rows.find((row) => row.mine)
-  const message = own ? 'Your best · #' + own.rank + ' · ' + own.score + ' pts' : 'Top 20'
-  panel.querySelector('span')!.textContent = message
+  const noteText = panel.querySelector('span')!
+  noteText.textContent = own ? 'Your best · ' + own.score + ' pts' : 'Top 20'
+  if (own) {
+    const standing = document.createElement('div')
+    standing.className = 'standing'
+    standing.textContent = '#' + own.rank.toLocaleString('en-US')
+    if (own.total) {
+      standing.append(' of ' + own.total.toLocaleString('en-US'))
+      const badge = document.createElement('strong')
+      badge.textContent = topShare(own)
+      standing.append(badge)
+    }
+    panel.querySelector('.boardNote')!.after(standing)
+  }
   const button = panel.querySelector('button')!
   button.hidden = !data.name
   button.onclick = edit

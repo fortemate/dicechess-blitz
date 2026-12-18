@@ -628,6 +628,7 @@ h2 {
   padding-bottom: 0.07em;
 }
 #summary {
+  white-space: pre-line;
   font-size: 4.7cqw;
   font-weight: 800;
   margin: 0;

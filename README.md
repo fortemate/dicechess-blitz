@@ -68,9 +68,15 @@ Start with a letter or number. Spaces, hyphens and underscores are also
 allowed. Names are normalized and compared in lowercase. Confirm **Post score**
 for each round you want to enter. Other rounds stay private.
 
-Each board shows the best posted score per profile. More points win, followed
-by more kings and then fewer skips. Equal results share a place. The top 20
-players are shown along with your own row if it falls outside the list.
+Each board ranks your best posted score by points alone. Equal scores share
+a place (1, 1, 3). Earlier finishes appear first within a tie. The list shows
+20 players plus your own row if it falls outside those 20, even in a tie.
+
+Your position includes the number of players on that board and your share
+from the top. For example, #378 of 12,450 is **Top 3.1%**. We divide the
+shared rank by the number of players and round the percentage up to the
+next tenth. Tied players see the same percentage.
+
 Today resets at midnight UTC using the server finish time. A late submission
 from a previous day can still improve your all-time score.
 
@@ -84,6 +90,12 @@ The Worker reads both boards at `POST /api/leaderboard`. A post to
 the Authorization header. D1 reads the verified counters from the owned run
 and updates the two bests in one batch. `POST /api/leaderboard/profile`
 accepts a new name or `null` to leave. Public rows omit IDs and credentials.
+
+D1 triggers maintain one count per period and point value when a public
+best changes, expires or is withdrawn. The Worker assigns places to the
+first 20 rows in score order. For your personal row, one scan of that
+period's score counts gives the total and the number of players ahead.
+Only the viewer's row includes `total`.
 
 ### How a verified round works
 
@@ -103,6 +115,9 @@ flowchart TD
     W -->|Valid replay| D[("Private score in D1")]
     D -->|Share result| C["30-day anonymous card"]
     D -->|Post to leaderboard| L["Best scores under a nickname"]
+    L -->|D1 triggers| H["Player counts by period and points"]
+    L -->|First 20 players| R["Public standings"]
+    H -->|Players ahead and total| R
 ```
 
 ### Session protocol
@@ -306,9 +321,12 @@ with Miniflare. No Cloudflare login or remote writes are required.
 
 For production, provision a dedicated D1 database and apply
 [the share schema](migrations/0001_shared_results.sql) followed by
-[the session schema](migrations/0002_verified_runs.sql) and
-[the leaderboard schema](migrations/0003_leaderboards.sql) before deploying.
-All three migrations can be reapplied without dropping existing data.
+[the session schema](migrations/0002_verified_runs.sql),
+[the leaderboard schema](migrations/0003_leaderboards.sql) and
+[the score distribution](migrations/0004_score_distribution.sql) before deploying.
+Apply each file as a batch, keeping trigger bodies intact. Migration 0004
+backfills existing bests and preserves the previous index for rollback.
+All four migrations can be reapplied without dropping existing data.
 Set its ID in the Actions variable `BLITZ_RESULTS_DATABASE_ID`. Only the
 Cloudflare publish step receives the Actions secrets `CLOUDFLARE_ACCOUNT_ID`
 and `CLOUDFLARE_API_TOKEN`. It deploys the prebuilt files and CI verifies
