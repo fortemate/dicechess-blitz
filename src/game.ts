@@ -1,23 +1,22 @@
 import { captured, position, shortestCapture, step, type Position } from './rules.ts'
-import { deckSize } from './deck.ts'
+import type { Draw } from './deck.ts'
 
 export const duration = 60_000
 export const perfectPoints = 3
-export type Reason = 'time' | 'complete'
 export type Result = {
   score: number
   kings: number
   perfect: number
   skipped: number
   elapsed: number
-  reason: Reason
+  reason: 'time' | 'complete' // Older scores could finish by clearing the original deck.
 }
 export function efficiency({ score, kings }: Pick<Result, 'score' | 'kings'>) {
   return kings ? Math.round((100 * score) / (perfectPoints * kings)) : 0
 }
 
 export class Game {
-  index = 0
+  skipped = 0
   score = 0
   kings = 0
   perfect = 0
@@ -26,39 +25,39 @@ export class Game {
   turn: Position
   result?: Result
   readonly start: number
-  readonly deck: readonly string[]
-  constructor(now: number, deck: readonly string[]) {
+  private readonly draw: Draw
+  constructor(now: number, opening: Position, draw: Draw) {
     this.start = now
-    this.deck = deck
-    this.opening = this.turn = position(deck[0])
+    this.draw = draw
+    this.opening = this.turn = opening
+  }
+  get dice() {
+    return this.opening.dfen.split(' ')[6]
   }
   remaining(now: number) {
     return Math.max(0, duration - (now - this.start))
   }
   closed(now: number) {
-    if (!this.result && this.remaining(now) === 0) this.finish(now, 'time')
+    if (!this.result && this.remaining(now) === 0) {
+      this.result = {
+        score: this.score,
+        kings: this.kings,
+        perfect: this.perfect,
+        skipped: this.skipped,
+        elapsed: duration,
+        reason: 'time',
+      }
+    }
     return Boolean(this.result)
   }
-  private finish(now: number, reason: Reason) {
-    this.result = {
-      score: this.score,
-      kings: this.kings,
-      perfect: this.perfect,
-      skipped: this.index - this.kings,
-      elapsed: Math.min(duration, now - this.start),
-      reason,
-    }
-  }
-  private advance(now: number) {
-    this.index++
-    if (this.index === this.deck.length) this.finish(now, 'complete')
-    else {
-      this.opening = position(this.deck[this.index])
-      this.retry(now)
-    }
+  private advance() {
+    this.opening = this.turn = position(this.draw(this.kings))
+    this.moves = 0
   }
   skip(now: number) {
-    if (!this.closed(now)) this.advance(now)
+    if (this.closed(now)) return
+    this.skipped++
+    this.advance()
   }
   retry(now: number) {
     if (this.closed(now)) return
@@ -74,7 +73,7 @@ export class Game {
       this.score += Math.max(1, perfectPoints - extra)
       this.kings++
       if (extra === 0) this.perfect++
-      this.advance(now)
+      this.advance()
       return 'capture'
     }
     if (!Object.keys(this.turn.moves).length) {
@@ -95,7 +94,11 @@ function read<T>(storageKey: string, valid: (entry: T) => boolean): T[] {
       ? data
           .filter(
             (v) =>
-              v && Number.isFinite(v.date) && Number.isInteger(v.score) && v.score > 0 && valid(v),
+              v &&
+              Number.isFinite(v.date) &&
+              Number.isSafeInteger(v.score) &&
+              v.score > 0 &&
+              valid(v),
           )
           .slice(0, 5)
       : []
@@ -103,29 +106,32 @@ function read<T>(storageKey: string, valid: (entry: T) => boolean): T[] {
     return []
   }
 }
+const legacyDeckSize = 30
 // Earlier runs stored only king counts. Keep them readable without inventing point values.
 export const previousRecords = read<Pick<Entry, 'date' | 'score'>>(
   'fortemate.blitz.sprint-1',
-  (v) => v.score <= deckSize,
+  (v) => v.score <= legacyDeckSize,
 )
 export function validResult(v: Result) {
   return (
-    Number.isInteger(v.score) &&
+    Number.isSafeInteger(v.score) &&
     v.score > 0 &&
     v.elapsed >= 0 &&
     v.elapsed <= duration &&
-    Number.isInteger(v.kings) &&
+    Number.isSafeInteger(v.kings) &&
     v.kings > 0 &&
-    v.kings <= deckSize &&
-    Number.isInteger(v.perfect) &&
+    Number.isSafeInteger(v.perfect) &&
     v.perfect >= 0 &&
     v.perfect <= v.kings &&
     v.score >= v.kings + 2 * v.perfect &&
     v.score <= 2 * v.kings + v.perfect &&
     Number.isFinite(v.elapsed) &&
-    Number.isInteger(v.skipped) &&
+    Number.isSafeInteger(v.skipped) &&
     v.skipped >= 0 &&
-    v.kings + v.skipped <= deckSize
+    Number.isSafeInteger(v.kings + v.skipped) &&
+    (v.reason === 'time'
+      ? v.elapsed === duration
+      : v.reason === 'complete' && v.kings + v.skipped === legacyDeckSize)
   )
 }
 export function compareRuns(a: Result, b: Result) {

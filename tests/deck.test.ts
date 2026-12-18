@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { catalog, puzzles } from '../src/puzzles.ts'
-import { drawDeck } from '../src/deck.ts'
+import { createDraw } from '../src/deck.ts'
 import { validResult } from '../src/game.ts'
 import { analyze } from '../scripts/analyze.ts'
 import { difficulty } from '../scripts/difficulty.ts'
@@ -27,7 +27,8 @@ test('fixed difficulty progression with fresh positions across four runs', () =>
   for (let run = 0; run < 40; run++) {
     // Even a constant source cannot force repeats in the protected window.
     const recent = history.slice(-90)
-    const deck = drawDeck(recent, () => 0)
+    const draw = createDraw(recent, () => 0)
+    const deck = Array.from({ length: 30 }, (_, i) => draw(i))
     assert.equal(deck.length, 30)
     assert.equal(new Set([...recent, ...deck]).size, recent.length + 30)
     assert.ok(catalog.direct.includes(deck[0]))
@@ -47,17 +48,44 @@ test('fixed difficulty progression with fresh positions across four runs', () =>
   }
 })
 
-test('both ends of the random range work and stale history cannot empty a pool', () => {
-  const first = drawDeck([], () => 0)
-  const last = drawDeck(puzzles, () => 1 - Number.EPSILON)
-  assert.equal(first[0], catalog.direct[0])
-  assert.equal(last[0], catalog.direct.at(-1))
-  assert.equal(new Set(last).size, 30)
-  assert.ok(last.every((p) => puzzles.includes(p)))
+test('each ten captures after the first thirty follow the same wave, even after recycling', () => {
+  const draw = createDraw(puzzles, () => 1 - Number.EPSILON)
+  const pool = (p: string) => Object.entries(catalog).find(([, tier]) => tier.includes(p))?.[0]
+  assert.equal(draw(0), catalog.direct.at(-1))
+  for (let wave = 0; wave < 50; wave++) {
+    const block = Array.from({ length: 10 }, (_, i) => draw(30 + wave * 10 + i))
+    assert.deepEqual(block.map(pool), [
+      'direct',
+      'double',
+      'narrow',
+      'double',
+      'direct',
+      'double',
+      'triple',
+      'direct',
+      'double',
+      'triple',
+    ])
+  }
 })
 
-test('a bigger catalog cannot validate impossible leaderboard entries', () => {
-  const run = {
+test('each tier is exhausted before repeating and the refill changes the board', () => {
+  for (const [index, tier] of [
+    [0, catalog.direct],
+    [4, catalog.double],
+    [12, catalog.narrow],
+    [17, catalog.triple],
+  ] as const) {
+    const draw = createDraw(tier.slice(1), () => 0)
+    const cycle = Array.from({ length: tier.length }, () => draw(index))
+    assert.equal(new Set(cycle).size, tier.length)
+    assert.equal(cycle[0], tier[0])
+    assert.notEqual(draw(index), cycle.at(-1))
+  }
+})
+
+test('allow scores above 90 and preserve legitimate legacy finishes', () => {
+  const old = {
     reason: 'complete' as const,
     score: 90,
     kings: 30,
@@ -65,7 +93,18 @@ test('a bigger catalog cannot validate impossible leaderboard entries', () => {
     elapsed: 59000,
     skipped: 0,
   }
+  assert.equal(validResult(old), true)
+  assert.equal(validResult({ ...old, skipped: 1 }), false)
+  const run = {
+    reason: 'time' as const,
+    score: 93,
+    kings: 31,
+    perfect: 31,
+    elapsed: 60000,
+    skipped: 40,
+  }
   assert.equal(validResult(run), true)
-  assert.equal(validResult({ ...run, skipped: 1 }), false)
-  assert.equal(validResult({ ...run, kings: 31, perfect: 31, score: 93 }), false)
+  assert.equal(validResult({ ...run, score: 94 }), false)
+  assert.equal(validResult({ ...run, skipped: Number.MAX_SAFE_INTEGER }), false)
+  assert.equal(validResult({ ...run, elapsed: 59999 }), false)
 })
