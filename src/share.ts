@@ -1,8 +1,7 @@
 import type { Score } from './score.ts'
 
-const site = 'https://blitz.fortemate.com'
-const endpoint =
-  location.origin === 'https://fortemate.github.io' ? site + '/api/results' : '/api/results'
+import { publish, type Proof } from './online.ts'
+
 const share = document.querySelector<HTMLButtonElement>('#share')!
 const dialog = document.querySelector<HTMLDialogElement>('#shareDialog')!
 const create = document.querySelector<HTMLButtonElement>('#createLink')!
@@ -10,21 +9,6 @@ const send = document.querySelector<HTMLButtonElement>('#sendLink')!
 const copy = document.querySelector<HTMLButtonElement>('#copyLink')!
 const input = document.querySelector<HTMLInputElement>('#resultUrl')!
 const status = document.querySelector('#shareStatus')!
-
-async function publish({ score, kings, perfect, skipped }: Score) {
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'omit',
-    referrerPolicy: 'origin',
-    signal: AbortSignal.timeout(8000),
-    body: JSON.stringify({ score, kings, perfect, skipped }),
-  })
-  if (!response.ok) throw new Error('Could not create link')
-  const { id } = await response.json()
-  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new Error('Invalid link')
-  return site + '/r/' + id
-}
 
 copy.onclick = async () => {
   input.select()
@@ -45,7 +29,13 @@ send.onclick = async () => {
   }
 }
 
-export function offerShare(result: Score, booth: boolean, pause: () => void, resume: () => void) {
+export function offerShare(
+  result: Score,
+  booth: boolean,
+  pause: () => void,
+  resume: () => void,
+  proof?: Proof,
+) {
   share.hidden = booth || location.protocol === 'file:'
   if (share.hidden) return
   let url = ''
@@ -72,7 +62,7 @@ export function offerShare(result: Score, booth: boolean, pause: () => void, res
     message = 'Creating link…'
     refresh()
     try {
-      url = await publish(result)
+      url = await publish(result, proof)
       message = 'Your link is ready.'
     } catch {
       message = 'Could not create a link. Check your connection and try again.'

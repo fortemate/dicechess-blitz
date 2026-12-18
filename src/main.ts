@@ -14,6 +14,7 @@ import {
   efficiency,
   perfectPoints,
 } from './game.ts'
+import { offerVerified, type OnlineRun, type Proof } from './online.ts'
 import { offerShare } from './share.ts'
 import { startDeck } from './deck.ts'
 import { homeExample } from './puzzles.ts'
@@ -23,6 +24,7 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const board = $('#board'),
   dialog = $<HTMLDialogElement>('dialog')
 let game: Game | undefined
+let online: OnlineRun | undefined
 let selected = '',
   cursor = 0,
   muted = false,
@@ -197,6 +199,7 @@ function show(next: typeof state) {
 }
 function home() {
   game = undefined
+  online = undefined
   if (booth.active) booth.welcome()
   else $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
@@ -220,12 +223,16 @@ function tick() {
   $('.track div').style.transform = 'scaleX(' + left / duration + ')'
   frame = requestAnimationFrame(tick)
 }
-function start() {
-  dialog.close()
+function localGame() {
   const draw = startDeck()
   const opening = position(draw(0))
-  game = new Game(now(), opening, draw)
-  cursor = squares.indexOf(Object.keys(opening.moves)[0].slice(0, 2))
+  return new Game(now(), opening, draw)
+}
+function start(run?: OnlineRun) {
+  dialog.close()
+  online = run
+  game = run?.game ?? localGame()
+  cursor = squares.indexOf(Object.keys(game.turn.moves)[0].slice(0, 2))
   show('run')
   hint()
   tick()
@@ -350,19 +357,34 @@ function personalResult(result: Result) {
   record(result)
   return high ? 'New personal best!' : 'Personal best ' + best() + ' pts'
 }
+function enableSharing(result: Result, proof?: Proof) {
+  offerShare(result, booth.active, () => clearTimeout(homeTimer), resumeHomeTimer, proof)
+}
+
+async function verifyScore(run: OnlineRun, result: Result) {
+  $('#share').hidden = true
+  $('#summary').textContent = 'Checking moves…'
+  const proof = await run.finish(result)
+  if (state !== 'finish' || online !== run) return
+  const label = proof ? 'Verified · ' + run.alias : 'Unverified · Local score'
+  $('#summary').textContent = label + ' · ' + result.skipped + ' skipped'
+  enableSharing(result, proof)
+}
+
 function finish() {
   if (!game?.result || state !== 'run') return
   dialog.close()
   const result = game.result
   const summary = booth.active ? booth.result(result) : personalResult(result)
   show('finish')
-  offerShare(result, booth.active, () => clearTimeout(homeTimer), resumeHomeTimer)
   $('#finalScore').textContent = String(result.score)
   $('#unit').textContent = result.score === 1 ? 'point' : 'points'
   $('#captured').textContent = String(result.kings)
   $('#perfect').textContent = String(result.perfect)
   $('#efficiency').textContent = efficiency(result) + '%'
   $('#summary').textContent = summary + ' · ' + result.skipped + ' skipped'
+  if (online) void verifyScore(online, result)
+  else enableSharing(result)
   chime(784, 659, 523)
   $('#again').focus({ preventScroll: true })
   homeTimer = window.setTimeout(home, 10000)
@@ -431,8 +453,13 @@ $('#best').onclick = $('#scores').onclick = () => {
         .join('')}</ol></details>`
     : ''
   modal('Leaderboard', current + previous)
+  offerVerified(dialog, start)
 }
-$('#start').onclick = $('#again').onclick = () => booth.enter(start)
+$('#start').onclick = () => booth.enter(start)
+$('#again').onclick = () => {
+  if (online) $('#scores').click()
+  else booth.enter(start)
+}
 $('#back').onclick = home
 $('#skip').onclick = () => action(true)
 $('#retry').onclick = () => action(false)

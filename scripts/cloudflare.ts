@@ -1,6 +1,7 @@
 // Bundle the API separately so Pages and the standalone file only get the game.
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { replayVersion } from './version.ts'
 import { build } from 'vite'
 import { loadAndParseConfig } from '@cloudflare/config'
 import {
@@ -23,7 +24,11 @@ const mainModule = 'worker.js'
 await build({
   configFile: false,
   publicDir: false,
-  define: { GAME_CSS: JSON.stringify(style) },
+  define: {
+    GAME_CSS: JSON.stringify(style),
+    REPLAY_VERSION: JSON.stringify(replayVersion),
+    REPLAY_JSON: JSON.stringify(await readFile('.cloudflare/replay/trees.json', 'utf8')),
+  },
   build: {
     outDir: getWorkerBundleDir(root),
     lib: { entry: config.worker.entrypoint, formats: ['es'], fileName: () => mainModule },

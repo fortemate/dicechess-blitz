@@ -23,7 +23,8 @@ function stats(r: Score) {
  <dl class="stats">${details}</dl>`
 }
 
-export function resultPage(id: string, r: Score | null) {
+export function resultPage(id: string, r: (Score & { verified: number }) | null) {
+  const badge = r?.verified ? 'Moves and score verified' : 'Player-shared score · Unverified'
   const title = r
     ? `${r.score} ${unit(r.score)} · Dice Chess Blitz`
     : 'Result unavailable · Dice Chess Blitz'
@@ -47,7 +48,7 @@ export function resultPage(id: string, r: Score | null) {
 <div class="brand"><img src="/blitz.svg" width="36" height="36" alt="">Dice Chess Blitz</div>
 <section>${content}
 <a class="primary" href="/">Play Dice Chess Blitz</a></section>
-<footer>${r ? 'Player-shared score · Unverified<br>' : ''}<a href="https://github.com/fortemate/dicechess-blitz">Fortemate · Source code</a></footer>
+<footer>${r ? badge + '<br>' : ''}<a href="https://github.com/fortemate/dicechess-blitz">Fortemate · Source code</a></footer>
 </main></body></html>`,
     {
       status: r ? 200 : 404,

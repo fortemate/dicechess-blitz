@@ -1,30 +1,14 @@
 import test from 'node:test'
-import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { Miniflare } from 'miniflare'
+import assert from 'node:assert/strict'
+import { setup as boot } from './setup.mjs'
 
 const site = 'https://blitz.fortemate.com'
 const mirror = 'https://fortemate.github.io'
 const data = { score: 41, kings: 14, perfect: 13, skipped: 2 }
 
 async function setup(t) {
-  const dir = '.cloudflare/output/v1/workers/default'
-  const config = JSON.parse(await readFile(dir + '/worker.config.json', 'utf8'))
-  const { mainModule, modules } = config.manifest
-  config.manifest = {
-    mainModule,
-    modules: {
-      [mainModule]: {
-        ...modules[mainModule],
-        contents: await readFile(dir + '/bundle/' + mainModule, 'utf8'),
-      },
-    },
-  }
-  const mf = new Miniflare({ workers: [{ config }], telemetry: { enabled: false } })
-  t.after(() => mf.dispose())
-  const db = await mf.getD1Database('RESULTS')
-  const schema = await readFile('migrations/0001_shared_results.sql', 'utf8')
-  await db.exec(schema.replaceAll(/\s+/g, ' ').replaceAll(';', ';\n').trim())
+  const { mf, db } = await boot(t)
   function post(payload, origin = site, method = 'POST') {
     return mf.dispatchFetch(site + '/api/results', {
       method,
@@ -51,7 +35,11 @@ test('both hosts can publish a minimal anonymous card and expired links are unav
   assert.match(html, /41 points/)
   assert.match(html, /14 kings · 13 perfect · 98% efficiency/)
   assert.match(html, /Unverified/)
-  assert.match(html, /href="\/assets\/index-.*\.css"/)
+  const game = await readFile('dist/index.html', 'utf8')
+  const styles = /href="\.(\/assets\/index-[\w-]+\.css)"/.exec(game)
+  assert.ok(styles)
+  assert.ok(html.includes('href="' + styles[1] + '"'))
+  assert.ok((await readFile('dist' + styles[1])).length > 0)
   const row = await db.prepare('SELECT * FROM shared_results').first()
   assert.deepEqual(row, { ...data, id, created_at: row.created_at })
   await db.prepare("UPDATE shared_results SET created_at=unixepoch('now','-30 days')").run()
