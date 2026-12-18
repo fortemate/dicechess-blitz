@@ -57,6 +57,7 @@ for (const offline of [false, true]) {
       await expect(screen.locator('.entrant')).toHaveText('Guest #1')
       await expect(page.locator('#points')).toHaveText('0')
       await page.clock.fastForward(61000)
+      await expect(screen.locator('.phase')).toHaveText('Final score')
       await page.clock.fastForward(11000)
       await expect(screen.locator('.phase')).toHaveText('Up next')
       await expect(screen.locator('.places .vacant')).toHaveCount(4)

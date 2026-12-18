@@ -1,7 +1,7 @@
 # File rules only. The PR Labeler workflow handles branch prefixes.
 ci-cd:
   - changed-files:
-      - any-glob-to-any-file: ['.github/**', '.node-version']
+      - any-glob-to-any-file: ['.github/**', '.node-version', 'cloudflare.config.ts']
 dependencies:
   - changed-files:
       - any-glob-to-any-file: ['package-lock.json']

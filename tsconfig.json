@@ -10,5 +10,13 @@
     "skipLibCheck": true,
     "noUnusedLocals": true
   },
-  "include": ["src", "tests", "scripts/*.ts", "vite.config.ts", "playwright.config.ts", "e2e"]
+  "include": [
+    "src",
+    "tests",
+    "scripts/*.ts",
+    "vite.config.ts",
+    "cloudflare.config.ts",
+    "playwright.config.ts",
+    "e2e"
+  ]
 }
