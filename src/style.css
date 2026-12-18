@@ -1062,6 +1062,9 @@ summary {
   background: #eeeaff;
 }
 #shareStatus {
+  display: block;
+  margin-top: 1em;
+  line-height: 1.5;
   font-weight: 750;
   font-size: 15px;
   color: #564182;
