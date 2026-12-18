@@ -14,25 +14,16 @@ import {
   efficiency,
   perfectPoints,
 } from './game.ts'
-import { nextDeck } from './deck.ts'
+import { startDeck } from './deck.ts'
+import { homeExample } from './puzzles.ts'
 import { position, squares, cells } from './rules.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const board = $('#board'),
   dialog = $<HTMLDialogElement>('dialog')
-function preview() {
-  const deck = nextDeck()
-  const demo = position(deck.first)
-  // Every opener has a direct capture. Highlight one such piece before the timer starts.
-  const target = squares[cells(demo.dfen).indexOf('k')]
-  const capture = Object.keys(demo.moves).find((move) => move.slice(2, 4) === target)
-  if (!capture) throw new Error('Opening puzzle must have a direct capture')
-  return { deck, demo, origin: capture.slice(0, 2) }
-}
-let upcoming = preview()
 let game: Game | undefined
 let selected = '',
-  cursor = squares.indexOf(upcoming.origin),
+  cursor = 0,
   muted = false,
   audio: AudioContext | undefined
 let frame = 0,
@@ -120,8 +111,7 @@ function renderSquare(i: number, c: string, moves: string[]) {
   const target = selected !== '' && moves.includes(selected + name)
   const enabled = moves.some((move) => move.startsWith(name))
   tile.classList.toggle('king', c === 'k')
-  tile.classList.toggle('playable', enabled)
-  tile.classList.toggle('origin', state === 'home' && name === upcoming.origin)
+  tile.classList.toggle('origin', state === 'home' && name === 'f3')
   tile.classList.toggle('enabled', state === 'run' && enabled)
   tile.classList.toggle('selected', selected === name)
   tile.classList.toggle('dest', target)
@@ -160,12 +150,11 @@ function renderDice(dice: string, remaining: string, pieces: string[], moves: st
 }
 
 function render() {
-  const p = game?.turn ?? upcoming.demo
-  const pieces = cells(p.dfen)
-  const moves = Object.keys(p.moves)
+  const pieces = cells(game?.turn.dfen ?? homeExample)
+  const moves = Object.keys(game?.turn.moves ?? {})
   pieces.forEach((c, i) => renderSquare(i, c, moves))
   if (game && state === 'run') {
-    renderDice(game.dice, p.dfen.split(' ')[6] ?? '', pieces, moves)
+    renderDice(game.dice, game.turn.dfen.split(' ')[6] ?? '', pieces, moves)
     $('#points').textContent = String(game.score)
     $('#kings').textContent = String(game.kings)
   }
@@ -186,6 +175,12 @@ $('#dice').onclick = (e) => {
 function show(next: typeof state) {
   state = next
   document.body.dataset.state = next
+  board.inert = next === 'home'
+  board.setAttribute('aria-hidden', String(board.inert))
+  $('#stage').setAttribute(
+    'aria-label',
+    next === 'home' ? 'Example: white rook on f3 captures the black king on f7' : 'Chessboard',
+  )
   for (const id of ['run', 'home', 'finish']) $('#' + id).hidden = id !== next
   $('#booth').hidden = next !== 'home'
   $('#scores').hidden = $('#help').hidden = next === 'run'
@@ -198,9 +193,7 @@ function show(next: typeof state) {
   render()
 }
 function home() {
-  if (game) upcoming = preview()
   game = undefined
-  cursor = squares.indexOf(upcoming.origin)
   if (booth.active) booth.welcome()
   else $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
@@ -226,10 +219,10 @@ function tick() {
 }
 function start() {
   dialog.close()
-  if (state === 'finish') upcoming = preview()
-  const draw = upcoming.deck.start()
-  game = new Game(now(), upcoming.demo, draw)
-  cursor = squares.indexOf(upcoming.origin)
+  const draw = startDeck()
+  const opening = position(draw(0))
+  game = new Game(now(), opening, draw)
+  cursor = squares.indexOf(Object.keys(opening.moves)[0].slice(0, 2))
   show('run')
   hint()
   tick()
@@ -284,11 +277,6 @@ function playMove(round: Game, uci: string, t: number) {
 
 function choose(i: number) {
   const name = squares[i]
-  if (state === 'home') {
-    if (!Object.keys(upcoming.demo.moves).some((m) => m.startsWith(name))) return
-    if (booth.active) return booth.enter(start)
-    start()
-  }
   if (!game || state !== 'run' || dialog.open) return
   const t = now()
   if (game.closed(t)) {

@@ -13,8 +13,8 @@ for the Cloud9 × JetBrains Event Mini Game category.
 Choose **Start game**. Each of the three dice lets you move one matching white piece once.
 Tap a white piece or its die, then a marked square. The same piece can move twice if you have
 two matching dice. Capture the black king to score and advance immediately.
-The home screen previews your first puzzle and highlights a piece that can take
-the king in one move. For example, in the screenshot the rook goes from f3 to f7.
+The home illustration always shows the white rook on f3 capturing the black king on f7.
+Each run draws its first puzzle when you press **Start game**.
 
 ## Difficulty waves
 

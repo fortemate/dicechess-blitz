@@ -21,11 +21,15 @@ export function puzzle(row: string) {
   return ranks.join('/') + ' w - - 0 1 ' + dice
 }
 
+// The home illustration and its f3–f7 arrow always use the original rook example.
+const exampleRow = 'RNP ra8 pb7 kf7 pg6 nc5 Pd4 bh4 Pb3 Rf3 Nc2 Pg2 Kb1'
+export const homeExample = puzzle(exampleRow)
+
 // The original puzzles come first in each pool. The additions contain only
 // board placement and the roll at the start of a winning turn.
 export const catalog = {
   direct: [
-    'RNP ra8 pb7 kf7 pg6 nc5 Pd4 bh4 Pb3 Rf3 Nc2 Pg2 Kb1',
+    exampleRow,
     'BNP kc7 rb8 pd7 nf6 Bg3 Pe4 Ph2 Ka2 Nb3',
     'NPR kg6 nf8 pa6 pe6 Ne5 Ra2 Pd3 pb5 Kc1',
     'PRB kc6 nb7 pf6 Rc2 Pb5 Bd2 Ke1 ph5 Pg3',

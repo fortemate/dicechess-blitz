@@ -385,8 +385,7 @@ h1 .spark:last-of-type {
   stroke-width: 3;
 }
 .cell.enabled,
-.cell.dest,
-body[data-state='home'] .cell.playable {
+.cell.dest {
   cursor: pointer;
 }
 .cell.enabled:before {
