@@ -1,0 +1,179 @@
+#rankScore {
+  background: #e6dfff;
+  padding: 0 5cqw;
+  border: 2px solid;
+  border-radius: 999px;
+  min-height: 44px;
+  margin: 0 auto 4cqw;
+  font-size: clamp(14px, 4.4cqw, 20px);
+}
+#rankScore .icon {
+  fill: var(--yellow);
+}
+#rankScore:hover {
+  background: #d7caff;
+}
+#rankScore:not([hidden]) + #again {
+  margin-top: 0;
+}
+#finish:has(#rankScore:not([hidden])) .stats {
+  margin-bottom: 4cqw;
+}
+.periods {
+  display: flex;
+  margin: 18px 0 5px;
+  background: #e9e3ff;
+  border: 2px solid;
+  border-radius: 16px;
+  padding: 3px;
+  gap: 2px;
+}
+.periods button {
+  flex: 1;
+  font-size: clamp(14px, 4vw, 16px);
+  height: 40px;
+  border: 2px solid transparent;
+  border-radius: 11px;
+}
+.periods button[aria-pressed='true'] {
+  background: var(--yellow);
+  border-color: var(--ink);
+  box-shadow: 0 2px var(--ink);
+}
+#world {
+  padding-top: 6px;
+}
+#world > small {
+  display: block;
+  margin-top: 8px;
+  color: #62577f;
+  font-size: 13px;
+}
+.boardNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(13px, 4vw, 14px);
+  font-weight: 800;
+  min-height: 42px;
+  gap: 6px;
+}
+.boardNote button {
+  white-space: nowrap;
+}
+.boardNote button,
+.reloadScores,
+#withdraw {
+  color: #553e9c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 42px;
+}
+.leadersList {
+  max-height: min(38svh, 340px);
+  overflow: auto;
+  border: 2px solid;
+  border-radius: 14px;
+}
+.leadersList p {
+  padding: 0 15px;
+}
+.leadersList table {
+  font-size: clamp(13px, 3.8vw, 16px);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.leadersList thead th {
+  position: sticky;
+  top: 0;
+  background: #ede8ff;
+  color: #534674;
+  padding: 8px 4px;
+  z-index: 1;
+}
+.leadersList tbody th,
+.leadersList td {
+  padding: 7px 4px;
+  border-top: 1px solid #e3dcf9;
+}
+.leadersList th:nth-child(2),
+.leadersList tbody th {
+  text-align: left;
+}
+.leadersList tbody th {
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+.leadersList tr.mine {
+  background: #f3efff;
+}
+.leadersList tr.mine th {
+  color: #513990;
+}
+.leadersList .outside > * {
+  border-top: 2px dashed #9484ce;
+}
+.leadersList th small {
+  display: inline-block;
+  margin-left: 4px;
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 900;
+}
+.leadersList td span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 25px;
+  height: 25px;
+  font-weight: 800;
+}
+.leadersList td:last-child {
+  font-weight: 950;
+}
+.leadersList [data-medal] {
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+}
+.leadersList [data-medal='1'] {
+  background: var(--yellow);
+}
+.leadersList [data-medal='2'] {
+  background: #d7d9ec;
+}
+.leadersList [data-medal='3'] {
+  background: #f1af83;
+}
+#nameDialog label {
+  font-weight: 800;
+  display: block;
+}
+#nameDialog input {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin: 7px auto;
+  background: #eeeaff;
+  border: 2px solid;
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+}
+#nameDialog small {
+  font-weight: 550;
+  display: block;
+  color: #544f75;
+}
+#nameStatus:not(:empty) {
+  display: block;
+  margin-top: 12px;
+  color: #67448b;
+  font-weight: 750;
+}
+#withdraw,
+#cancelName {
+  margin: 14px auto 0;
+  min-height: 44px;
+}
+#withdraw:not([hidden]) + #cancelName {
+  margin-top: 0;
+}

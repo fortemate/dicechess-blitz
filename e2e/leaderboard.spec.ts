@@ -1,0 +1,113 @@
+import { test, expect } from '@playwright/test'
+
+const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
+const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
+const score = { score: 3, kings: 1, perfect: 1, skipped: 1 }
+
+test('a verified score stays private until posting, with rename and confirmed withdrawal', async ({
+  page,
+}) => {
+  const calls: unknown[] = []
+  await page.route('**/api/**', async (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const data = req.postDataJSON()
+    if (path === '/api/sessions')
+      return route.fulfill({
+        status: 201,
+        json: { id, token, seed: 0, alias: 'Rook-12345678', version: data.version },
+      })
+    if (path === '/api/sessions/finish') return route.fulfill({ json: score })
+    calls.push([path, data, req.headers().authorization])
+    const name = data.name
+    if (name === 'Taken') return route.fulfill({ status: 409 })
+    const row = { ...score, name, mine: true }
+    return route.fulfill({
+      json: {
+        name,
+        today: name ? [{ ...row, rank: 1 }] : [],
+        all: name ? [{ ...row, rank: 2 }] : [],
+      },
+    })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await page.locator('#scores').click()
+  await page.locator('#verifiedStart').click()
+  await page.locator('#skip').click()
+  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
+  await page.clock.fastForward(60100)
+  await expect(page.locator('#rankScore')).toBeVisible()
+  await page.clock.fastForward(15000)
+  await page.locator('#rankScore').click()
+  const input = page.locator('#publicName')
+  const save = page.locator('#saveName')
+  await expect(input).toHaveValue('Rook-12345678')
+  await input.fill('!oops')
+  await save.click()
+  await expect(page.locator('#nameStatus')).toContainText('Start with')
+  expect(calls).toEqual([])
+  await input.fill('Taken')
+  await save.click()
+  await expect(page.locator('#nameStatus')).toContainText('different nickname')
+  await input.fill(' Конь   7 ')
+  await save.click()
+  await expect(page.locator('.mine bdi')).toHaveText('Конь 7')
+  await page.getByRole('button', { name: 'All time', exact: true }).click()
+  await expect(page.locator('.boardNote')).toContainText('#2')
+  await page.locator('.boardNote button').click()
+  await input.fill('Sage')
+  await save.click()
+  await expect(page.locator('.mine bdi')).toHaveText('Sage')
+  await expect(page.locator('#summary')).toContainText('#1 today · #2 all time')
+  await page.locator('.boardNote button').click()
+  await page.locator('#withdraw').click()
+  await expect(save).toHaveText('Remove my entries')
+  expect(calls).toHaveLength(3)
+  await save.click()
+  await expect(page.locator('#world')).toContainText('No scores yet')
+  await expect(page.locator('.boardNote button')).toBeHidden()
+  const auth = 'Bearer ' + token
+  expect(calls).toEqual([
+    ['/api/leaderboard/post', { id, name: 'Taken' }, auth],
+    ['/api/leaderboard/post', { id, name: 'Конь 7' }, auth],
+    ['/api/leaderboard/profile', { name: 'Sage' }, auth],
+    ['/api/leaderboard/profile', { name: null }, auth],
+  ])
+  await page.locator('#close').click()
+  await expect(page.locator('#rankScore')).toContainText('Post to leaderboard')
+})
+
+test('personal records stay local and the public board retries with a separate viewer row', async ({
+  page,
+}) => {
+  const rows = Array.from({ length: 20 }, (_, i) => ({
+    ...score,
+    name: 'Player' + i,
+    rank: i + 1,
+    mine: false,
+  }))
+  let reads = 0
+  await page.route('**/api/**', (route) => {
+    if (++reads === 1) return route.abort()
+    return route.fulfill({
+      json: {
+        name: 'Rook',
+        today: [],
+        all: [...rows, { ...score, name: 'Rook', rank: 57, mine: true }],
+      },
+    })
+  })
+  await page.goto('/')
+  await page.locator('#scores').click()
+  expect(reads).toBe(0)
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+  await page.locator('.reloadScores').click()
+  await expect(page.locator('#world')).toContainText('No scores yet')
+  await page.getByRole('button', { name: 'All time', exact: true }).click()
+  await expect(page.locator('#world tbody tr')).toHaveCount(21)
+  await expect(page.locator('.outside.mine')).toContainText('57')
+  await page.getByRole('button', { name: 'Personal', exact: true }).click()
+  await expect(page.locator('#personal')).toBeVisible()
+  expect(reads).toBe(2)
+})

@@ -1,4 +1,5 @@
 import { recordedGame } from './recorded.ts'
+import type { Standings } from './standings.ts'
 import type { Score } from './score.ts'
 
 declare const REPLAY_VERSION: string
@@ -39,6 +40,22 @@ function post(path: string, data: unknown, token = '', timeout = 8000) {
     signal: AbortSignal.timeout(timeout),
     body: JSON.stringify(data),
   })
+}
+
+export async function standings(change?: {
+  name: string | null
+  proof?: Proof
+}): Promise<Standings> {
+  const proof = change?.proof
+  const path = proof ? 'leaderboard/post' : 'leaderboard/profile'
+  const response = change
+    ? await post(path, { name: change.name, id: proof?.id }, proof?.token ?? credential())
+    : await post('leaderboard', {}, credential())
+  if (response.status === 409)
+    throw new Error('Try a different nickname or play a new verified round.')
+  if (response.status === 429) throw new Error('Too many requests. Try again in a minute.')
+  if (!response.ok) throw new Error('Leaderboard unavailable. Please try again.')
+  return response.json()
 }
 
 export type Proof = { id: string; token: string }
@@ -105,7 +122,7 @@ export function offerVerified(dialog: HTMLDialogElement, begin: (run: OnlineRun)
   const info = document.createElement('section')
   info.id = 'verifyOffer'
   info.innerHTML = `
-    <p>Play one timed round. The server checks your moves and saves your score under an anonymous profile. Moves are discarded. Only you can share a link.</p>
+    <p>The server checks your moves and saves your score privately. You decide whether to post it after the round.</p>
     <button id="verifiedStart" class="primary">Play verified</button>
     <output></output>`
   dialog.querySelector('#content')!.append(info)

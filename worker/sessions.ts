@@ -1,3 +1,4 @@
+import { bearerToken, digest } from './auth.ts'
 import type { D1Database } from '@cloudflare/workers-types'
 import { duration, type Score } from '../src/score.ts'
 import type { Pools } from '../src/draw.ts'
@@ -9,11 +10,6 @@ declare const REPLAY_VERSION: string
 const trees: Pools<PuzzleTree> = JSON.parse(REPLAY_JSON)
 const grace = 5000
 const reject = (status: number) => new Response(null, { status })
-
-async function digest(value: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
-  return Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, '0')).join('')
-}
 
 async function start(db: D1Database, version: unknown, credential: string | null) {
   if (version !== REPLAY_VERSION) return reject(409)
@@ -46,15 +42,22 @@ async function start(db: D1Database, version: unknown, credential: string | null
       )
       .bind(id, REPLAY_VERSION, seed, Date.now(), hash),
   )
-  const results = await db.batch<{ player_id: string }>(commands)
-  const owner = results.at(-1)?.results[0]?.player_id
+  commands.push(
+    db
+      .prepare(
+        'SELECT name FROM leaderboard_names WHERE player_id=(SELECT id FROM players WHERE credential_hash=?)',
+      )
+      .bind(hash),
+  )
+  const results = await db.batch<{ player_id: string; name: string }>(commands)
+  const owner = results.at(-2)?.results[0]?.player_id
   if (!owner) return reject(401)
   return Response.json(
     {
       id,
       seed,
       version: REPLAY_VERSION,
-      alias: 'Rook-' + owner.slice(0, 8),
+      alias: results.at(-1)?.results[0]?.name ?? 'Rook-' + owner.slice(0, 8),
       token: credential ? undefined : token,
     },
     { status: 201 },
@@ -139,7 +142,7 @@ export async function session(
   body: Record<string, unknown>,
   received: number,
 ) {
-  const key = authorization?.match(/^Bearer ([0-9a-f-]{36})$/)?.[1] ?? null
+  const key = bearerToken(authorization)
   if (authorization !== null && !key) return reject(401)
   const keys = Object.keys(body).length
   if (path === '/api/sessions' && keys === 1 && Object.hasOwn(body, 'version'))

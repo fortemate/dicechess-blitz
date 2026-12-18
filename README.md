@@ -33,18 +33,47 @@ of card is unlisted, omits the profile and returns 404 after 30 days.
 
 Open the trophy and choose **Play verified**. Each round is opt-in. The browser
 records moves, skips, resets and times in memory, then sends them at the buzzer.
-The server checks the journal and saves the score under a generated alias.
-There is no public ranking yet. The local personal best still works if verification
-fails. Normal play, Booth Mode and the standalone file never record a journal.
+The server checks the journal and saves the score privately. The local personal
+best still works if verification fails. Normal play, Booth Mode and the
+standalone file never record a journal.
 
 The anonymous profile is local to one browser origin. Clearing storage or
 switching between GitHub Pages and the custom domain gives you a different
 profile. The browser stores a random access key, or holds it in memory when
 storage is blocked. D1 stores a hash of the key, session details, final counters
 and a digest for matching retries. Raw moves and IP addresses never enter D1.
-The Worker uses the connecting IP to rate-limit requests. Completed scores
-remain private unless the player creates a link. Expiration hides the card,
-while the profile and score remain saved.
+The Worker uses the connecting IP to rate-limit requests. Sharing a card and
+posting a score to the leaderboard are separate choices. Expiration hides the
+card while the profile and score remain saved.
+
+### Global leaderboards
+
+Open the trophy to see **Personal** records on this device. Choose **Today**
+or **All time** to load public standings. Both web editions use the same
+boards. Booth Mode and the standalone file keep their local tables.
+
+After a verified round with at least one point, choose **Post to leaderboard**.
+Keep the suggested nickname or choose a unique one of up to 16 characters.
+Start with a letter or number. Spaces, hyphens and underscores are also
+allowed. Names are normalized and compared in lowercase. Confirm **Post score**
+for each round you want to enter. Other rounds stay private.
+
+Each board shows the best posted score per profile. More points win, followed
+by more kings and then fewer skips. Equal results share a place. The top 20
+players are shown along with your own row if it falls outside the list.
+Today resets at midnight UTC using the server finish time. A late submission
+from a previous day can still improve your all-time score.
+
+**Edit nickname** updates both public tables. Choose **Leave leaderboard**
+and confirm to remove your name and all public entries. This keeps private
+scores, local records and anonymous share links. Use the same browser and site
+to manage your entries. Clearing site data loses the profile key.
+
+The Worker reads both boards at `POST /api/leaderboard`. A post to
+`/api/leaderboard/post` supplies the run ID and name with the profile key in
+the Authorization header. D1 reads the verified counters from the owned run
+and updates the two bests in one batch. `POST /api/leaderboard/profile`
+accepts a new name or `null` to leave. Public rows omit IDs and credentials.
 
 ### Session protocol
 
@@ -207,8 +236,9 @@ with Miniflare. No Cloudflare login or remote writes are required.
 
 For production, provision a dedicated D1 database and apply
 [the share schema](migrations/0001_shared_results.sql) followed by
-[the session schema](migrations/0002_verified_runs.sql) before deploying.
-Both migrations can be reapplied without dropping existing data.
+[the session schema](migrations/0002_verified_runs.sql) and
+[the leaderboard schema](migrations/0003_leaderboards.sql) before deploying.
+All three migrations can be reapplied without dropping existing data.
 Set its ID in the Actions variable `BLITZ_RESULTS_DATABASE_ID`. Only the
 Cloudflare publish step receives the Actions secrets `CLOUDFLARE_ACCOUNT_ID`
 and `CLOUDFLARE_API_TOKEN`. It deploys the prebuilt files and CI verifies

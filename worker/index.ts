@@ -1,3 +1,4 @@
+import { leaderboard } from './leaderboard.ts'
 import type { D1Database, RateLimit } from '@cloudflare/workers-types'
 import { type Score, validScore } from '../src/score.ts'
 import { session } from './sessions.ts'
@@ -16,7 +17,13 @@ function isScore(value: unknown): value is Score {
   )
 }
 
+const boardRoutes = new Set([
+  '/api/leaderboard',
+  '/api/leaderboard/post',
+  '/api/leaderboard/profile',
+])
 const routes = new Set([
+  ...boardRoutes,
   '/api/results',
   '/api/sessions',
   '/api/sessions/finish',
@@ -38,6 +45,8 @@ async function post(request: Request, env: Env, path: string) {
   const body = await request.json().catch(() => null)
   if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400)
   if (legacy) return isScore(body) ? publish(body, env) : reply(400)
+  if (boardRoutes.has(path))
+    return leaderboard(env.RESULTS, path, request.headers.get('Authorization'), body)
   return session(env.RESULTS, path, request.headers.get('Authorization'), body, Date.now())
 }
 
