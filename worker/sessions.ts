@@ -41,8 +41,6 @@ async function start(db: D1Database, version: unknown, credential: string | null
     SELECT ?, id, ?, ?, ? FROM players WHERE credential_hash = ? RETURNING player_id`,
       )
       .bind(id, REPLAY_VERSION, seed, Date.now(), hash),
-  )
-  commands.push(
     db
       .prepare(
         'SELECT name FROM leaderboard_names WHERE player_id=(SELECT id FROM players WHERE credential_hash=?)',
