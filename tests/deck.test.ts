@@ -108,3 +108,16 @@ test('allow scores above 90 and preserve legitimate legacy finishes', () => {
   assert.equal(validResult({ ...run, skipped: Number.MAX_SAFE_INTEGER }), false)
   assert.equal(validResult({ ...run, elapsed: 59999 }), false)
 })
+
+test('catalog sizes and three-move roll diversity are preserved', () => {
+  assert.deepEqual(
+    Object.values(catalog).map((pool) => pool.length),
+    [500, 600, 200, 700],
+  )
+  const counts = [0, 0, 0]
+  for (const dfen of catalog.triple) {
+    const faces = new Set(dfen.split(' ')[6])
+    counts[faces.size - 1]++
+  }
+  assert.deepEqual(counts, [200, 350, 150])
+})

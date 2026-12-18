@@ -178,3 +178,27 @@ test('a stale profile retries once with a fresh credential', async ({ page }) =>
   expect(calls).toEqual(['Bearer ' + link, undefined])
   expect(await page.evaluate(() => localStorage.getItem('fortemate.blitz.player-1'))).toBe(token)
 })
+
+test('the king die selects the white king for a direct capture', async ({ page }, info) => {
+  // Seed 51 opens with BKP, where only Kf3xg2 wins.
+  await page.route('**/api/sessions', (route) =>
+    route.fulfill({
+      status: 201,
+      json: { ...session, seed: 51, version: route.request().postDataJSON().version },
+    }),
+  )
+  await page.goto('/')
+  await page.locator('#start').click()
+  const die = page.locator('[data-face=K]')
+  await expect(die).toBeEnabled()
+  const target = page.locator('[data-square=g2]')
+  if (info.project.use.hasTouch) {
+    await die.tap()
+    await target.tap()
+  } else {
+    await die.click()
+    await target.click()
+  }
+  await expect(page.locator('#points')).toHaveText('3')
+  await expect(page.locator('#kings')).toHaveText('1')
+})
