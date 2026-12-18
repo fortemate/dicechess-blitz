@@ -56,13 +56,14 @@ function readRecent(): string[][] {
 
 const history = readRecent()
 
-// Previewing the opening does not count as starting a new run.
-export function nextDeck() {
+export function startDeck(): Draw {
   const draw = createDraw(history.flat())
-  const first = draw(0)
   const seen = new Set<string>()
 
-  function remember(puzzle: string) {
+  history.push([])
+  if (history.length > memory) history.shift()
+  return (kings) => {
+    const puzzle = draw(kings)
     if (seen.has(puzzle)) return puzzle
     seen.add(puzzle)
     history[history.length - 1] = [...seen]
@@ -73,12 +74,4 @@ export function nextDeck() {
     }
     return puzzle
   }
-
-  function start(): Draw {
-    history.push([])
-    if (history.length > memory) history.shift()
-    remember(first)
-    return (kings) => remember(draw(kings))
-  }
-  return { first, start }
 }

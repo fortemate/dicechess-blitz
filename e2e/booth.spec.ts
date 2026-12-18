@@ -73,7 +73,7 @@ test('one screen, named player, reload and daily rollover', async ({ page }) => 
   await page.goto('/')
   await page.locator('#booth').click()
   await page.locator('#accept').click()
-  await page.locator('[data-square=f3]').click()
+  await page.locator('#start').click()
   await page.locator('#nickname').fill('Anna')
   await page.locator('#nickname').press('Enter')
   await takeKing(page)

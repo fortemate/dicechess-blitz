@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
-import { puzzles } from '../src/puzzles.ts'
-import { cells } from '../src/rules.ts'
+import { homeExample, puzzles } from '../src/puzzles.ts'
+import { cells, winningLines } from '../src/rules.ts'
 
-const diceByBoard = new Map(puzzles.map((dfen) => [cells(dfen).join(''), dfen.split(' ')[6]]))
+const puzzleByBoard = new Map(puzzles.map((dfen) => [cells(dfen).join(''), dfen]))
+const diceFor = (board: string) => puzzleByBoard.get(board)!.split(' ')[6]
 
 // Pin the first draw only for tests that exercise specific move sequences.
 async function useFirstDraw(page: Page) {
@@ -79,22 +80,40 @@ test('standalone file plays without network, including help and licenses', async
   await expect(page.locator('#licenses')).toContainText('SIL OPEN FONT LICENSE')
   await page.keyboard.press('Escape')
   await page.locator('#accept').click()
+  await page.locator('#start').click()
   await page.locator('[data-square=f3]').click()
   await page.locator('[data-square=f7]').click()
   await expect(page.locator('#points')).toHaveText('3')
 })
-test('20 fresh openers remain playable from the home screen', async ({ page }) => {
+async function layout(page: Page) {
+  return page
+    .locator('#board .cell')
+    .evaluateAll((cells) => cells.map((c) => c.getAttribute('data-piece')).join(''))
+}
+
+async function expectExample(page: Page) {
+  await expect(page.locator('.route')).toBeVisible()
+  expect(await layout(page)).toBe(cells(homeExample).join(''))
+  await expect(page.locator('.origin')).toHaveAttribute('data-square', 'f3')
+  await expect(page.locator('.origin')).toHaveAttribute('data-piece', 'R')
+  await expect(page.locator('.king')).toHaveAttribute('data-square', 'f7')
+}
+
+test('the same rook illustration returns between 20 fresh playable openings', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
   await page.locator('#sound').click()
   const recent: string[] = []
   for (let turn = 0; turn < 20; turn++) {
-    const before = await page
-      .locator('#board .cell')
-      .evaluateAll((cells) => cells.map((c) => c.getAttribute('data-piece')).join(''))
+    await expectExample(page)
+    await page.locator('#start').click()
+    await expect(page.locator('.route')).toBeHidden()
+    const before = await layout(page)
     expect(recent.slice(-3)).not.toContain(before)
     recent.push(before)
-    await page.locator('.cell.origin').click()
+    const puzzle = puzzleByBoard.get(before)!
+    const [move] = winningLines(puzzle).find((line) => line.length === 1)!
+    await page.locator('[data-square=' + move.slice(0, 2) + ']').click()
     await expect(page.locator('#points')).toHaveText('0')
     await page.locator('.cell.king.take').click()
     await page.clock.fastForward(60100)
@@ -145,11 +164,15 @@ test('board, move hints and headings stay accessible throughout a run', async ({
   await useFirstDraw(page)
   await page.clock.install()
   await page.goto('/')
+  await expect(page.getByRole('region', { name: /Example: white rook/ })).toBeVisible()
   const board = page.getByRole('group', { name: 'White to move' })
-  await expect(board.getByRole('button')).toHaveCount(64)
+  await expect(board).toHaveCount(0)
+  await expect(page.locator('#board')).toHaveAttribute('inert', '')
   await page.getByRole('button', { name: 'How to play' }).click()
   await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible()
   await page.locator('#accept').click()
+  await page.locator('#start').click()
+  await expect(board.getByRole('button')).toHaveCount(64)
   const rook = board.getByRole('button', { name: 'f3, white rook, playable' })
   await rook.click()
   await expect(rook).toHaveAccessibleName('f3, white rook, playable, selected')
@@ -164,28 +187,26 @@ test('board, move hints and headings stay accessible throughout a run', async ({
 test('random dice follow the actual deck on replay and reload', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
-  const layout = () =>
-    page
-      .locator('#board .cell')
-      .evaluateAll((cells) => cells.map((c) => c.getAttribute('data-piece')).join(''))
-  const first = await layout()
+  await expectExample(page)
   await page.locator('#start').click()
-  expect(await layout()).toBe(first)
+  const first = await layout(page)
   const readDice = () =>
     page
       .locator('#dice .die')
       .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-face')).join(''))
   const dice = await readDice()
-  expect(dice).toBe(diceByBoard.get(first))
+  expect(dice).toBe(diceFor(first))
   await page.locator('#retry').click()
   expect(await readDice()).toEqual(dice)
   await page.clock.fastForward(60100)
   await page.locator('#again').click()
-  const second = await layout()
+  const second = await layout(page)
   expect(second).not.toBe(first)
-  expect(await readDice()).toBe(diceByBoard.get(second))
+  expect(await readDice()).toBe(diceFor(second))
   await page.locator('#skip').click()
-  expect(await readDice()).toBe(diceByBoard.get(await layout()))
+  expect(await readDice()).toBe(diceFor(await layout(page)))
   await page.reload()
-  expect([first, second]).not.toContain(await layout())
+  await expectExample(page)
+  await page.locator('#start').click()
+  expect([first, second]).not.toContain(await layout(page))
 })
