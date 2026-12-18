@@ -29,3 +29,26 @@ capture ends the search immediately, even when dice remain.
 Run `npm ci` and `node --test tests/paths.test.ts` with Node.js 26 to reproduce the
 four, zero and four winning paths. The local model is only used during development.
 The player needs no model, subscription or internet connection.
+
+## Five wins, three starts, one best move
+
+For the larger catalog we asked JetBrains Junie CLI with a local Qwen model to
+write a [puzzle analyzer](scripts/analyze.ts). It received the rules adapter and
+the original puzzles. We wanted to distinguish the number of winning lines from
+the number of first moves a player can choose to earn three points.
+
+White has a king on b1, a rook on h3 and a pawn on h5. Black has a king on d7,
+a bishop on g6 and pawns on c5 and f7. With rook, rook and pawn dice there
+are five winning lines. Three different first
+moves can still win, but only **h3–d3** allows the shortest capture, followed
+by **d3–d7**. The player has twelve legal first moves.
+
+Junie's implementation tracked the best win in each first move's subtree.
+We corrected the Node import and combined two traversals into one. We checked
+the results against the initial implementation, then independently compared
+them with [full move-by-move enumeration](tests/game.test.ts) on every puzzle.
+The [playable deck](src/deck.ts) uses the resulting groups without running
+the analyzer in the browser.
+
+Run `node --test tests/analyze.test.ts tests/game.test.ts tests/deck.test.ts`
+to check the example, the catalog and the draw rules.

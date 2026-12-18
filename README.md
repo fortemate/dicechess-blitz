@@ -6,14 +6,44 @@ for the Cloud9 × JetBrains Event Mini Game category.
 [Play Dice Chess Blitz](https://fortemate.github.io/dicechess-blitz/) ·
 [Open the standalone HTML](https://fortemate.github.io/dicechess-blitz/Dice-Chess-Blitz.html)
 
-![Dice Chess Blitz start screen with the opening puzzle](docs/preview.png)
+![Dice Chess Blitz start screen with an example opening puzzle](docs/preview.png)
 
 ## Play
 
 Choose **Start game**. Each of the three dice lets you move one matching white piece once.
 Tap a white piece or its die, then a marked square. The same piece can move twice if you have
 two matching dice. Capture the black king to score and advance immediately.
-For the opening puzzle, take the rook on f3 straight up to f7.
+The home screen previews your first puzzle and highlights a piece that can take
+the king in one move. For example, in the screenshot the rook goes from f3 to f7.
+
+## A fresh set each run
+
+Each sprint draws **30 puzzles from 180**. The catalog combines the original 30
+compositions with 150 positions from games between human players. Only the board
+and dice are included. Every position is White to move, without castling rights,
+en passant or a reachable promotion.
+
+Solo and Booth Mode use the same progression. Every run includes 12 direct captures,
+13 regular two-move puzzles and 5 harder ones. Two of those five require a precise
+first move and three need the whole roll. The first five puzzles include four direct
+captures. The final five include none. The shortest solutions always total 51 moves.
+
+The game sets aside all 30 puzzles from each of the last three runs on this browser,
+even if time expired early. With storage disabled the history lasts until you close
+or reload the page. Reset keeps the position and roll. Play again draws a fresh set.
+
+### Checking difficulty
+
+Run `npm run analyze` for the table or `npm run --silent analyze -- --json` for
+machine-readable results. The [analyzer](scripts/analyze.ts) counts occupied squares,
+legal first moves, winning lines, losing terminal paths and first moves that permit
+a win or a shortest win. A two-move puzzle is classed as narrow when at most one
+in twelve legal first moves allows a shortest capture. This threshold is a design
+choice. Actual solving times will depend on the player.
+
+The pools are prepared ahead of time. Tests verify the classifications and compare
+the counts of wins and distinct first moves against exhaustive play. No analysis
+service or network connection is required during a run.
 
 ## Booth mode
 
@@ -41,8 +71,8 @@ works without a second monitor. To leave, choose **Booth on → Exit booth mode*
 
 The shortest legal capture from the starting position earns **3 points**, whether
 it takes one, two or three moves. One extra move earns **2 points** and two extra
-moves earn **1 point**. On the first puzzle, moving a pawn before the winning rook
-move earns 2 points. Only moves in the successful attempt count.
+moves earn **1 point**. In the screenshot, moving the b3 pawn to b4 before the winning
+rook move earns 2 points. Only moves in the successful attempt count.
 
 **Perfect** counts shortest captures. **Efficiency** is the percentage of available
 points earned for captured kings, rounded to the nearest whole percent. A run with
@@ -52,7 +82,7 @@ no captures shows 0%. Skips earn no points and do not enter the percentage.
 - **Reset** restores the puzzle and dice. **Skip** advances without scoring. Neither stops the clock.
 - Running out of moves automatically resets that position. The run ends when the clock expires
   or all 30 puzzles have been played. The result screen resets after 10 seconds.
-- Every run has the same puzzle order. The top five scoring runs are kept in the current
+- The top five scoring runs are kept in the current
   browser. Ties are settled by more kings, then less time, then fewer skips. Earlier
   kings-only records remain available separately. Storage availability for local files
   varies. No accounts or server are required.
@@ -93,10 +123,11 @@ pull request labels. Review and publish it manually in GitHub Releases.
 ## How it works
 
 The pre-existing [Dice Chess engine](https://github.com/fortemate/dicechess-engine) supplies
-the legal turn tree. The sprint, authored puzzles, scoring, graphics, interface and booth
+the legal turn tree. The sprint, puzzle selection, scoring, graphics, interface and booth
 reset are new. See [the workflow notes](AI_SHOWCASE.md) for a concrete testing example.
 
 - [Puzzle data](src/puzzles.ts) describes white-to-move positions and fixed rolls.
+- [Deck selection](src/deck.ts) draws without replacement within each difficulty pool.
 - [Rules adapter](src/rules.ts) follows branches of the original tree until capture or exhaustion.
 - [Round controller](src/game.ts) uses an absolute deadline and checks it on every action.
 - [Browser client](src/main.ts) handles input, sound and the result screen.

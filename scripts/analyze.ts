@@ -1,0 +1,48 @@
+import type { MoveTree } from '@fortemate/dicechess-engine'
+import { position, cells, squares } from '../src/rules.ts'
+
+// Follow the original turn tree. Black never moves and capture ends the turn,
+// so looking at each destination is sufficient, even when dice remain.
+export function analyze(dfen: string) {
+  const pos = position(dfen)
+  const board = cells(dfen)
+  const pieces = board.filter((c) => c !== ' ').length
+  const target = squares[board.indexOf('k')]
+  const firstMoves = Object.keys(pos.moves).length
+  let wins = 0
+  let deadEnds = 0
+  let hasPromotion = false
+
+  // Return the shortest win below this move while counting every terminal path.
+  function subtree(move: string, moves: MoveTree, depth: number): number {
+    if (move.length > 4) hasPromotion = true
+    if (move.slice(2, 4) === target) {
+      wins++
+      return depth
+    }
+    const keys = Object.keys(moves)
+    if (!keys.length) deadEnds++
+    let best = Infinity
+    for (const key of keys) {
+      best = Math.min(best, subtree(key, moves[key], depth + 1))
+    }
+    return best
+  }
+
+  const starts = Object.keys(pos.moves)
+    .map((move) => subtree(move, pos.moves[move], 1))
+    .filter(Number.isFinite)
+  const shortest = starts.length ? Math.min(...starts) : 0
+  const winningStarts = starts.length
+  const optimalStarts = starts.filter((depth) => depth === shortest).length
+  return {
+    pieces,
+    shortest,
+    wins,
+    firstMoves,
+    winningStarts,
+    optimalStarts,
+    deadEnds,
+    hasPromotion,
+  }
+}

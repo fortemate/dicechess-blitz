@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game, efficiency, record, getRecords } from '../src/game.ts'
-import { puzzles } from '../src/puzzles.ts'
+import { catalog, puzzles } from '../src/puzzles.ts'
+import { analyze } from '../scripts/analyze.ts'
+import { drawDeck } from '../src/deck.ts'
 import { shortestCapture, winningLines, position, step, cells } from '../src/rules.ts'
 
 test('all puzzles have a valid target, three dice, no promotions and a winning path', () => {
@@ -13,12 +15,19 @@ test('all puzzles have a valid target, three dice, no promotions and a winning p
     assert.match(p, / [PNBRQ]{3}$/)
     const wins = winningLines(p)
     assert.ok(wins.length, p)
-    assert.equal(shortestCapture(position(p)), Math.min(...wins.map((line) => line.length)), p)
+    const report = analyze(p)
+    const min = Math.min(...wins.map((line) => line.length))
+    assert.equal(shortestCapture(position(p)), min, p)
+    assert.equal(report.shortest, min, p)
+    assert.equal(report.wins, wins.length, p)
+    assert.equal(report.winningStarts, new Set(wins.map((line) => line[0])).size, p)
+    const optimal = wins.filter((line) => line.length === min)
+    assert.equal(report.optimalStarts, new Set(optimal.map((line) => line[0])).size, p)
     assert.ok(wins.every((line) => line.length <= 3 && line.every((m) => m.length === 4)))
   }
 })
 test('one continuous clock, immediate capture, retry and skip', () => {
-  const game = new Game(20)
+  const game = new Game(20, puzzles.slice(0, 3))
   assert.equal(game.play('f3f4', 500), 'move')
   game.retry(600)
   assert.equal(game.turn.dfen, puzzles[0])
@@ -55,28 +64,29 @@ test('a spent die cannot be reused, and a failed turn resets the position', () =
   assert.equal(game.score, 0)
 })
 test('the shortest solution in every puzzle scores 90 points across the deck', () => {
-  const game = new Game(0)
-  for (const p of puzzles) {
+  const deck = drawDeck([], () => 0)
+  const game = new Game(0, deck)
+  for (const p of deck) {
     const shortest = winningLines(p).sort((a, b) => a.length - b.length)[0]
     for (const uci of shortest) game.play(uci, 1000)
   }
-  assert.equal(game.result?.kings, puzzles.length)
-  assert.equal(game.result?.perfect, puzzles.length)
+  assert.equal(game.result?.kings, 30)
+  assert.equal(game.result?.perfect, 30)
   assert.equal(efficiency(game), 100)
   assert.equal(game.result?.score, 90)
   assert.equal(game.result?.reason, 'complete')
 })
 
 test('all six combinations of minimum and actual moves score by excess only', () => {
-  for (const [index, moves, points] of [
-    [0, 'f3f7', 3],
-    [0, 'b3b4 f3f7', 2],
-    [0, 'b3b4 c2a1 f3f7', 1],
-    [4, 'e5c4 e2e7', 3],
-    [4, 'c2c3 e5c4 e2e7', 2],
-    [15, 'a4b2 a1a8 a8e8', 3],
+  for (const [opening, moves, points] of [
+    [catalog.direct[0], 'f3f7', 3],
+    [catalog.direct[0], 'b3b4 f3f7', 2],
+    [catalog.direct[0], 'b3b4 c2a1 f3f7', 1],
+    [catalog.double[0], 'e5c4 e2e7', 3],
+    [catalog.double[0], 'c2c3 e5c4 e2e7', 2],
+    [catalog.triple[0], 'a4b2 a1a8 a8e8', 3],
   ] as const) {
-    const game = new Game(0, [puzzles[index]])
+    const game = new Game(0, [opening])
     for (const move of moves.split(' ')) game.play(move, 1)
     assert.deepEqual(
       game.result,

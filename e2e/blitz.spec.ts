@@ -1,6 +1,18 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
+import { puzzles } from '../src/puzzles.ts'
+import { cells } from '../src/rules.ts'
+
+const diceByBoard = new Map(puzzles.map((dfen) => [cells(dfen).join(''), dfen.split(' ')[6]]))
+
+// Pin the first draw only for tests that exercise specific move sequences.
+async function useFirstDraw(page: Page) {
+  await page.addInitScript(() => {
+    Math.random = () => 0
+  })
+}
 test('capture, reset, skip, expiry, leaderboard and replay', async ({ page }, info) => {
+  await useFirstDraw(page)
   await page.clock.install()
   await page.goto('/')
   const press = async (selector: string) =>
@@ -32,6 +44,7 @@ test('capture, reset, skip, expiry, leaderboard and replay', async ({ page }, in
   await expect(page.locator('.rank td')).toHaveText(['6', '2', '2', '100%'])
 })
 test('keyboard and automatic reset after a round', async ({ page }) => {
+  await useFirstDraw(page)
   await page.clock.install()
   await page.goto('/')
   await page.locator('#start').click()
@@ -46,6 +59,7 @@ test('keyboard and automatic reset after a round', async ({ page }) => {
   await expect(page.locator('#start')).toBeVisible()
 })
 test('standalone file plays without network, including help and licenses', async ({ page }) => {
+  await useFirstDraw(page)
   await page.context().setOffline(true)
   await page.goto(pathToFileURL('dist/Dice-Chess-Blitz.html').href)
   await expect(page.locator('.cell')).toHaveCount(64)
@@ -69,15 +83,20 @@ test('standalone file plays without network, including help and licenses', async
   await page.locator('[data-square=f7]').click()
   await expect(page.locator('#points')).toHaveText('3')
 })
-test('a booth can serve 20 players without leaking the previous run', async ({ page }) => {
+test('20 fresh openers remain playable from the home screen', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
   await page.locator('#sound').click()
+  const recent: string[] = []
   for (let turn = 0; turn < 20; turn++) {
-    await page.locator('#start').click()
+    const before = await page
+      .locator('#board .cell')
+      .evaluateAll((cells) => cells.map((c) => c.getAttribute('data-piece')).join(''))
+    expect(recent.slice(-3)).not.toContain(before)
+    recent.push(before)
+    await page.locator('.cell.origin').click()
     await expect(page.locator('#points')).toHaveText('0')
-    await page.locator('[data-square=f3]').click()
-    await page.locator('[data-square=f7]').click()
+    await page.locator('.cell.king.take').click()
     await page.clock.fastForward(60100)
     await expect(page.locator('#captured')).toHaveText('1')
     await expect(page.locator('#finalScore')).toHaveText('3')
@@ -89,6 +108,7 @@ test('a booth can serve 20 players without leaking the previous run', async ({ p
 test('mixed captures, points and original kings-only records stay distinct after reload', async ({
   page,
 }) => {
+  await useFirstDraw(page)
   await page.clock.install()
   await page.goto('/')
   await page.evaluate(() =>
@@ -122,6 +142,7 @@ test('mixed captures, points and original kings-only records stay distinct after
 })
 
 test('board, move hints and headings stay accessible throughout a run', async ({ page }) => {
+  await useFirstDraw(page)
   await page.clock.install()
   await page.goto('/')
   const board = page.getByRole('group', { name: 'White to move' })
@@ -138,4 +159,33 @@ test('board, move hints and headings stay accessible throughout a run', async ({
   await expect(board.getByRole('button', { name: /selected|move here/ })).toHaveCount(0)
   await page.clock.fastForward(60100)
   await expect(page.getByRole('heading', { name: 'Time’s up!' })).toBeVisible()
+})
+
+test('random dice follow the actual deck on replay and reload', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/')
+  const layout = () =>
+    page
+      .locator('#board .cell')
+      .evaluateAll((cells) => cells.map((c) => c.getAttribute('data-piece')).join(''))
+  const first = await layout()
+  await page.locator('#start').click()
+  expect(await layout()).toBe(first)
+  const readDice = () =>
+    page
+      .locator('#dice .die')
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-face')).join(''))
+  const dice = await readDice()
+  expect(dice).toBe(diceByBoard.get(first))
+  await page.locator('#retry').click()
+  expect(await readDice()).toEqual(dice)
+  await page.clock.fastForward(60100)
+  await page.locator('#again').click()
+  const second = await layout()
+  expect(second).not.toBe(first)
+  expect(await readDice()).toBe(diceByBoard.get(second))
+  await page.locator('#skip').click()
+  expect(await readDice()).toBe(diceByBoard.get(await layout()))
+  await page.reload()
+  expect([first, second]).not.toContain(await layout())
 })

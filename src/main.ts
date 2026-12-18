@@ -14,16 +14,25 @@ import {
   efficiency,
   perfectPoints,
 } from './game.ts'
-import { puzzles } from './puzzles.ts'
+import { nextDeck, remember } from './deck.ts'
 import { position, squares, cells } from './rules.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const board = $('#board'),
   dialog = $<HTMLDialogElement>('dialog')
-const demo = position(puzzles[0])
+function preview() {
+  const deck = nextDeck()
+  const demo = position(deck[0])
+  // Every opener has a direct capture. Highlight one such piece before the timer starts.
+  const target = squares[cells(demo.dfen).indexOf('k')]
+  const capture = Object.keys(demo.moves).find((move) => move.slice(2, 4) === target)
+  if (!capture) throw new Error('Opening puzzle must have a direct capture')
+  return { deck, demo, origin: capture.slice(0, 2) }
+}
+let upcoming = preview()
 let game: Game | undefined
 let selected = '',
-  cursor = 45,
+  cursor = squares.indexOf(upcoming.origin),
   muted = false,
   audio: AudioContext | undefined
 let frame = 0,
@@ -112,7 +121,7 @@ function renderSquare(i: number, c: string, moves: string[]) {
   const enabled = moves.some((move) => move.startsWith(name))
   tile.classList.toggle('king', c === 'k')
   tile.classList.toggle('playable', enabled)
-  tile.classList.toggle('origin', state === 'home' && name === 'f3')
+  tile.classList.toggle('origin', state === 'home' && name === upcoming.origin)
   tile.classList.toggle('enabled', state === 'run' && enabled)
   tile.classList.toggle('selected', selected === name)
   tile.classList.toggle('dest', target)
@@ -151,12 +160,12 @@ function renderDice(dice: string, remaining: string, pieces: string[], moves: st
 }
 
 function render() {
-  const p = game?.turn ?? demo
+  const p = game?.turn ?? upcoming.demo
   const pieces = cells(p.dfen)
   const moves = Object.keys(p.moves)
   pieces.forEach((c, i) => renderSquare(i, c, moves))
   if (game && state === 'run') {
-    renderDice(puzzles[game.index].split(' ')[6], p.dfen.split(' ')[6] ?? '', pieces, moves)
+    renderDice(game.deck[game.index].split(' ')[6], p.dfen.split(' ')[6] ?? '', pieces, moves)
     $('#points').textContent = String(game.score)
     $('#kings').textContent = String(game.kings)
   }
@@ -189,8 +198,9 @@ function show(next: typeof state) {
   render()
 }
 function home() {
+  if (game) upcoming = preview()
   game = undefined
-  cursor = 45
+  cursor = squares.indexOf(upcoming.origin)
   if (booth.active) booth.welcome()
   else $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
@@ -216,8 +226,10 @@ function tick() {
 }
 function start() {
   dialog.close()
-  game = new Game(now())
-  cursor = 45
+  if (state === 'finish') upcoming = preview()
+  remember(upcoming.deck)
+  game = new Game(now(), upcoming.deck)
+  cursor = squares.indexOf(upcoming.origin)
   show('run')
   hint()
   tick()
@@ -273,7 +285,7 @@ function playMove(round: Game, uci: string, t: number) {
 function choose(i: number) {
   const name = squares[i]
   if (state === 'home') {
-    if (!Object.keys(demo.moves).some((m) => m.startsWith(name))) return
+    if (!Object.keys(upcoming.demo.moves).some((m) => m.startsWith(name))) return
     if (booth.active) return booth.enter(start)
     start()
   }
@@ -395,7 +407,7 @@ $('#help').onclick = () =>
     `
  <p><b>1. Follow the dice.</b> Each die lets you move one matching white piece once. Use them in any order.</p>
  <p><b>2. Take the black king.</b> Tap a white piece, then a marked square. The shortest capture earns <b>3 points</b>, even if it takes all three dice. Each extra move costs one point, down to 1.</p>
- <p><b>3. Beat the clock.</b> Reset for a fresh attempt or skip for zero points. The same 60 seconds cover all 30 puzzles.</p>
+ <p><b>3. Beat the clock.</b> Reset for a fresh attempt or skip for zero points. You get 60 seconds for 30 puzzles. Each run draws a fresh set.</p>
  <small>Perfect counts shortest captures. Efficiency compares your points with 3 per captured king.</small>
  <small>Keyboard: arrows to move, Enter to select, Esc to deselect.</small>
  <small><a target="_blank" rel="noopener" href="https://github.com/fortemate/dicechess-blitz">Source code</a> · AGPL-3.0-only · <a target="_blank" rel="noopener" href="./notices.txt">Licenses</a></small>`,

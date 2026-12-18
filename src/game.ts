@@ -1,5 +1,5 @@
 import { captured, position, shortestCapture, step, type Position } from './rules.ts'
-import { puzzles } from './puzzles.ts'
+import { deckSize } from './deck.ts'
 
 export const duration = 60_000
 export const perfectPoints = 3
@@ -27,7 +27,7 @@ export class Game {
   result?: Result
   readonly start: number
   readonly deck: readonly string[]
-  constructor(now: number, deck: readonly string[] = puzzles) {
+  constructor(now: number, deck: readonly string[]) {
     this.start = now
     this.deck = deck
     this.opening = this.turn = position(deck[0])
@@ -106,7 +106,7 @@ function read<T>(storageKey: string, valid: (entry: T) => boolean): T[] {
 // Earlier runs stored only king counts. Keep them readable without inventing point values.
 export const previousRecords = read<Pick<Entry, 'date' | 'score'>>(
   'fortemate.blitz.sprint-1',
-  (v) => v.score <= puzzles.length,
+  (v) => v.score <= deckSize,
 )
 export function validResult(v: Result) {
   return (
@@ -116,7 +116,7 @@ export function validResult(v: Result) {
     v.elapsed <= duration &&
     Number.isInteger(v.kings) &&
     v.kings > 0 &&
-    v.kings <= puzzles.length &&
+    v.kings <= deckSize &&
     Number.isInteger(v.perfect) &&
     v.perfect >= 0 &&
     v.perfect <= v.kings &&
@@ -125,7 +125,7 @@ export function validResult(v: Result) {
     Number.isFinite(v.elapsed) &&
     Number.isInteger(v.skipped) &&
     v.skipped >= 0 &&
-    v.kings + v.skipped <= puzzles.length
+    v.kings + v.skipped <= deckSize
   )
 }
 export function compareRuns(a: Result, b: Result) {
