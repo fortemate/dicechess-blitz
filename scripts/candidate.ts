@@ -35,13 +35,17 @@ function normalize(raw: string) {
     side === 'w'
       ? board
       : ranks
-          .reverse()
+          .toReversed()
           .join('/')
           .replace(/[a-z]/gi, (c) => (c.toUpperCase() === c ? c.toLowerCase() : c.toUpperCase()))
-  const dice = roll.toUpperCase().split('').sort().join('')
+  const dice = roll
+    .toUpperCase()
+    .split('')
+    .sort((a, b) => a.localeCompare(b, 'en'))
+    .join('')
   const mirror = layout
     .split('/')
-    .map((rank) => rank.split('').reverse().join(''))
+    .map((rank) => rank.split('').toReversed().join(''))
     .join('/')
   return { dfen: layout + ' w - - 0 1 ' + dice, boardKey: layout < mirror ? layout : mirror, dice }
 }

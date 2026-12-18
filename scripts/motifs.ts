@@ -30,12 +30,13 @@ export function motifs(
       board[fromIdx] = ' '
     }
     pieceOrdersSet.add(order.join(''))
-    capturePiecesSet.add(order[order.length - 1])
+    const last = order.at(-1)
+    if (last) capturePiecesSet.add(last)
   }
 
   return {
     optimalLines: shortest.length,
-    pieceOrders: [...pieceOrdersSet].sort(),
-    capturePieces: [...capturePiecesSet].sort(),
+    pieceOrders: [...pieceOrdersSet].sort((a, b) => a.localeCompare(b, 'en')),
+    capturePieces: [...capturePiecesSet].sort((a, b) => a.localeCompare(b, 'en')),
   }
 }

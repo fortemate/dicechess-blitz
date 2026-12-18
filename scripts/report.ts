@@ -15,7 +15,7 @@ async function streamCandidates() {
 function catalogReport() {
   const report = puzzles.map((dfen, index) => {
     const row = candidate(dfen)
-    if ('rejected' in row) throw Error('Unsupported catalog position ' + (index + 1))
+    if ('rejected' in row) throw new Error('Unsupported catalog position ' + (index + 1))
     return { ...row, id: index + 1, dfen }
   })
   if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 2))
