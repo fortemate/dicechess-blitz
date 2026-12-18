@@ -25,6 +25,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "analyze": "node scripts/report.ts",
     "build": "tsc --noEmit && vite build && node scripts/prepare-site.mjs && node scripts/offline.mjs",
     "check": "prettier --check . && npm test && npm run build",
     "preview": "vite preview",
