@@ -112,6 +112,11 @@ Pull requests run the same checks plus Playwright in Chromium and touch-emulated
 WebKit. Dependency review flags newly introduced high and critical vulnerabilities.
 Dependabot checks npm and GitHub Actions weekly. Changes go through pull requests.
 
+When PR checks start, [PR Labeler](.github/workflows/labeler.yml) uses the branch
+prefix and [changed files](.github/labeler.yml) to label the PR for release notes.
+For example, a `fix/` branch that changes tests gets both `bug` and `testing`.
+Labeling runs from `main` without checking out the contributor's code.
+
 Each successful build saves the standalone HTML as the `dice-chess-blitz` artifact
 for 14 days. Pushes to `main` deploy the tested site to GitHub Pages. To redeploy,
 run **CI** on `main` with the tag field empty.
