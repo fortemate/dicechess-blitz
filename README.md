@@ -11,11 +11,14 @@ for the Cloud9 × JetBrains Event Mini Game category.
 
 ## Play
 
-Choose **Start game**. Each of the three dice lets you move one matching white piece once.
+Choose **Quick play** to start immediately, or **Ranked** to compete on the world
+leaderboard. Quick play works offline and keeps your score on this device.
+
+Each of the three dice lets you move one matching white piece once.
 Tap a white piece or its die, then a marked square. The same piece can move twice if you have
 two matching dice. Capture the black king to score and advance immediately.
 The home illustration always shows the white rook on f3 capturing the black king on f7.
-Each run draws its first puzzle when you press **Start game**.
+Each run draws its first puzzle when the round starts.
 
 ## Share a result
 
@@ -29,10 +32,12 @@ kings, perfect captures and skips). These cards are marked unverified. For a
 verified round, the server creates the card from the saved result. Either kind
 of card is unlisted, omits the profile and returns 404 after 30 days.
 
-## Play a verified round
+## Play ranked
 
-Open the trophy and choose **Play verified**. Each round is opt-in. The browser
-records moves, skips, resets and times in memory, then sends them at the buzzer.
+Choose **Ranked** on the home screen and confirm with **Play ranked**. You can
+also start from the trophy. The server session starts only on confirmation.
+The browser records moves, skips, resets and times in memory, then sends
+them at the buzzer.
 The server checks the journal and saves the score privately. The local personal
 best still works if verification fails. Normal play, Booth Mode and the
 standalone file never record a journal.
@@ -196,7 +201,8 @@ no captures shows 0%. Skips earn no points and do not enter the percentage.
 - Use the arrow keys to navigate, Enter or Space to select and Escape to deselect.
 - **Reset** restores the puzzle and dice. **Skip** replaces it for zero points. Neither stops the clock.
 - Running out of moves automatically resets that position. The result screen appears at
-  the end of the minute and resets after 10 seconds.
+  the end of the minute. Quick play and Booth Mode return home after 10 seconds.
+  Ranked results stay on screen until you leave. **Play again** offers another ranked round.
 - The top five scoring runs are kept in the current
   browser. Ties are settled by more kings, then less time, then fewer skips. Earlier
   kings-only records remain available separately. Storage availability for local files

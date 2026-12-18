@@ -57,7 +57,17 @@
             Capture kings in <strong>60 seconds.</strong><br />
             Shortest captures earn 3 points.
           </p>
-          <button class="primary" id="start">Start game</button>
+          <button class="primary" id="start"><span>Quick play</span></button>
+          <button
+            id="ranked"
+            aria-haspopup="dialog"
+            aria-labelledby="rankedLabel"
+            aria-describedby="rankedHint"
+            hidden
+          >
+            <span id="rankedLabel">Ranked</span>
+            <small id="rankedHint">World leaderboard</small>
+          </button>
           <button id="best"></button>
         </div>
         <div id="run" hidden>

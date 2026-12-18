@@ -1,6 +1,6 @@
 import './leaderboard.css'
 import { efficiency } from './score.ts'
-import { standings, type Proof } from './online.ts'
+import { standings, standalone, type Proof } from './online.ts'
 import { publicName, type Place, type Standings } from './standings.ts'
 
 type Changed = (data: Standings) => void
@@ -114,7 +114,7 @@ function render(panel: HTMLElement, data: Standings, period: Period, edit: () =>
     for (const row of rows) appendPlace(body, row)
     if (rows.length > 20) body.rows[20].classList.add('outside')
   } else {
-    list.innerHTML = '<p>No scores yet. Play a verified round to post the first one!</p>'
+    list.innerHTML = '<p>No scores yet. Play ranked to post the first one!</p>'
   }
   const note = document.createElement('small')
   note.textContent =
@@ -130,7 +130,7 @@ export function addBoards(
   global: boolean,
   initial?: Standings,
 ) {
-  if (location.protocol === 'file:') return
+  if (standalone) return
   const choices = document.createElement('div')
   choices.className = 'periods'
   choices.setAttribute('role', 'group')

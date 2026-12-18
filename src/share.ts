@@ -1,6 +1,6 @@
 import type { Score } from './score.ts'
 
-import { publish, type Proof } from './online.ts'
+import { publish, standalone, type Proof } from './online.ts'
 
 const share = document.querySelector<HTMLButtonElement>('#share')!
 const dialog = document.querySelector<HTMLDialogElement>('#shareDialog')!
@@ -36,7 +36,7 @@ export function offerShare(
   resume: () => void,
   proof?: Proof,
 ) {
-  share.hidden = booth || location.protocol === 'file:'
+  share.hidden = booth || standalone
   if (share.hidden) return
   let url = ''
   let pending = false

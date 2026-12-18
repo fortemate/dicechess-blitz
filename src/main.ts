@@ -14,7 +14,7 @@ import {
   efficiency,
   perfectPoints,
 } from './game.ts'
-import { offerVerified, type OnlineRun, type Proof } from './online.ts'
+import { offerVerified, standalone, type OnlineRun, type Proof } from './online.ts'
 import { addBoards, editName } from './leaderboard.ts'
 import type { Standings } from './standings.ts'
 import { offerShare } from './share.ts'
@@ -43,6 +43,7 @@ const now = () => performance.now()
 const icons: Record<string, string> = {
   booth: 'monitor',
   start: 'play',
+  rankedLabel: 'trophy',
   again: 'retry',
   scores: 'trophy',
   help: 'help',
@@ -204,6 +205,8 @@ function home() {
   game = undefined
   online = undefined
   entry = undefined
+  $('#start span').textContent = booth.active ? 'Start game' : 'Quick play'
+  $('#ranked').hidden = booth.active || standalone
   if (booth.active) booth.welcome()
   else $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
@@ -501,9 +504,14 @@ function showScores(global = false, data?: Standings) {
   addBoards($('#personal'), updatePlaces, global, data)
   offerVerified(dialog, start)
 }
+function offerRanked() {
+  modal('Ranked', '', state === 'finish' ? 'Back to results' : 'Back to menu')
+  offerVerified(dialog, start)
+}
+$('#ranked').onclick = offerRanked
 $('#start').onclick = () => booth.enter(start)
 $('#again').onclick = () => {
-  if (online) $('#scores').click()
+  if (online) offerRanked()
   else booth.enter(start)
 }
 $('#back').onclick = home

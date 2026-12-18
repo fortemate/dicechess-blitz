@@ -249,7 +249,8 @@ h1 .spark:last-of-type {
   background: #ffe46a;
 }
 .primary:active,
-.tool:active {
+.tool:active,
+#ranked:active {
   transform: translateY(3px);
   box-shadow: 0 1px var(--ink);
 }
@@ -273,6 +274,52 @@ h1 .spark:last-of-type {
 #best:hover,
 .resultActions button:hover {
   text-decoration: underline;
+}
+#ranked {
+  flex-direction: column;
+  gap: 2px;
+  margin: 17px auto 0;
+  border: 2px solid;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 3px var(--ink);
+  height: clamp(60px, 17cqw, 74px);
+  font-size: clamp(17px, 4.7cqw, 20px);
+  letter-spacing: -0.035em;
+  font-weight: 900;
+}
+#ranked:hover {
+  background: #ffefaf;
+}
+#rankedLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+#ranked .icon {
+  width: 1.1em;
+  height: 1.1em;
+  fill: var(--yellow);
+}
+#rankedHint {
+  color: #544f75;
+  font-size: clamp(13px, 3.65cqw, 15px);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+#home:has(#ranked:not([hidden])) {
+  h1 {
+    font-size: 18cqw;
+    width: 77%;
+    margin-bottom: 6cqw;
+  }
+  #start,
+  #ranked {
+    width: min(100%, 410px);
+  }
+  #best {
+    margin-top: 9px;
+  }
 }
 #stage {
   width: var(--size);
@@ -728,6 +775,9 @@ summary {
     padding: 30px 0 52px;
     width: min(90%, 145vh);
   }
+  body[data-state='home'] main {
+    padding: 20px 0 32px;
+  }
 }
 @media (max-width: 800px) {
   :root {
@@ -780,6 +830,11 @@ summary {
   #home {
     display: grid;
     justify-items: center;
+  }
+  #home:has(#ranked:not([hidden])) h1 {
+    width: 55%;
+    font-size: 13cqw;
+    margin-bottom: 5cqw;
   }
   h1 {
     width: 65%;
@@ -908,11 +963,51 @@ summary {
   body[data-state='home'] #stage {
     --size: min(85vw, 42svh);
   }
+  #home:has(#ranked:not([hidden])) h1 {
+    width: 47%;
+    font-size: 11cqw;
+    margin-bottom: 4cqw;
+  }
   #best {
     margin-top: 8px;
   }
   .pitch {
     margin-bottom: 8px;
+  }
+}
+@media (max-width: 800px) and (orientation: portrait) {
+  /* Keep the controls full size and fit the illustration in the space below. */
+  body[data-state='home']:has(#ranked:not([hidden])) {
+    height: 100svh;
+    main {
+      min-height: 0;
+      gap: clamp(10px, 2svh, 18px);
+      padding: clamp(10px, 1.8svh, 22px) 0 23px;
+      justify-content: safe center;
+    }
+    #panel {
+      flex: none;
+    }
+    #stage {
+      flex-shrink: 1;
+      min-height: 175px;
+      width: auto;
+      aspect-ratio: 1;
+    }
+  }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  #home:has(#ranked:not([hidden])) {
+    #start {
+      height: 46px;
+    }
+    #ranked {
+      height: 52px;
+      margin-top: 13px;
+    }
+    #best {
+      margin-top: 6px;
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -935,6 +1030,19 @@ summary {
 }
 .die .piece {
   filter: drop-shadow(0 2cqw #35236239);
+}
+@media (max-width: 800px) and (orientation: landscape) and (min-height: 511px) {
+  body[data-state='home'] main {
+    flex-direction: row;
+    gap: 5vw;
+    padding: 20px 0;
+  }
+  body[data-state='home'] #panel {
+    width: 42vw;
+  }
+  body[data-state='home'] #stage {
+    --size: 44vw;
+  }
 }
 @media (max-width: 950px) and (orientation: landscape) and (max-height: 510px) {
   :root {
@@ -967,6 +1075,9 @@ summary {
   #panel {
     width: min(42vw, 85svh);
   }
+  body[data-state='home'] #panel {
+    width: min(42vw, 74svh);
+  }
   h1 {
     width: 58%;
     font-size: 13.6cqw;
@@ -980,6 +1091,21 @@ summary {
     height: 13cqw;
     font-size: 6cqw;
     border-radius: 10px;
+  }
+  #home:has(#ranked:not([hidden])) h1 {
+    width: 48%;
+    font-size: 11.2cqw;
+    margin-bottom: 3cqw;
+  }
+  #ranked {
+    margin-top: 11px;
+    height: 44px;
+    font-size: 14px;
+    border-radius: 10px;
+    gap: 0;
+  }
+  #rankedHint {
+    font-size: 12px;
   }
   #best,
   .resultActions button {
@@ -1075,13 +1201,12 @@ summary {
   padding: 0 20px;
   margin: 18px auto 0;
 }
-#verifyOffer {
+#personal ~ #verifyOffer {
   margin-top: 20px;
   border-top: 1px solid #d5cfe9;
-  font-size: 15px;
 }
 #verifyOffer .primary {
-  margin-top: 12px;
+  margin-top: 18px;
 }
 #verifyOffer output:not(:empty) {
   display: block;
