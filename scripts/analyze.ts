@@ -3,20 +3,23 @@ import { position, cells, squares } from '../src/rules.ts'
 
 // Follow the original turn tree. Black never moves and capture ends the turn,
 // so looking at each destination is sufficient, even when dice remain.
-export function analyze(dfen: string) {
+export function analyze(dfen: string, onWin?: (line: string[]) => void) {
   const pos = position(dfen)
   const board = cells(dfen)
   const pieces = board.filter((c) => c !== ' ').length
   const target = squares[board.indexOf('k')]
   const firstMoves = Object.keys(pos.moves).length
+  const path: string[] = []
   let wins = 0
   let deadEnds = 0
   let hasPromotion = false
 
   // Return the shortest win below this move while counting every terminal path.
   function subtree(move: string, moves: MoveTree, depth: number): number {
+    if (onWin) path[depth - 1] = move
     if (move.length > 4) hasPromotion = true
     if (move.slice(2, 4) === target) {
+      onWin?.(path.slice(0, depth))
       wins++
       return depth
     }

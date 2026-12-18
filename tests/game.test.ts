@@ -12,7 +12,7 @@ test('all puzzles have a valid target, three dice, no promotions and a winning p
     const board = cells(p)
     assert.equal(board.length, 64)
     for (const k of ['k', 'K']) assert.equal(board.filter((c) => c === k).length, 1)
-    assert.match(p, / [PNBRQ]{3}$/)
+    assert.match(p, / [PNBRQK]{3}$/)
     const wins = winningLines(p)
     assert.ok(wins.length, p)
     const report = analyze(p)
