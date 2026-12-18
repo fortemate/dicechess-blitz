@@ -37,6 +37,8 @@ test('one opted-in round sends actions, verifies a retry and shares only on requ
   expect(events).toEqual(['/api/sessions'])
   await page.clock.fastForward(60100)
   await expect(page.locator('#summary')).toContainText('Verified · Rook-12345678')
+  await expect(page.locator('#summary')).toHaveAttribute('aria-live', 'polite')
+  await expect(page.locator('#again')).toBeFocused()
   expect(events).toEqual(['/api/sessions', '/api/sessions/finish', '/api/sessions/finish'])
   expect(bodies[1]).toEqual({
     id,
@@ -77,6 +79,8 @@ test('an old client or a rejected journal never blocks local play or claims veri
   await expect(page.locator('#run')).toBeVisible()
   await page.clock.fastForward(60100)
   await expect(page.locator('#summary')).toContainText('Unverified')
+  await expect(page.locator('#summary')).toHaveAttribute('aria-live', 'polite')
+  await expect(page.locator('#again')).toBeFocused()
   await page.locator('#back').click()
   await page.locator('#start').click()
   await page.clock.fastForward(60100)
