@@ -14,7 +14,7 @@ import {
   efficiency,
   perfectPoints,
 } from './game.ts'
-import { nextDeck, remember } from './deck.ts'
+import { nextDeck } from './deck.ts'
 import { position, squares, cells } from './rules.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -22,7 +22,7 @@ const board = $('#board'),
   dialog = $<HTMLDialogElement>('dialog')
 function preview() {
   const deck = nextDeck()
-  const demo = position(deck[0])
+  const demo = position(deck.first)
   // Every opener has a direct capture. Highlight one such piece before the timer starts.
   const target = squares[cells(demo.dfen).indexOf('k')]
   const capture = Object.keys(demo.moves).find((move) => move.slice(2, 4) === target)
@@ -165,7 +165,7 @@ function render() {
   const moves = Object.keys(p.moves)
   pieces.forEach((c, i) => renderSquare(i, c, moves))
   if (game && state === 'run') {
-    renderDice(game.deck[game.index].split(' ')[6], p.dfen.split(' ')[6] ?? '', pieces, moves)
+    renderDice(game.dice, p.dfen.split(' ')[6] ?? '', pieces, moves)
     $('#points').textContent = String(game.score)
     $('#kings').textContent = String(game.kings)
   }
@@ -227,8 +227,8 @@ function tick() {
 function start() {
   dialog.close()
   if (state === 'finish') upcoming = preview()
-  remember(upcoming.deck)
-  game = new Game(now(), upcoming.deck)
+  const draw = upcoming.deck.start()
+  game = new Game(now(), upcoming.demo, draw)
   cursor = squares.indexOf(upcoming.origin)
   show('run')
   hint()
@@ -351,7 +351,7 @@ function action(skip: boolean) {
   }
   selected = ''
   render()
-  hint(skip ? 'Skipped. Next puzzle.' : 'Position reset.')
+  hint(skip ? 'Skipped. Same difficulty.' : 'Position reset.')
   chime(295)
 }
 function personalResult(result: Result) {
@@ -365,7 +365,6 @@ function finish() {
   const result = game.result
   const summary = booth.active ? booth.result(result) : personalResult(result)
   show('finish')
-  $('#finish h2').textContent = result.reason === 'complete' ? 'Deck cleared!' : 'Time’s up!'
   $('#finalScore').textContent = String(result.score)
   $('#unit').textContent = result.score === 1 ? 'point' : 'points'
   $('#captured').textContent = String(result.kings)
@@ -407,7 +406,7 @@ $('#help').onclick = () =>
     `
  <p><b>1. Follow the dice.</b> Each die lets you move one matching white piece once. Use them in any order.</p>
  <p><b>2. Take the black king.</b> Tap a white piece, then a marked square. The shortest capture earns <b>3 points</b>, even if it takes all three dice. Each extra move costs one point, down to 1.</p>
- <p><b>3. Beat the clock.</b> Reset for a fresh attempt or skip for zero points. You get 60 seconds for 30 puzzles. Each run draws a fresh set.</p>
+ <p><b>3. Beat the clock.</b> Capture as many kings as you can in 60 seconds. Reset to try again. Skip swaps in a puzzle of the same difficulty for zero points. The clock keeps running.</p>
  <small>Perfect counts shortest captures. Efficiency compares your points with 3 per captured king.</small>
  <small>Keyboard: arrows to move, Enter to select, Esc to deselect.</small>
  <small><a target="_blank" rel="noopener" href="https://github.com/fortemate/dicechess-blitz">Source code</a> · AGPL-3.0-only · <a target="_blank" rel="noopener" href="./notices.txt">Licenses</a></small>`,

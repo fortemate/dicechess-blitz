@@ -119,7 +119,7 @@ export class Spectator {
     if (!game) {
       get('.phase').textContent = 'Up next'
       get('.timer').textContent = '1:00'
-      get('.details').textContent = '30 puzzles · 90 possible points'
+      get('.details').textContent = '60 seconds · How many kings?'
       return
     }
     get('.phase').textContent = game.result ? 'Final score' : 'Now playing'

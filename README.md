@@ -1,6 +1,6 @@
 # Dice Chess Blitz
 
-Capture kings in **60 seconds** and earn up to **90 points**. A solo, offline-friendly puzzle sprint
+Capture as many kings as you can in **60 seconds**. A solo, offline-friendly puzzle sprint
 for the Cloud9 × JetBrains Event Mini Game category.
 
 [Play Dice Chess Blitz](https://fortemate.github.io/dicechess-blitz/) ·
@@ -16,21 +16,30 @@ two matching dice. Capture the black king to score and advance immediately.
 The home screen previews your first puzzle and highlights a piece that can take
 the king in one move. For example, in the screenshot the rook goes from f3 to f7.
 
-## A fresh set each run
+## Difficulty waves
 
-Each sprint draws **30 puzzles from 180**. The catalog combines the original 30
-compositions with 150 positions from games between human players. Only the board
-and dice are included. Every position is White to move, without castling rights,
-en passant or a reachable promotion.
+The clock is the only finish line. Each capture earns up to three points and
+immediately reveals another position. Solo and Booth Mode use the same progression.
 
-Solo and Booth Mode use the same progression. Every run includes 12 direct captures,
-13 regular two-move puzzles and 5 harder ones. Two of those five require a precise
-first move and three need the whole roll. The first five puzzles include four direct
-captures. The final five include none. The shortest solutions always total 51 moves.
+| Kings to capture    | Direct | Regular two-move | Hard |
+| ------------------- | -----: | ---------------: | ---: |
+| 1–10                |      7 |                3 |    0 |
+| 11–20               |      4 |                4 |    2 |
+| 21–30               |      1 |                6 |    3 |
+| Each ten after that |      3 |                4 |    3 |
 
-The game sets aside all 30 puzzles from each of the last three runs on this browser,
-even if time expired early. With storage disabled the history lasts until you close
-or reload the page. Reset keeps the position and roll. Play again draws a fresh set.
+After king 30, each wave starts with a direct capture. The three harder puzzles
+in each wave include one narrow two-move capture and two three-move captures.
+**Skip** draws a different puzzle of the same difficulty. Only a capture moves
+you forward in the wave. The clock keeps running throughout.
+
+The catalog combines 30 original compositions with 150 positions from games between
+human players. Only the board and dice are included. Every position is White to move,
+without castling rights, en passant or a reachable promotion.
+
+Each difficulty pool is drawn without replacement until exhausted, then refilled.
+The game prefers positions you haven't seen in the last three runs on this browser.
+Without storage, this history lasts until you close or reload the page.
 
 ### Checking difficulty
 
@@ -79,9 +88,9 @@ points earned for captured kings, rounded to the nearest whole percent. A run wi
 no captures shows 0%. Skips earn no points and do not enter the percentage.
 
 - Use the arrow keys to navigate, Enter or Space to select and Escape to deselect.
-- **Reset** restores the puzzle and dice. **Skip** advances without scoring. Neither stops the clock.
-- Running out of moves automatically resets that position. The run ends when the clock expires
-  or all 30 puzzles have been played. The result screen resets after 10 seconds.
+- **Reset** restores the puzzle and dice. **Skip** replaces it for zero points. Neither stops the clock.
+- Running out of moves automatically resets that position. The result screen appears at
+  the end of the minute and resets after 10 seconds.
 - The top five scoring runs are kept in the current
   browser. Ties are settled by more kings, then less time, then fewer skips. Earlier
   kings-only records remain available separately. Storage availability for local files
