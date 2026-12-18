@@ -28,9 +28,11 @@ test('one opted-in round sends actions, verifies a retry and shares only on requ
   })
   await page.clock.install()
   await page.goto('/')
-  await page.locator('#scores').click()
+  await page.getByRole('button', { name: 'Ranked', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Ranked' })).toContainText('privately')
+  await expect(page.locator('#personal')).toHaveCount(0)
   expect(events).toHaveLength(0)
-  await page.locator('#verifiedStart').click()
+  await page.getByRole('button', { name: 'Play ranked' }).click()
   await page.locator('#skip').click()
   await page.locator('#retry').click()
   for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
@@ -45,6 +47,10 @@ test('one opted-in round sends actions, verifies a retry and shares only on requ
     events: ['skip', 'reset', 'f3f7'].map((move) => [expect.any(Number), move]),
   })
   expect(bodies[2]).toEqual(bodies[1])
+  await page.locator('#again').click()
+  await expect(page.getByRole('dialog', { name: 'Ranked' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back to results' }).click()
+  await expect(page.locator('#finalScore')).toHaveText('3')
   await page.locator('#share').click()
   expect(events).toHaveLength(3)
   await page.locator('#createLink').click()
@@ -86,4 +92,55 @@ test('an old client or a rejected journal never blocks local play or claims veri
   await page.clock.fastForward(60100)
   await expect(page.locator('#summary')).toContainText('Personal best')
   expect(starts).toBe(2)
+})
+
+test('dismissing a pending ranked start leaves Quick play and the profile alone', async ({
+  page,
+}) => {
+  const pending = page.waitForRequest('**/api/sessions')
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/sessions', async (route) => {
+    await gate
+    await route.fulfill({
+      status: 201,
+      json: { ...session, version: route.request().postDataJSON().version },
+    })
+  })
+  await page.goto('/')
+  await page.locator('#ranked').click()
+  await page.locator('#verifiedStart').click()
+  await pending
+  await expect(page.locator('#verifiedStart')).toBeDisabled()
+  await page.getByRole('button', { name: 'Back to menu' }).click()
+  await page.getByRole('button', { name: 'Quick play' }).click()
+  await expect(page.locator('#run')).toBeVisible()
+  const reply = page.waitForResponse('**/api/sessions')
+  release()
+  await (await reply).finished()
+  await page.locator('#skip').click()
+  await expect(page.locator('#hint')).toContainText('Skipped')
+  expect(await page.evaluate(() => localStorage.getItem('fortemate.blitz.player-1'))).toBeNull()
+})
+
+test('offline failure offers a retry and keeps Quick play available', async ({ page }) => {
+  const requests: string[] = []
+  await page.route('**/api/**', (route) => {
+    requests.push(new URL(route.request().url()).pathname)
+    return route.abort()
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await page.locator('#ranked').click()
+  await page.locator('#verifiedStart').click()
+  await expect(page.locator('#verifyOffer output')).toContainText('Quick play')
+  await expect(page.locator('#verifiedStart')).toHaveText('Try again')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Quick play' }).click()
+  await expect(page.locator('#run')).toBeVisible()
+  await page.clock.fastForward(60100)
+  await expect(page.locator('#summary')).toContainText('Personal best')
+  expect(requests).toEqual(['/api/sessions'])
 })

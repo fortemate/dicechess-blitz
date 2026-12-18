@@ -6,6 +6,7 @@ function dataUrl(path, type) {
   return 'data:' + type + ';base64,' + readFileSync(join('dist', path)).toString('base64')
 }
 const html = read('index.html')
+  .replace('<body>', '<body data-standalone>')
   .replace(/<link rel="stylesheet"[^>]+href="([^"]+)"[^>]*>/, (_, path) => {
     const css = read(path).replace(
       /url\(["']?(?:\.\/)?([^"')]+\.woff2?)["']?\)/g,

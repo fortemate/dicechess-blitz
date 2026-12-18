@@ -5,6 +5,8 @@ import type { Score } from './score.ts'
 declare const REPLAY_VERSION: string
 const site = 'https://blitz.fortemate.com'
 const api = location.origin === 'https://fortemate.github.io' ? site : ''
+export const standalone =
+  location.protocol === 'file:' || document.body.hasAttribute('data-standalone')
 class VersionMismatch extends Error {}
 const profileKey = 'fortemate.blitz.player-1'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -52,7 +54,7 @@ export async function standings(change?: {
     ? await post(path, { name: change.name, id: proof?.id }, proof?.token ?? credential())
     : await post('leaderboard', {}, credential())
   if (response.status === 409)
-    throw new Error('Try a different nickname or play a new verified round.')
+    throw new Error('Try a different nickname or play another ranked round.')
   if (response.status === 429) throw new Error('Too many requests. Try again in a minute.')
   if (!response.ok) throw new Error('Leaderboard unavailable. Please try again.')
   return response.json()
@@ -84,9 +86,9 @@ async function submit({ id, token }: Proof, events: unknown, expected: Score) {
   )
 }
 
-export type OnlineRun = Awaited<ReturnType<typeof startVerified>>
+export type OnlineRun = ReturnType<typeof verifiedRun>
 
-export async function startVerified() {
+async function requestSession() {
   const previous = credential()
   const request = { version: REPLAY_VERSION }
   let response = await post('sessions', request, previous)
@@ -104,6 +106,10 @@ export async function startVerified() {
     typeof alias !== 'string'
   )
     throw new Error('Invalid session')
+  return { id, seed, alias, token }
+}
+
+function verifiedRun({ id, seed, alias, token }: Awaited<ReturnType<typeof requestSession>>) {
   const { game, actions } = recordedGame(performance.now(), seed)
   remember(token)
   return {
@@ -118,12 +124,12 @@ export async function startVerified() {
 }
 
 export function offerVerified(dialog: HTMLDialogElement, begin: (run: OnlineRun) => void) {
-  if (location.protocol === 'file:') return
+  if (standalone) return
   const info = document.createElement('section')
   info.id = 'verifyOffer'
   info.innerHTML = `
-    <p>The server checks your moves and saves your score privately. You decide whether to post it after the round.</p>
-    <button id="verifiedStart" class="primary">Play verified</button>
+    <p>Play for the world leaderboard. The server checks your moves online and saves your score privately. You choose whether to post it after the round.</p>
+    <button id="verifiedStart" class="primary">Play ranked</button>
     <output></output>`
   dialog.querySelector('#content')!.append(info)
   const button = info.querySelector('button')!
@@ -133,15 +139,16 @@ export function offerVerified(dialog: HTMLDialogElement, begin: (run: OnlineRun)
     button.textContent = 'Connecting…'
     status.textContent = ''
     try {
-      const run = await startVerified()
-      if (info.isConnected && dialog.open) begin(run)
+      const session = await requestSession()
+      // A late reply must not start a round or replace the profile after dismissal.
+      if (info.isConnected && dialog.open) begin(verifiedRun(session))
     } catch (error) {
       button.disabled = false
       button.textContent = 'Try again'
       status.textContent =
         error instanceof VersionMismatch
           ? error.message
-          : 'Verification unavailable. Close this window to play locally.'
+          : 'Ranked is unavailable. Try again or choose Quick play from the home screen.'
     }
   }
 }
