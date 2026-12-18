@@ -17,6 +17,21 @@ two matching dice. Capture the black king to score and advance immediately.
 The home illustration always shows the white rook on f3 capturing the black king on f7.
 Each run draws its first puzzle when you press **Start game**.
 
+## Share a result
+
+After a solo round, choose **Share result** and then **Create link**. Copy the
+link or use your device’s share sheet. Anyone with the link can see the score
+for 30 days. Creating a link does not send it to anyone. Booth Mode and the
+standalone HTML keep sharing disabled. The game works without the API.
+
+Only creating a link sends the four counters (points, kings, perfect captures
+and skips) to the Blitz API. D1 stores them with a random ID and creation time.
+No nicknames, moves or IP addresses are stored in the results table. The Worker
+uses the connecting IP to rate-limit writes. Cards are unlisted and show
+player-reported scores. The API checks score arithmetic without replaying moves.
+These cards never enter a leaderboard. Expired links return 404. Subsequent
+writes remove expired records in batches.
+
 ## Difficulty waves
 
 The clock is the only finish line. Each capture earns up to three points and
@@ -130,16 +145,27 @@ Labeling runs from `main` without checking out the contributor's code.
 Each successful build saves the standalone HTML as the `dice-chess-blitz` artifact
 for 14 days. Pushes to `main` publish the tested `dist/` to Cloudflare Workers Static
 Assets and GitHub Pages in separate jobs. To redeploy both sites, run **CI** on
-`main` with the tag field empty. Neither host needs a database. Scores stay in
+`main` with the tag field empty. Personal scores stay in
 the browser and are separate for each hostname and the offline file.
 
-[Cloudflare configuration](cloudflare.config.ts) maps the assets-only Worker
-`dicechess-blitz` to `blitz.fortemate.com`. After building, run
-`npx --no-install cf deploy ./dist --dry-run` to prepare the static files locally.
-CI checks this step on pull requests without credentials. Only the Cloudflare
-publish step receives the Actions secrets `CLOUDFLARE_ACCOUNT_ID` and
-`CLOUDFLARE_API_TOKEN`. It deploys the prebuilt files and CI verifies the commit
-served on the custom domain.
+### Results API
+
+[Cloudflare configuration](cloudflare.config.ts) maps the Worker to
+`blitz.fortemate.com`. Static files take precedence. Both web editions use
+`POST /api/results` on this domain. The Worker serves the resulting
+`/r/<uuid>` page with its own link preview metadata.
+
+Run `npm run build:cloudflare` after `npm run build` and then
+`node --test worker-tests/*.test.mjs`. These checks package the Worker separately
+from the game, validate a dry run and exercise a temporary local D1 database
+with Miniflare. No Cloudflare login or remote writes are required.
+
+For production, provision a dedicated D1 database and apply
+[the schema](migrations/0001_shared_results.sql) before deploying.
+Set its ID in the Actions variable `BLITZ_RESULTS_DATABASE_ID`. Only the
+Cloudflare publish step receives the Actions secrets `CLOUDFLARE_ACCOUNT_ID`
+and `CLOUDFLARE_API_TOKEN`. It deploys the prebuilt files and CI verifies
+the commit served on the custom domain.
 
 To prepare a release, run **CI** on `main` with a new tag such as `v0.1.0`.
 This creates an unpublished draft with the tested HTML and notes grouped by

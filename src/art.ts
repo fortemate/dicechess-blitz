@@ -32,6 +32,8 @@ const icons: Record<string, string> = {
   help: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 2.6M12 17h.01"/>',
   sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q6 7 0 14"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>',
+  share:
+    '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5 15.4 17.5"/>',
   trophy: '<path d="M6 4h12v5c0 10-12 10-12 0ZM6 6H2q0 7 6 7M18 6h4q0 7-6 7M12 16v4M8 21h8"/>',
   retry: '<path d="M4 10a8.2 8.2 0 1 1 1.2 7M4 4v6h6"/>',
   skip: '<path fill="currentColor" d="m4 5 11 7-11 7Z"/><path d="M19 5v14" stroke-width="3"/>',

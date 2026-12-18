@@ -94,7 +94,10 @@
             </div>
           </dl>
           <button id="again" class="primary">Play again</button>
-          <button id="back">Back to home</button>
+          <div class="resultActions">
+            <button id="share" hidden>Share result</button>
+            <button id="back">Back to home</button>
+          </div>
         </div>
       </section>
       <section id="stage" aria-label="Chessboard">
@@ -125,6 +128,21 @@
       <h2 id="modalTitle">Dice Chess Blitz</h2>
       <div id="content"></div>
       <button class="primary" id="accept">Got it</button>
+    </dialog>
+    <dialog id="shareDialog" aria-labelledby="shareTitle">
+      <form method="dialog">
+        <h2 id="shareTitle">Share result</h2>
+        <button class="tool" aria-label="Close sharing" id="closeShare"></button>
+      </form>
+      <p>
+        Anyone with the link can see your points, kings, perfect captures and skips for 30 days. No
+        name or move history.
+      </p>
+      <input id="resultUrl" readonly hidden aria-label="Result link" />
+      <p id="shareStatus" role="status"></p>
+      <button id="createLink" class="primary">Create link</button>
+      <button id="sendLink" class="primary" hidden>Share…</button>
+      <button id="copyLink" class="tool" hidden>Copy link</button>
     </dialog>
     <template id="spectator">
       <div class="billboard">

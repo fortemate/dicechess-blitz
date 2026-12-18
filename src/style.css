@@ -92,7 +92,8 @@ nav {
   background: #ffefaf;
 }
 #sound,
-#close {
+#close,
+#closeShare {
   width: 44px;
   padding: 0;
   font-size: 18px;
@@ -253,7 +254,7 @@ h1 .spark:last-of-type {
   box-shadow: 0 1px var(--ink);
 }
 #best,
-#back {
+.resultActions button {
   margin: 6.5cqw auto 0;
   font-size: clamp(15px, 3.8cqw, 19px);
   font-weight: 700;
@@ -270,7 +271,7 @@ h1 .spark:last-of-type {
   fill: var(--yellow);
 }
 #best:hover,
-#back:hover {
+.resultActions button:hover {
   text-decoration: underline;
 }
 #stage {
@@ -647,7 +648,8 @@ dialog .primary {
   height: 54px;
   font-size: 20px;
 }
-#close {
+#close,
+#closeShare {
   position: absolute;
   top: 24px;
   right: 22px;
@@ -702,7 +704,8 @@ summary {
   dialog h2 {
     font-size: 30px;
   }
-  #close {
+  #close,
+  #closeShare {
     right: 14px;
   }
 }
@@ -842,7 +845,7 @@ summary {
     font-size: 16cqw;
     margin: 3cqw auto;
   }
-  #back {
+  .resultActions button {
     margin-top: 4cqw;
   }
 }
@@ -979,7 +982,7 @@ summary {
     border-radius: 10px;
   }
   #best,
-  #back {
+  .resultActions button {
     font-size: 4.7cqw;
     margin: 3cqw auto 0;
   }
@@ -1029,4 +1032,43 @@ summary {
     margin: 3cqw 1cqw 5cqw;
     padding: 2cqw 0;
   }
+}
+
+.resultActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+}
+.resultActions button {
+  margin-inline: 0;
+  min-height: 44px;
+}
+.resultActions #share {
+  color: var(--ink);
+  font-weight: 900;
+}
+#share .icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+#shareDialog input {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid;
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+  background: #eeeaff;
+}
+#shareStatus {
+  font-weight: 750;
+  font-size: 15px;
+  color: #564182;
+}
+#copyLink {
+  width: auto;
+  min-height: 44px;
+  padding: 0 20px;
+  margin: 18px auto 0;
 }

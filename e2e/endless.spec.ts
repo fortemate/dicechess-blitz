@@ -45,6 +45,7 @@ for (const booth of [false, true]) {
       await expect(page.locator('#points')).toHaveText('93')
       await expect(page.locator('#finish')).toBeHidden()
       await page.clock.fastForward(60100)
+      await expect(page.locator('#share')).toBeHidden()
       await expect(page.locator('#finalScore')).toHaveText('93')
       await expect(page.locator('#summary')).toContainText('1 skipped')
       await page.reload()
