@@ -1,0 +1,190 @@
+import './leaderboard.css'
+import { efficiency } from './score.ts'
+import { standings, type Proof } from './online.ts'
+import { publicName, type Place, type Standings } from './standings.ts'
+
+type Changed = (data: Standings) => void
+type Period = 'today' | 'all'
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.querySelector<T>(id)!
+const editor = $<HTMLDialogElement>('#nameDialog')
+const field = $<HTMLInputElement>('#publicName')
+const save = $<HTMLButtonElement>('#saveName')
+const withdraw = $<HTMLButtonElement>('#withdraw')
+
+export function editName(name: string, changed: Changed, entry?: { proof: Proof; score: number }) {
+  let leaving = false
+  const status = $('#nameStatus')
+  const description = $('#nameInfo')
+  const title = $('#nameTitle')
+  const cancel = $<HTMLButtonElement>('#cancelName')
+  title.textContent = entry ? 'Post score' : 'Edit nickname'
+  description.textContent = entry
+    ? 'Post your ' +
+      entry.score +
+      '-point round publicly. Your best score counts on each board. Changing your name updates all your entries.'
+    : 'This name appears on both public leaderboards. Your shared links stay anonymous.'
+  save.textContent = entry ? 'Post score' : 'Save name'
+  withdraw.hidden = !!entry
+  $('#nameField').hidden = false
+  status.textContent = ''
+  field.value = name
+  function busy(value: boolean) {
+    field.disabled = save.disabled = withdraw.disabled = cancel.disabled = value
+  }
+  busy(false)
+  editor.oncancel = (e) => {
+    if (save.disabled) e.preventDefault()
+  }
+  cancel.onclick = () => editor.close()
+  withdraw.onclick = () => {
+    leaving = true
+    withdraw.hidden = $('#nameField').hidden = true
+    title.textContent = 'Leave leaderboard?'
+    description.textContent =
+      'Remove your nickname and all public scores. Personal records and shared links stay available.'
+    save.textContent = 'Remove my entries'
+    status.textContent = ''
+    cancel.focus()
+  }
+  $<HTMLFormElement>('#nameForm').onsubmit = async (event) => {
+    event.preventDefault()
+    const value = publicName(field.value)
+    if (!leaving && !value) {
+      status.textContent = 'Start with a letter or number and use up to 16 characters.'
+      field.focus()
+      return
+    }
+    busy(true)
+    status.textContent = 'Saving…'
+    try {
+      const updated = await standings({ name: leaving ? null : value, proof: entry?.proof })
+      editor.close()
+      changed(updated)
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'Could not save. Try again.'
+      busy(false)
+      if (!leaving) field.focus()
+    }
+  }
+  editor.showModal()
+  field.select()
+}
+
+function appendPlace(body: HTMLTableSectionElement, row: Place) {
+  const tr = body.insertRow()
+  tr.classList.toggle('mine', row.mine)
+  const rank = document.createElement('span')
+  rank.textContent = String(row.rank)
+  if (row.rank <= 3) rank.dataset.medal = String(row.rank)
+  tr.insertCell().append(rank)
+  const player = document.createElement('th')
+  player.scope = 'row'
+  const name = document.createElement('bdi')
+  name.textContent = row.name
+  player.append(name)
+  if (row.mine) {
+    const tag = document.createElement('small')
+    tag.textContent = 'You'
+    player.append(tag)
+  }
+  tr.append(player)
+  tr.insertCell().textContent = String(row.kings)
+  tr.insertCell().textContent = efficiency(row) + '%'
+  tr.insertCell().textContent = String(row.score)
+}
+
+function render(panel: HTMLElement, data: Standings, period: Period, edit: () => void) {
+  const rows = data[period]
+  panel.innerHTML = `
+    <div class="boardNote"><span></span><button type="button">Edit nickname</button></div>
+    <div class="leadersList" tabindex="0">
+      <table><thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col">Player</th><th scope="col">Kings</th><th scope="col" aria-label="Efficiency">Eff.</th><th scope="col">Pts</th></tr></thead><tbody></tbody></table>
+    </div>`
+  const own = rows.find((row) => row.mine)
+  const message = own ? 'Your best · #' + own.rank + ' · ' + own.score + ' pts' : 'Top 20'
+  panel.querySelector('span')!.textContent = message
+  const button = panel.querySelector('button')!
+  button.hidden = !data.name
+  button.onclick = edit
+  const list = panel.querySelector<HTMLElement>('.leadersList')!
+  const label = period === 'today' ? 'Today' : 'All time'
+  list.querySelector('table')!.setAttribute('aria-label', label + ' leaderboard')
+  if (rows.length) {
+    const body = list.querySelector('tbody')!
+    for (const row of rows) appendPlace(body, row)
+    if (rows.length > 20) body.rows[20].classList.add('outside')
+  } else {
+    list.innerHTML = '<p>No scores yet. Play a verified round to post the first one!</p>'
+  }
+  const note = document.createElement('small')
+  note.textContent =
+    period === 'today'
+      ? 'Best per player · Resets at midnight UTC'
+      : 'Best verified score per player'
+  panel.append(note)
+}
+
+export function addBoards(
+  personal: HTMLElement,
+  changed: Changed,
+  global: boolean,
+  initial?: Standings,
+) {
+  if (location.protocol === 'file:') return
+  const choices = document.createElement('div')
+  choices.className = 'periods'
+  choices.setAttribute('role', 'group')
+  choices.setAttribute('aria-label', 'Leaderboard period')
+  choices.innerHTML = '<button>Personal</button><button>Today</button><button>All time</button>'
+  personal.before(choices)
+  const panel = document.createElement('div')
+  panel.id = 'world'
+  panel.setAttribute('aria-live', 'polite')
+  personal.after(panel)
+  let current: 'personal' | Period = 'personal'
+  let snapshot = initial
+  let loading = false
+  const buttons = choices.querySelectorAll('button')
+  const periods = ['personal', 'today', 'all'] as const
+  function refresh() {
+    if (!snapshot || current === 'personal') return
+    render(panel, snapshot, current, () =>
+      editName(snapshot!.name!, (updated) => {
+        snapshot = updated
+        changed(updated)
+        refresh()
+      }),
+    )
+  }
+  async function load() {
+    if (loading) return
+    loading = true
+    panel.textContent = 'Loading scores…'
+    try {
+      snapshot = await standings()
+      refresh()
+    } catch {
+      panel.innerHTML =
+        '<p>Could not load scores.</p><button class="reloadScores">Try again</button>'
+      panel.querySelector('button')!.onclick = load
+    } finally {
+      loading = false
+    }
+  }
+  function select(period: typeof current) {
+    current = period
+    for (const [i, button] of buttons.entries())
+      button.setAttribute('aria-pressed', String(periods[i] === current))
+    personal.hidden = current !== 'personal'
+    panel.hidden = !personal.hidden
+    if (!panel.hidden) {
+      if (snapshot) refresh()
+      else void load()
+    }
+  }
+  buttons.forEach((button, i) => {
+    button.onclick = () => select(periods[i])
+  })
+  const preferred = initial && !initial.today.some((row) => row.mine) ? 'all' : 'today'
+  select(global ? preferred : 'personal')
+}

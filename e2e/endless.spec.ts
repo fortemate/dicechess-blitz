@@ -55,6 +55,7 @@ for (const booth of [false, true]) {
       }
       await page.locator('#scores').click()
       await expect(page.locator('#verifiedStart')).toHaveCount(0)
+      await expect(page.locator('.periods')).toHaveCount(0)
       await expect(page.locator(booth ? '#daily li' : '.rank td').first()).toContainText('93')
     },
   )

@@ -15,6 +15,8 @@ import {
   perfectPoints,
 } from './game.ts'
 import { offerVerified, type OnlineRun, type Proof } from './online.ts'
+import { addBoards, editName } from './leaderboard.ts'
+import type { Standings } from './standings.ts'
 import { offerShare } from './share.ts'
 import { startDeck } from './deck.ts'
 import { homeExample } from './puzzles.ts'
@@ -25,6 +27,7 @@ const board = $('#board'),
   dialog = $<HTMLDialogElement>('dialog')
 let game: Game | undefined
 let online: OnlineRun | undefined
+let entry: { proof: Proof; score: number; name: string; posted: boolean } | undefined
 let selected = '',
   cursor = 0,
   muted = false,
@@ -200,6 +203,7 @@ function show(next: typeof state) {
 function home() {
   game = undefined
   online = undefined
+  entry = undefined
   if (booth.active) booth.welcome()
   else $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
@@ -231,6 +235,7 @@ function localGame() {
 function start(run?: OnlineRun) {
   dialog.close()
   online = run
+  entry = undefined
   game = run?.game ?? localGame()
   cursor = squares.indexOf(Object.keys(game.turn.moves)[0].slice(0, 2))
   show('run')
@@ -369,6 +374,44 @@ async function verifyScore(run: OnlineRun, result: Result) {
   const label = proof ? 'Verified · ' + run.alias : 'Unverified · Local score'
   $('#summary').textContent = label + ' · ' + result.skipped + ' skipped'
   enableSharing(result, proof)
+  if (proof && result.score > 0) {
+    entry = { proof, score: result.score, name: run.alias, posted: false }
+    $('#rankScore').hidden = false
+    $('#rankScore').innerHTML = icon('trophy') + 'Post to leaderboard'
+  }
+}
+
+function updatePlaces(data: Standings) {
+  if (!entry || state !== 'finish') return
+  if (data.name) entry.name = data.name
+  else entry.posted = false
+  if (!entry.posted) {
+    $('#rankScore').innerHTML = icon('trophy') + 'Post to leaderboard'
+    $('#summary').textContent = 'Verified · ' + entry.name
+    return
+  }
+  const today = data.today.find((row) => row.mine)
+  const all = data.all.find((row) => row.mine)
+  const ranks = []
+  if (today) ranks.push('#' + today.rank + ' today')
+  if (all) ranks.push('#' + all.rank + ' all time')
+  $('#summary').textContent = 'Best · ' + ranks.join(' · ')
+  $('#rankScore').innerHTML = icon('trophy') + 'View leaderboard'
+}
+
+$('#rankScore').onclick = () => {
+  const current = entry
+  if (!current) return
+  if (current.posted) return showScores(true)
+  editName(
+    current.name,
+    (data) => {
+      current.posted = true
+      updatePlaces(data)
+      showScores(true, data)
+    },
+    current,
+  )
 }
 
 function finish() {
@@ -377,6 +420,7 @@ function finish() {
   const result = game.result
   const summary = booth.active ? booth.result(result) : personalResult(result)
   show('finish')
+  $('#rankScore').hidden = true
   $('#finalScore').textContent = String(result.score)
   $('#unit').textContent = result.score === 1 ? 'point' : 'points'
   $('#captured').textContent = String(result.kings)
@@ -387,7 +431,7 @@ function finish() {
   else enableSharing(result)
   chime(784, 659, 523)
   $('#again').focus({ preventScroll: true })
-  homeTimer = window.setTimeout(home, 10000)
+  if (!online) homeTimer = window.setTimeout(home, 10000)
 }
 function modal(title: string, html: string, accept = 'Got it', ok = () => {}) {
   clearTimeout(homeTimer)
@@ -402,7 +446,7 @@ function modal(title: string, html: string, accept = 'Got it', ok = () => {}) {
 }
 dialog.onclose = resumeHomeTimer
 function resumeHomeTimer() {
-  if (state === 'finish' && !document.querySelector('dialog[open]')) {
+  if (state === 'finish' && !online && !document.querySelector('dialog[open]')) {
     clearTimeout(homeTimer)
     homeTimer = window.setTimeout(home, 10000)
   }
@@ -429,7 +473,8 @@ $('#help').onclick = () =>
 function shortDate(date: number) {
   return new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }
-$('#best').onclick = $('#scores').onclick = () => {
+$('#best').onclick = $('#scores').onclick = () => showScores()
+function showScores(global = false, data?: Standings) {
   if (booth.active) return booth.scores()
   const records = getRecords()
   const current = records.length
@@ -452,7 +497,8 @@ $('#best').onclick = $('#scores').onclick = () => {
         )
         .join('')}</ol></details>`
     : ''
-  modal('Leaderboard', current + previous)
+  modal('Leaderboard', '<div id="personal">' + current + previous + '</div>')
+  addBoards($('#personal'), updatePlaces, global, data)
   offerVerified(dialog, start)
 }
 $('#start').onclick = () => booth.enter(start)

@@ -93,6 +93,7 @@
               <dd id="efficiency"></dd>
             </div>
           </dl>
+          <button id="rankScore" hidden>Post to leaderboard</button>
           <button id="again" class="primary">Play again</button>
           <div class="resultActions">
             <button id="share" hidden>Share result</button>
@@ -143,6 +144,28 @@
       <button id="createLink" class="primary">Create link</button>
       <button id="sendLink" class="primary" hidden>Share…</button>
       <button id="copyLink" class="tool" hidden>Copy link</button>
+    </dialog>
+    <dialog id="nameDialog" aria-labelledby="nameTitle">
+      <form id="nameForm">
+        <h2 id="nameTitle">Post score</h2>
+        <p id="nameInfo"></p>
+        <label id="nameField"
+          >Public nickname
+          <input
+            id="publicName"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            dir="auto"
+            aria-describedby="nameHint"
+          />
+          <small id="nameHint">Up to 16 letters, numbers, spaces, hyphens or underscores.</small>
+        </label>
+        <output id="nameStatus"></output>
+        <button id="saveName" class="primary">Post score</button>
+        <button id="withdraw" type="button">Leave leaderboard</button>
+        <button type="button" id="cancelName">Cancel</button>
+      </form>
     </dialog>
     <template id="spectator">
       <div class="billboard">
