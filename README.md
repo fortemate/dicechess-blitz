@@ -185,6 +185,32 @@ a win or a shortest win. A two-move puzzle is classed as narrow when at most one
 in twelve legal first moves allows a shortest capture. This threshold is a design
 choice. Actual solving times will depend on the player.
 
+For offline curation, pipe one seven-field DFEN per line through
+`npm run --silent analyze -- --stdin`. The output is JSON Lines. Each input
+produces a one-based `id` and either a rejection reason or a candidate. For
+example, this position needs the king and knight to clear the rook's file.
+
+```sh
+echo '4k3/8/8/4N3/8/4K3/8/4R3 w - - 0 1 KNR' | npm run --silent analyze -- --stdin
+```
+
+The analyzer turns Black's positions into White's by reversing ranks and
+swapping colours. It sorts the three rolled faces, including K. The
+`boardKey` groups horizontal reflections and rolls on the same board. Use it
+to pick at most one candidate per layout. Castling rights, en passant,
+reachable promotions and positions without a win are excluded.
+
+- `distinctFaces` counts types on the dice. A king on a die can be unused.
+- `optimalLines` counts all shortest captures. `pieceOrders` and
+  `capturePieces` give the distinct mover sequences and finishing types.
+  Two legal knight destinations may lead to the same piece order.
+- `kingOpens` marks a shortest line where the white king vacates a ray for a
+  stationary rook, bishop or queen to capture. A direct king capture has K in
+  `capturePieces` and does not count as a clearance.
+- `optimalShare` measures how often a legal first move can still earn full
+  points. Compare this within a tier, then balance rolls, finishing pieces
+  and board density. Validate human difficulty with playtests.
+
 The pools are prepared ahead of time. Tests verify the classifications and compare
 the counts of wins and distinct first moves against exhaustive play. No analysis
 service or network connection is required during a run.
