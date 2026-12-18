@@ -35,3 +35,11 @@ jobs:
         env:
           BOOTH_REALTIME: ${{ inputs.mode == 'real-time' && '1' || '0' }}
           BOOTH_ROUNDS: ${{ inputs.mode == 'real-time' && '60' || '450' }}
+      - name: Save booth performance samples
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: booth-performance
+          path: test-results/**/booth-performance.json
+          if-no-files-found: warn
+          retention-days: 14

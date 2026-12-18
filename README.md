@@ -243,9 +243,28 @@ endurance → Run workflow** on GitHub. Both options leave the live site alone.
 | Accelerated | `BOOTH_ROUNDS=450 npm run test:booth`                 | Hundreds of handoffs with a fast-forwarded clock             |
 | Real time   | `BOOTH_REALTIME=1 BOOTH_ROUNDS=60 npm run test:booth` | 60 full minutes of play plus about 5 minutes between players |
 
-Use real time to exercise continuous rendering, audio and timers. An accelerated
-pass checks state transitions and skips most frames. Neither test measures memory
-use or the frame rate of a physical display.
+#### Reading a performance report
+
+The [Booth endurance workflow](.github/workflows/booth.yml) shows a table on its
+run summary and keeps the `booth-performance` JSON artifact for 14 days. Local
+Chromium runs write `test-results/**/booth-performance.json`. Playwright adds the
+probes only to the test browser. No player names or game records enter the report.
+
+- **Memory** — After visitor 2, every tenth visitor and the last visitor, the
+  test waits for the home screen and samples the shared JavaScript heap before
+  and after garbage collection. Compare the retained MiB, DOM nodes and event
+  listeners over several checkpoints after warm-up. These counters cover the
+  shared renderer. Total browser and GPU memory are outside their scope.
+- **Rendering work** — Layout and style times are Chromium's elapsed milliseconds
+  per round since the previous checkpoint, including handoffs. Compare runs with
+  the same clock mode and hardware.
+- **Frame timing** — Only real-time runs sample `requestAnimationFrame` intervals
+  during active play, separately in both windows. Look for rising p95 intervals,
+  isolated long gaps and the count above 50 ms. FPS describes callback cadence
+  in the test browser. A physical monitor can behave differently.
+
+The figures are diagnostic. A single heap increase or slow frame on a shared
+runner does not fail the test. The accelerated run skips most animation frames.
 
 ## Checks and delivery
 
