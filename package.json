@@ -2,7 +2,26 @@
   "name": "@fortemate/dicechess-blitz",
   "version": "0.1.0",
   "private": true,
+  "description": "A 60-second Dice Chess puzzle game with offline play, daily leaderboards and a live spectator mode.",
   "license": "AGPL-3.0-only",
+  "author": {
+    "name": "Fortemate",
+    "url": "https://fortemate.com"
+  },
+  "contributors": [
+    {
+      "name": "Jegors Čemisovs",
+      "url": "https://github.com/rabestro"
+    }
+  ],
+  "homepage": "https://fortemate.github.io/dicechess-blitz/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fortemate/dicechess-blitz.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fortemate/dicechess-blitz/issues"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
