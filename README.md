@@ -75,6 +75,22 @@ the Authorization header. D1 reads the verified counters from the owned run
 and updates the two bests in one batch. `POST /api/leaderboard/profile`
 accepts a new name or `null` to leave. Public rows omit IDs and credentials.
 
+### How a verified round works
+
+The browser runs the engine for the entire minute. At the buzzer, the Worker
+replays the journal against move trees compiled at build time. The player
+can then choose either action below, both, or neither.
+
+```mermaid
+flowchart TD
+    S["Worker starts a session"] -->|Seed and run ID| B["60 seconds in the browser"]
+    B -->|Run ID and action journal| W["Worker replays the round"]
+    T["Precomputed move trees"] --> W
+    W -->|Valid replay| D[("Private score in D1")]
+    D -->|Share result| C["30-day anonymous card"]
+    D -->|Post to leaderboard| L["Best scores under a nickname"]
+```
+
 ### Session protocol
 
 1. `POST /api/sessions` accepts the rules and catalog version. A fresh profile
