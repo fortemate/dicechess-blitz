@@ -1,4 +1,9 @@
+export const duration = 60_000
 export const perfectPoints = 3
+export function capturePoints(moves: number, shortest: number) {
+  return Math.max(1, perfectPoints - (moves - shortest))
+}
+
 export type Score = {
   score: number
   kings: number

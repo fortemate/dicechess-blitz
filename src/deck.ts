@@ -1,39 +1,10 @@
 import { catalog, puzzles } from './puzzles.ts'
-
-// Difficulty advances only on a capture. Skipping draws from the same pool.
-const { direct: D, double: M, narrow: N, triple: T } = catalog
-const opening = [
-  [D, D, D, D, M],
-  [D, M, D, M, D],
-  [M, D, N, D, M],
-  [M, D, T, M, D],
-  [M, N, M, D, M],
-  [M, T, M, M, T],
-].flat()
-const wave = [D, M, N, M, D, M, T, D, M, T]
+import { drawFrom } from './draw.ts'
 
 export type Draw = (kings: number) => string
 
 export function createDraw(recent: readonly string[], random = Math.random): Draw {
-  const blocked = new Set(recent)
-  const used = new Set<string>()
-  const last = new Map<string[], string>()
-
-  return (kings) => {
-    const pool = opening[kings] ?? wave[(kings - opening.length) % wave.length]
-    let remaining = pool.filter((p) => !used.has(p))
-    if (remaining.length === 0) {
-      // Refill only the exhausted tier. Never immediately return a skipped board.
-      for (const p of pool) used.delete(p)
-      remaining = pool.filter((p) => p !== last.get(pool))
-    }
-    const fresh = remaining.filter((p) => !blocked.has(p))
-    const choices = fresh.length ? fresh : remaining
-    const puzzle = choices[Math.floor(random() * choices.length)]
-    used.add(puzzle)
-    last.set(pool, puzzle)
-    return puzzle
-  }
+  return drawFrom(catalog, recent, random)
 }
 
 const storageKey = 'fortemate.blitz.recent-2'

@@ -1,9 +1,9 @@
 import { captured, position, shortestCapture, step, type Position } from './rules.ts'
 import type { Draw } from './deck.ts'
-import { perfectPoints, validScore, type Score } from './score.ts'
-export { efficiency, perfectPoints } from './score.ts'
+import { capturePoints, duration, perfectPoints, validScore, type Score } from './score.ts'
+export { duration, efficiency, perfectPoints } from './score.ts'
 
-export const duration = 60_000
+export type Action = [milliseconds: number, move: string]
 export type Result = Score & {
   elapsed: number
   reason: 'time' | 'complete' // Older scores could finish by clearing the original deck.
@@ -20,7 +20,9 @@ export class Game {
   result?: Result
   readonly start: number
   private readonly draw: Draw
-  constructor(now: number, opening: Position, draw: Draw) {
+  private readonly journal?: Action[]
+  constructor(now: number, opening: Position, draw: Draw, journal?: Action[]) {
+    this.journal = journal
     this.start = now
     this.draw = draw
     this.opening = this.turn = opening
@@ -50,28 +52,34 @@ export class Game {
   }
   skip(now: number) {
     if (this.closed(now)) return
+    this.journal?.push([Math.floor(now - this.start), 'skip'])
     this.skipped++
     this.advance()
   }
   retry(now: number) {
     if (this.closed(now)) return
+    this.journal?.push([Math.floor(now - this.start), 'reset'])
+    this.reset()
+  }
+  private reset() {
     this.turn = this.opening
     this.moves = 0
   }
   play(uci: string, now: number) {
     if (this.closed(now)) return 'closed'
     this.turn = step(this.turn, uci)
+    this.journal?.push([Math.floor(now - this.start), uci])
     this.moves++
     if (captured(this.turn)) {
-      const extra = this.moves - shortestCapture(this.opening)
-      this.score += Math.max(1, perfectPoints - extra)
+      const points = capturePoints(this.moves, shortestCapture(this.opening))
+      this.score += points
       this.kings++
-      if (extra === 0) this.perfect++
+      if (points === perfectPoints) this.perfect++
       this.advance()
       return 'capture'
     }
     if (!Object.keys(this.turn.moves).length) {
-      this.retry(now)
+      this.reset()
       return 'miss'
     }
     return 'move'

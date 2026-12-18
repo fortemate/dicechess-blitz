@@ -52,3 +52,22 @@ the analyzer in the browser.
 
 Run `node --test tests/analyze.test.ts tests/game.test.ts tests/deck.test.ts`
 to check the example, the catalog and the draw rules.
+
+## Two ways to recognize a capture
+
+We asked Junie Local to compile the engine's turn trees and replay a journal
+without loading the engine at request time. Its first compiler played every
+move on a copy of the position and checked whether the black king disappeared.
+It encoded a capture as 1, a dead end as 0 and a continuation as another tree.
+
+In Blitz, White plays the entire roll. The black king stays put until captured.
+We used that observation to [compile by destination square](scripts/compile-tree.ts)
+and compared the serialized output against Junie's first implementation.
+Both produced identical files for all 180 puzzles. We also shared the points
+formula between the game and the [replay code](worker/replay.ts).
+
+The [independent check](worker-tests/replay.test.mjs) keeps playing every
+legal move with the engine. A missed losing branch matters too. It can change
+when the board resets and which move the player can make next.
+Run `npm run build:trees` and `node --test worker-tests/replay.test.mjs`
+to compare the generated trees with the board after each move.
