@@ -36,8 +36,8 @@ of card is unlisted, omits the profile and returns 404 after 30 days.
 
 Choose **Ranked** on the home screen and confirm with **Play ranked**. You can
 also start from the trophy. The server session starts only on confirmation.
-Each round is opt-in. The browser
-records moves, skips, resets and times in memory, then sends them at the buzzer.
+The browser records moves, skips, resets and times in memory, then sends
+them at the buzzer.
 The server checks the journal and saves the score privately. The local personal
 best still works if verification fails. Normal play, Booth Mode and the
 standalone file never record a journal.

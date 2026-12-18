@@ -6,7 +6,7 @@ declare const REPLAY_VERSION: string
 const site = 'https://blitz.fortemate.com'
 const api = location.origin === 'https://fortemate.github.io' ? site : ''
 export const standalone =
-  location.protocol === 'file:' || document.body.hasAttribute('data-standalone')
+  location.protocol === 'file:' || document.body.dataset.standalone !== undefined
 class VersionMismatch extends Error {}
 const profileKey = 'fortemate.blitz.player-1'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
