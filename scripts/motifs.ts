@@ -3,6 +3,7 @@ import { cells, squares } from '../src/rules.ts'
 export function motifs(
   dfen: string,
   lines: string[][],
+  shortestLength: number,
 ): {
   optimalLines: number
   pieceOrders: string[]
@@ -12,8 +13,7 @@ export function motifs(
     return { optimalLines: 0, pieceOrders: [], capturePieces: [] }
   }
 
-  const minLen = Math.min(...lines.map((l) => l.length))
-  const shortest = lines.filter((l) => l.length === minLen)
+  const shortest = lines.filter((line) => line.length === shortestLength)
 
   const pieceOrdersSet = new Set<string>()
   const capturePiecesSet = new Set<string>()

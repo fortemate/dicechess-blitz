@@ -64,7 +64,7 @@ export function candidate(raw: string) {
     dice,
     distinctFaces: new Set(dice).size,
     ...metrics,
-    ...motifs(dfen, lines),
+    ...motifs(dfen, lines, metrics.shortest),
     kingOpens: kingOpensLine(dfen, lines, metrics.shortest),
     optimalShare: metrics.optimalStarts / metrics.firstMoves,
     tier: difficulty(metrics),

@@ -48,6 +48,18 @@ test('a roll with a king need not use the king on a shortest line', () => {
   assert.ok(row.wins > row.optimalLines)
 })
 
+function streamRows(input: string[]) {
+  const p = spawnSync(process.execPath, ['scripts/report.ts', '--stdin'], {
+    input: input.join('\n'),
+    encoding: 'utf8',
+  })
+  assert.equal(p.status, 0, p.stderr)
+  return p.stdout
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+}
+
 test('streamed rows keep source order and reject invalid and unsupported candidates', () => {
   const input = [
     adjacent,
@@ -58,15 +70,7 @@ test('streamed rows keep source order and reject invalid and unsupported candida
     '4k3/8/8/8/N7/8/8/R1K5 w - - 0 1 RNP',
     clearance,
   ]
-  const p = spawnSync(process.execPath, ['scripts/report.ts', '--stdin'], {
-    input: input.join('\n'),
-    encoding: 'utf8',
-  })
-  assert.equal(p.status, 0, p.stderr)
-  const rows = p.stdout
-    .trim()
-    .split('\n')
-    .map((line) => JSON.parse(line))
+  const rows = streamRows(input)
   assert.deepEqual(
     rows.map((row) => row.id),
     [1, 2, 3, 4, 5, 6, 7],
@@ -75,6 +79,23 @@ test('streamed rows keep source order and reject invalid and unsupported candida
     rows.map((row) => row.rejected ?? row.tier),
     ['direct', 'invalid-dfen', 'special-rights', 'special-rights', 'promotion', 'no-win', 'triple'],
   )
+})
+
+test('a roll with 167,939 winning paths yields a result and leaves the stream open', () => {
+  // Synthetic stress case with 31 knights and eight immediate captures.
+  const manyKnights =
+    '1N1N1N1N/N1N1N1N1/1N1N1N1N/N1NkN1N1/1N1N1N1N/N1N1N1N1/1N1N1N1N/N1N1N2K w - - 0 1 NNN'
+  const rows = streamRows([adjacent, manyKnights, adjacent])
+  assert.deepEqual(
+    rows.map(({ id, wins, shortest, optimalLines }) => [id, wins, shortest, optimalLines]),
+    [
+      [1, 1, 1, 1],
+      [2, 167_939, 1, 8],
+      [3, 1, 1, 1],
+    ],
+  )
+  assert.deepEqual(rows[1].pieceOrders, ['N'])
+  assert.deepEqual(rows[1].capturePieces, ['N'])
 })
 
 test('all shortest mover orders match independent engine replay, including repeated pieces', () => {
@@ -97,7 +118,7 @@ test('all shortest mover orders match independent engine replay, including repea
     assert.deepEqual(row.pieceOrders, [...new Set(orders)].sort())
     assert.deepEqual(row.capturePieces, [...new Set(orders.map((order) => order.slice(-1)))].sort())
   }
-  assert.deepEqual(motifs(adjacent, []), { optimalLines: 0, pieceOrders: [], capturePieces: [] })
+  assert.deepEqual(motifs(adjacent, [], 0), { optimalLines: 0, pieceOrders: [], capturePieces: [] })
 })
 
 test('diagonal clearances and repeated king moves are different motifs', () => {
