@@ -1,24 +1,6 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
-import { puzzles } from '../src/puzzles.ts'
-import { cells, winningLines } from '../src/rules.ts'
-
-const positions = new Map(puzzles.map((p) => [cells(p).join(''), p]))
-
-// Read the actual board, then drive the same square buttons a player uses.
-async function solve(page: Page) {
-  const board = await page
-    .locator('#board .cell')
-    .evaluateAll((tiles) => tiles.map((t) => t.getAttribute('data-piece')).join(''))
-  const best = winningLines(positions.get(board)!).sort((a, b) => a.length - b.length)[0]
-  await page.evaluate((line) => {
-    for (const move of line) {
-      for (const square of [move.slice(0, 2), move.slice(2, 4)]) {
-        document.querySelector<HTMLButtonElement>('#board [data-square="' + square + '"]')!.click()
-      }
-    }
-  }, best)
-}
+import { solve } from './solve.ts'
 
 for (const booth of [false, true]) {
   test(

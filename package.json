@@ -32,7 +32,8 @@
     "check": "prettier --check . && npm test && npm run build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:booth": "playwright test e2e/booth-soak.spec.ts --project=desktop"
   },
   "engines": {
     "node": ">=24"

@@ -227,6 +227,26 @@ client and build both editions. For browser tests install Google Chrome, run
 `npx playwright install webkit`, then `npm run test:e2e`. Playwright starts
 its own production preview.
 
+### Booth endurance
+
+The browser suite plays 12 consecutive rounds in the offline HTML on both browser
+projects. One player window and one spectator window stay open. The test plays
+the boards it sees, checks both displays and the daily top five, and alternates
+**Next player** with the automatic return. It fails on uncaught browser errors or
+HTTP(S) requests. All nicknames and scores stay in an isolated browser context.
+
+After building, run a longer desktop test locally or choose **Actions → Booth
+endurance → Run workflow** on GitHub. Both options leave the live site alone.
+
+| Mode        | Local command                                         | What it exercises                                            |
+| ----------- | ----------------------------------------------------- | ------------------------------------------------------------ |
+| Accelerated | `BOOTH_ROUNDS=450 npm run test:booth`                 | Hundreds of handoffs with a fast-forwarded clock             |
+| Real time   | `BOOTH_REALTIME=1 BOOTH_ROUNDS=60 npm run test:booth` | 60 full minutes of play plus about 5 minutes between players |
+
+Use real time to exercise continuous rendering, audio and timers. An accelerated
+pass checks state transitions and skips most frames. Neither test measures memory
+use or the frame rate of a physical display.
+
 ## Checks and delivery
 
 Pull requests run the same checks plus Playwright in Chromium and touch-emulated
