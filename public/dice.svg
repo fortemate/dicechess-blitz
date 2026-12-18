@@ -1,18 +1,56 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 204">
-<g stroke="#211d42" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-<g fill="none"><path d="m9 69 36-9M30 79l20-5M155 51l15-19m1 28 20-10M135 37l4-21"/></g>
-<g transform="translate(40 14) rotate(-17 56 60)">
-<path fill="#211d42" d="M13 44 39 22Q43 18 49 20L101 33Q108 35 107 45L98 98Q97 104 90 108L64 122Q60 125 54 123L7 106Q2 104 3 98L7 53Q8 47 13 44Z"/>
-<path fill="#b59dff" d="M9 43 37 18Q41 15 46 16L100 28Q107 30 107 36L98 91Q97 97 90 101L62 117L70 61Z"/>
-<path fill="#fffdf5" d="M8 45 37 18Q41 15 46 16L100 28Q105 29 104 33L70 61Z"/>
-<path fill="#fffdf5" d="M8 51Q9 42 18 44L65 56Q72 58 71 65L64 110Q63 118 55 116L10 101Q3 99 4 92Z"/>
-<g fill="#211d42" stroke="none"><circle cx="24" cy="64" r="6"/><circle cx="51" cy="72" r="6"/><circle cx="21" cy="87" r="6"/><circle cx="48" cy="95" r="6"/><ellipse cx="46" cy="32" rx="8" ry="4.6"/><ellipse cx="69" cy="42" rx="8" ry="4.6"/></g></g>
-<g transform="rotate(15 145 135)">
-<path fill="#211d42" d="M80 107 137 74Q143 70 150 74L190 95Q198 99 197 108L194 156Q194 164 187 168L135 196Q129 199 123 195L79 169Q74 166 75 158L74 119Q74 110 80 107Z"/>
-<path fill="#9877ed" d="m79 97 60-30 52 25-2 61q0 5-6 8l-54 30-53-33Z"/>
-<path fill="#fffdf5" d="m81 95 52-28q6-4 12-1l43 20q9 5 3 10l-61 32-52-23q-6-4 3-10Z"/>
-<path fill="#ded6ff" d="M75 105Q75 96 84 100L124 120Q130 123 130 131L129 183Q129 190 123 186L79 161Q75 159 75 152Z"/>
-<path fill="#fffdf5" d="M129 132Q129 123 135 120L187 93Q196 88 196 98L194 151Q194 157 188 160L136 188Q129 192 129 183Z"/>
-<g fill="#211d42" stroke="none"><ellipse cx="113" cy="95" rx="9" ry="5.5"/><ellipse cx="151" cy="90" rx="9" ry="5.5"/>
-<g transform="skewY(-27)"><ellipse cx="146" cy="206" rx="6.6" ry="7.5"/><ellipse cx="178" cy="206" rx="6.6" ry="7.5"/><ellipse cx="162" cy="223" rx="6.6" ry="7.5"/><ellipse cx="146" cy="240" rx="6.6" ry="7.5"/><ellipse cx="178" cy="240" rx="6.6" ry="7.5"/></g>
-<g transform="skewY(30)"><ellipse cx="89" cy="74" rx="6" ry="7.5"/><ellipse cx="102" cy="85" rx="6" ry="7.5"/><ellipse cx="115" cy="97" rx="6" ry="7.5"/></g></g></g></g></svg>
+  <g stroke="#211d42" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="none" d="M19 66l10-4M21 79l9-3M158 50l14-18m-2 28 19-9M150 28l5-16"/>
+
+    <!-- Rear die. Each pip pattern uses the same projected axes as its face. -->
+    <g transform="translate(5 1)">
+      <path fill="#211d42" d="M36 80Q34 73 39 67L74 28L138 38L154 94L115 143L59 134Q52 133 50 126Z"/>
+      <path fill="#fffdf5" d="M36 73Q34 66 39 60L69 25Q73 20 80 21L131 29Q137 30 140 38L154 83Q156 90 151 94L115 135L58 126Q51 125 49 118Z"/>
+      <path fill="#b59dff" d="M98 76L136 32Q139 34 140 38L154 83Q156 90 151 94L115 135Z"/>
+      <path fill="none" d="M36 66L98 76"/>
+      <g fill="#211d42" stroke="none">
+        <g transform="matrix(.64 .10 .40 -.46 34 66)">
+          <circle cx="29" cy="29" r="11.5"/>
+          <circle cx="71" cy="71" r="11.5"/>
+        </g>
+        <g transform="matrix(.64 .10 .17 .59 34 66)">
+          <circle cx="20" cy="25" r="9.5"/>
+          <circle cx="20" cy="50" r="9.5"/>
+          <circle cx="20" cy="75" r="9.5"/>
+          <circle cx="80" cy="25" r="9.5"/>
+          <circle cx="80" cy="50" r="9.5"/>
+          <circle cx="80" cy="75" r="9.5"/>
+        </g>
+        <g transform="matrix(.40 -.46 .17 .59 98 76)">
+          <circle cx="77" cy="23" r="10.5"/>
+          <circle cx="50" cy="50" r="10.5"/>
+          <circle cx="23" cy="77" r="10.5"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- Front die -->
+    <g transform="rotate(15 145 135)">
+      <path fill="#211d42" d="M80 107 137 74Q143 70 150 74L190 95Q198 99 197 108L194 156Q194 164 187 168L135 196Q129 199 123 195L79 169Q74 166 75 158L74 119Q74 110 80 107Z"/>
+      <path fill="#9877ed" d="m79 97 60-30 52 25-2 61q0 5-6 8l-54 30-53-33Z"/>
+      <path fill="#fffdf5" d="m81 95 52-28q6-4 12-1l43 20q9 5 3 10l-61 32-52-23q-6-4 3-10Z"/>
+      <path fill="#ded6ff" d="M75 105Q75 96 84 100L124 120Q130 123 130 131L129 183Q129 190 123 186L79 161Q75 159 75 152Z"/>
+      <path fill="#fffdf5" d="M129 132Q129 123 135 120L187 93Q196 88 196 98L194 151Q194 157 188 160L136 188Q129 192 129 183Z"/>
+      <g fill="#211d42" stroke="none">
+        <ellipse cx="135" cy="94" rx="11" ry="6.5" transform="rotate(-4 135 94)"/>
+        <g transform="skewY(-27)">
+          <ellipse cx="146" cy="206" rx="6.6" ry="7.5"/>
+          <ellipse cx="178" cy="206" rx="6.6" ry="7.5"/>
+          <ellipse cx="162" cy="223" rx="6.6" ry="7.5"/>
+          <ellipse cx="146" cy="240" rx="6.6" ry="7.5"/>
+          <ellipse cx="178" cy="240" rx="6.6" ry="7.5"/>
+        </g>
+        <g transform="skewY(30)">
+          <ellipse cx="89" cy="74" rx="6" ry="7.5"/>
+          <ellipse cx="102" cy="85" rx="6" ry="7.5"/>
+          <ellipse cx="115" cy="97" rx="6" ry="7.5"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
