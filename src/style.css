@@ -1075,3 +1075,25 @@ summary {
   padding: 0 20px;
   margin: 18px auto 0;
 }
+#verifyOffer {
+  margin-top: 20px;
+  border-top: 1px solid #d5cfe9;
+  font-size: 15px;
+}
+#verifyOffer .primary {
+  margin-top: 12px;
+}
+#verifyOffer output:not(:empty) {
+  display: block;
+  margin-top: 16px;
+  color: #564182;
+  font-weight: 750;
+}
+dialog:has(#verifyOffer) #accept {
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: 16px;
+  height: 40px;
+  margin-top: 18px;
+}

@@ -24,19 +24,45 @@ link or use your device’s share sheet. Anyone with the link can see the score
 for 30 days. Creating a link does not send it to anyone. Booth Mode and the
 standalone HTML keep sharing disabled. The game works without the API.
 
-Only creating a link sends the four counters (points, kings, perfect captures
-and skips) to the Blitz API. D1 stores them with a random ID and creation time.
-No nicknames, moves or IP addresses are stored in the results table. The Worker
-uses the connecting IP to rate-limit writes. Cards are unlisted and show
-player-reported scores. The API checks score arithmetic without replaying moves.
-These cards never enter a leaderboard. Expired links return 404. Subsequent
-writes remove expired records in batches.
+For ordinary solo play, only creating a link sends the four counters (points,
+kings, perfect captures and skips). These cards are marked unverified. For a
+verified round, the server creates the card from the saved result. Either kind
+of card is unlisted, omits the profile and returns 404 after 30 days.
 
-## Replay verification in development
+## Play a verified round
 
-The game still builds its legal moves with Dice Chess Engine in the browser.
-Normal play, booth sessions and the offline file do not record a journal.
-The existing share API accepts counters only. It does not award verified scores.
+Open the trophy and choose **Play verified**. Each round is opt-in. The browser
+records moves, skips, resets and times in memory, then sends them at the buzzer.
+The server checks the journal and saves the score under a generated alias.
+There is no public ranking yet. The local personal best still works if verification
+fails. Normal play, Booth Mode and the standalone file never record a journal.
+
+The anonymous profile is local to one browser origin. Clearing storage or
+switching between GitHub Pages and the custom domain gives you a different
+profile. The browser stores a random access key, or holds it in memory when
+storage is blocked. D1 stores a hash of the key, session details, final counters
+and a digest for matching retries. Raw moves and IP addresses never enter D1.
+The Worker uses the connecting IP to rate-limit requests. Completed scores
+remain private unless the player creates a link. Expiration hides the card,
+while the profile and score remain saved.
+
+### Session protocol
+
+1. `POST /api/sessions` accepts the rules and catalog version. A fresh profile
+   receives its access key once. Subsequent requests use a bearer token. The
+   Worker chooses the seed and session ID and records the server start time.
+2. `POST /api/sessions/finish` accepts only the ID and journal. The Worker
+   accepts the first valid submission 60 to 65 seconds after issuance. The five
+   seconds cover transport. All events must be within the original 60 seconds.
+   An identical retry returns the saved result. A conflicting retry fails.
+3. `POST /api/sessions/share` creates a separate random link on request. Only
+   the profile that started the round can finish it or create its link.
+
+Verification confirms legal moves and the computed score within a server
+submission window. It cannot prove who played or authenticate individual
+client timestamps. A rules change requires a reload before the next start.
+
+### Replay implementation
 
 For a reproducible round, `recordedGame(start, seed)` draws from the same
 difficulty pools using a 32-bit seed and no browser history. The journal stores
@@ -50,11 +76,6 @@ branches through the first capture or dead end. `verifyRun(trees, seed, events)`
 replays those branches without importing the engine. Run
 `node --test worker-tests/replay.test.mjs` after generation to compare every
 branch with the browser engine and replay a full journal.
-
-The verifier checks move legality, scoring and journal structure. A future
-session API must supply the seed, pin the matching catalog and rules version,
-enforce elapsed time independently and prevent duplicate submissions.
-No replay endpoint or public ranking is enabled yet.
 
 ## Difficulty waves
 
@@ -185,7 +206,9 @@ from the game, validate a dry run and exercise a temporary local D1 database
 with Miniflare. No Cloudflare login or remote writes are required.
 
 For production, provision a dedicated D1 database and apply
-[the schema](migrations/0001_shared_results.sql) before deploying.
+[the share schema](migrations/0001_shared_results.sql) followed by
+[the session schema](migrations/0002_verified_runs.sql) before deploying.
+Both migrations can be reapplied without dropping existing data.
 Set its ID in the Actions variable `BLITZ_RESULTS_DATABASE_ID`. Only the
 Cloudflare publish step receives the Actions secrets `CLOUDFLARE_ACCOUNT_ID`
 and `CLOUDFLARE_API_TOKEN`. It deploys the prebuilt files and CI verifies

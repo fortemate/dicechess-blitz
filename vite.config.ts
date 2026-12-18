@@ -1,2 +1,7 @@
 import { defineConfig } from 'vite'
-export default defineConfig({ base: './', build: { target: 'es2022' } })
+import { replayVersion } from './scripts/version.ts'
+export default defineConfig({
+  define: { REPLAY_VERSION: JSON.stringify(replayVersion) },
+  base: './',
+  build: { target: 'es2022' },
+})
