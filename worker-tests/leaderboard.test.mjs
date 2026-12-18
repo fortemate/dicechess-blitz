@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { setup } from './setup.mjs'
+import { setup, applyDistribution } from './setup.mjs'
+import { leaderboard } from '../worker/leaderboard.ts'
 import { replayVersion as version } from '../scripts/version.ts'
 import { recordedGame } from '../src/recorded.ts'
 import { winningLines } from '../src/rules.ts'
@@ -68,8 +69,8 @@ test('posting requires explicit consent, ownership and a positive verified resul
   const snapshot = await res.json()
   assert.equal(snapshot.name, 'Айва 7')
   const first = { rank: 1, name: 'Айва 7', score: 3, kings: 1, perfect: 1, skipped: 0, mine: true }
-  assert.deepEqual(snapshot.all, [first])
-  assert.deepEqual(snapshot.today, [first])
+  assert.deepEqual(snapshot.all, [{ ...first, total: 1 }])
+  assert.deepEqual(snapshot.today, [{ ...first, total: 1 }])
   assert.deepEqual((await list()).today, [{ ...first, mine: false }])
   assert.equal((await start(run.token)).alias, 'Айва 7')
   assert.deepEqual(await (await post(run, 'Айва 7')).json(), snapshot)
@@ -140,14 +141,14 @@ test('each period keeps one best per profile, with UTC dates set by finish and c
   const ranks = await list(a.token)
   assert.deepEqual(
     ranks.today.map((row) => row.rank),
-    [1, 1, 3, 4],
+    [1, 1, 1, 1],
   )
-  assert.equal(ranks.today[2].name, 'Bee')
-  assert.equal(ranks.today[3].name, 'Ace')
+  assert.equal(ranks.today.find((row) => row.mine).total, 4)
+  assert.equal(ranks.today.find((row) => row.mine).kings, 2)
   assert.equal(ranks.all[0].score, 9)
   assert.deepEqual(
     ranks.all.map((row) => row.rank),
-    [1, 2, 2, 4],
+    [1, 2, 2, 2],
   )
 })
 
@@ -171,9 +172,116 @@ test('show top twenty plus the current profile even in a tie crossing the cutoff
   assert.equal(all.length, 21)
   assert.equal(all.at(-1).mine, true)
   assert.equal(all.at(-1).rank, 21)
+  assert.equal(all.at(-1).total, 22)
   assert.equal((await list()).all.length, 20)
   await db.prepare("DELETE FROM leaderboard_names WHERE player_id='p1'").run()
   const tied = await list(me.token)
   assert.equal(tied.all.at(-1).rank, 20)
+  assert.equal(tied.all.at(-1).total, 21)
   assert.equal(tied.all.at(-1).mine, true)
+})
+
+test('distribution backfills once and follows moves, pruning and withdrawals', async (t) => {
+  const { db } = await setup(t, { legacy: true })
+  await db.batch([
+    db.prepare("INSERT INTO players (id,credential_hash) VALUES ('a','a'),('b','b')"),
+    db.prepare("INSERT INTO leaderboard_names VALUES ('a','a','a'),('b','b','b')"),
+    db.prepare(`INSERT INTO leaderboard_bests VALUES
+      (0,'a',6,2,2,0,1),(0,'b',6,3,0,1,2),(1,'b',6,3,0,1,2)`),
+  ])
+  await applyDistribution(db)
+  await applyDistribution(db)
+  const counts = () => db.prepare('SELECT * FROM score_distribution ORDER BY period,score').raw()
+  assert.deepEqual(await counts(), [
+    [0, 6, 2],
+    [1, 6, 1],
+  ])
+  await db.prepare("UPDATE leaderboard_bests SET score=9 WHERE player_id='a'").run()
+  assert.deepEqual(await counts(), [
+    [0, 6, 1],
+    [0, 9, 1],
+    [1, 6, 1],
+  ])
+  await db.prepare('DELETE FROM leaderboard_bests WHERE period=1').run()
+  await db.prepare("DELETE FROM leaderboard_names WHERE player_id='a'").run()
+  assert.deepEqual(await counts(), [[0, 6, 1]])
+})
+
+test('equal points keep the earliest finish and higher scores move both bests', async (t) => {
+  const { db, start, post, list } = await fixture(t)
+  const a = await start()
+  const b = await start()
+  const midnight = Math.floor(Date.now() / 86400000) * 86400000
+  await complete(db, a.id, 6, 2, 2, 3, midnight + 2)
+  await complete(db, b.id, 6, 3, 0, 0, midnight + 1)
+  await post(a, 'Ace')
+  await post(b, 'Bee')
+  const later = await start(a.token)
+  await complete(db, later.id, 6, 3, 0, 0, midnight + 3)
+  await post(later, 'Ace')
+  const tied = await list(a.token)
+  assert.deepEqual(
+    tied.all.map((r) => [r.name, r.rank, r.kings]),
+    [
+      ['Bee', 1, 3],
+      ['Ace', 1, 2],
+    ],
+  )
+  const better = await start(a.token)
+  await complete(db, better.id, 9, 3, 3, 1, midnight + 4)
+  await post(better, 'Ace')
+  const result = await list(b.token)
+  for (const rows of [result.today, result.all]) {
+    assert.equal(rows[1].rank, 2)
+    assert.equal(rows[1].total, 2)
+  }
+})
+
+test('personal rank reads score groups even for the last player on large boards', async (t) => {
+  const { db, start, post } = await fixture(t)
+  const me = await start()
+  await complete(db, me.id, 3, 1, 1, 0)
+  await post(me, 'Me')
+  const measured = {
+    prepare: (sql) => db.prepare(sql),
+    async batch(statements) {
+      const results = await db.batch(statements)
+      const reads = results.reduce((n, r) => n + r.meta.rows_read, 0)
+      t.diagnostic('Both boards and profile read ' + reads + ' rows')
+      assert.ok(reads < 250, 'lookup should scale with distinct scores')
+      return results
+    },
+  }
+  for (const size of [1000, 10000]) {
+    const day = Math.floor(Date.now() / 86400000)
+    await db
+      .prepare(
+        `WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i+1<?)
+        INSERT OR IGNORE INTO players(id,credential_hash) SELECT 'p'||i,'p'||i FROM seq`,
+      )
+      .bind(size)
+      .run()
+    await db
+      .prepare(
+        "INSERT OR IGNORE INTO leaderboard_names SELECT id,id,id FROM players WHERE id LIKE 'p%'",
+      )
+      .run()
+    for (const period of [0, day]) {
+      await db
+        .prepare(
+          `WITH scores AS (SELECT player_id,2+CAST(substr(player_id,2) AS INTEGER)%18 AS k
+          FROM leaderboard_names WHERE player_id LIKE 'p%')
+        INSERT OR IGNORE INTO leaderboard_bests SELECT ?,player_id,3*k,k,k,0,1 FROM scores`,
+        )
+        .bind(period)
+        .run()
+    }
+    const response = await leaderboard(measured, '/api/leaderboard', 'Bearer ' + me.token, {})
+    const { today, all } = await response.json()
+    for (const rows of [today, all]) {
+      assert.equal(rows.at(-1).rank, size)
+      assert.equal(rows.at(-1).total, size)
+      assert.equal(rows[19].rank, 1)
+    }
+  }
 })

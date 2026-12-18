@@ -34,8 +34,7 @@ function postScore(db: D1Database, owner: string, id: string, name: string, toda
     AND r.finished_ms IS NOT NULL AND r.score>0 AND (?1=0 OR CAST(r.finished_ms / 86400000 AS INTEGER)=?1)
     ON CONFLICT(period,player_id) DO UPDATE SET score=excluded.score,kings=excluded.kings,
       perfect=excluded.perfect,skipped=excluded.skipped,finished_ms=excluded.finished_ms
-    WHERE (excluded.score,excluded.kings,-excluded.skipped,-excluded.finished_ms) >
-          (score,kings,-skipped,-finished_ms)`,
+    WHERE (excluded.score,-excluded.finished_ms) > (score,-finished_ms)`,
       )
       .bind(period, owner, id, key)
   const prune = db
@@ -65,34 +64,47 @@ function editProfile(db: D1Database, owner: string, name: string | null) {
     .bind(name, name.toLowerCase(), owner)
 }
 
-// Only rank the indexed top 20. Fetch the viewer's place separately so a
-// player outside that window can still see their position, including ties.
+// Keep the indexed top 20 separate from the viewer's aggregate. A tie can
+// extend beyond the visible rows, even when the viewer shares first place.
 function board(db: D1Database, owner: string, period: number) {
-  return db
+  const leaders = db
     .prepare(
-      `WITH viewer AS (SELECT id FROM players WHERE credential_hash=?1),
-    leaders AS (SELECT * FROM leaderboard_bests WHERE period=?2
-      ORDER BY score DESC,kings DESC,skipped,finished_ms,player_id LIMIT 20),
-    ranked AS (SELECT *,RANK() OVER (ORDER BY score DESC,kings DESC,skipped) AS place FROM leaders),
-    listed AS (
-      SELECT * FROM ranked
-      UNION ALL
-      SELECT m.*,1+(SELECT count(*) FROM leaderboard_bests b WHERE b.period=?2
-        AND (b.score,b.kings,-b.skipped)>(m.score,m.kings,-m.skipped))
-      FROM leaderboard_bests m WHERE m.period=?2 AND m.player_id=(SELECT id FROM viewer)
-      AND NOT EXISTS (SELECT 1 FROM leaders WHERE player_id=m.player_id)
-    )
-    SELECT n.name,l.score,l.kings,l.perfect,l.skipped,l.place AS rank,
-      l.player_id IS (SELECT id FROM viewer) AS mine
-    FROM listed l JOIN leaderboard_names n ON n.player_id=l.player_id
-    ORDER BY l.place,l.finished_ms,l.player_id`,
+      `SELECT n.name,b.score,b.kings,b.perfect,b.skipped,
+      b.player_id IS (SELECT id FROM players WHERE credential_hash=?1) AS mine
+    FROM leaderboard_bests b JOIN leaderboard_names n ON n.player_id=b.player_id
+    WHERE b.period=?2
+    ORDER BY b.score DESC,b.finished_ms,b.player_id LIMIT 20`,
     )
     .bind(owner, period)
+  const personal = db
+    .prepare(
+      `SELECT n.name,b.score,b.kings,b.perfect,b.skipped,
+      1 + SUM(CASE WHEN d.score > b.score THEN d.players ELSE 0 END) AS rank,
+      SUM(d.players) AS total
+    FROM leaderboard_bests b JOIN leaderboard_names n ON n.player_id=b.player_id
+    JOIN score_distribution d ON d.period=b.period
+    WHERE b.player_id=(SELECT id FROM players WHERE credential_hash=?1) AND b.period=?2
+    GROUP BY b.period,b.player_id`,
+    )
+    .bind(owner, period)
+  return [leaders, personal]
 }
 
 type Row = Omit<Place, 'mine'> & { mine: number }
-function places(rows: Row[]): Place[] {
-  return rows.map((row) => ({ ...row, mine: Boolean(row.mine) }))
+function places(leaders: Row[], personal: Row | undefined): Place[] {
+  const list: Place[] = []
+  for (const row of leaders) {
+    const previous = list.at(-1)
+    const rank = previous?.score === row.score ? previous.rank : list.length + 1
+    list.push({
+      ...row,
+      rank,
+      mine: Boolean(row.mine),
+      total: row.mine ? personal?.total : undefined,
+    })
+  }
+  if (personal && !list.some((row) => row.mine)) list.push({ ...personal, mine: true })
+  return list
 }
 
 function operations(
@@ -139,14 +151,14 @@ export async function leaderboard(
         `SELECT name FROM leaderboard_names WHERE player_id=(SELECT id FROM players WHERE credential_hash=?)`,
       )
       .bind(key),
-    board(db, key, today),
-    board(db, key, lifetime),
+    ...board(db, key, today),
+    ...board(db, key, lifetime),
   ])
   if (commands.length && !snapshot[0].results.length && body.name !== null) return reject(409)
-  const [profile, daily, all] = snapshot.slice(-3)
+  const [profile, daily, myDay, all, myBest] = snapshot.slice(-5)
   return Response.json({
     name: profile.results[0]?.name ?? null,
-    today: places(daily.results),
-    all: places(all.results),
+    today: places(daily.results, myDay.results[0]),
+    all: places(all.results, myBest.results[0]),
   } satisfies Standings)
 }

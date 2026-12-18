@@ -22,7 +22,7 @@ import {
   type Proof,
 } from './online.ts'
 import { addBoards, editName } from './leaderboard.ts'
-import type { Standings } from './standings.ts'
+import { topShare, type Standings, type Place } from './standings.ts'
 import { offerShare } from './share.ts'
 import { startDeck } from './deck.ts'
 import { homeExample } from './puzzles.ts'
@@ -402,10 +402,12 @@ function updatePlaces(data: Standings) {
   }
   const today = data.today.find((row) => row.mine)
   const all = data.all.find((row) => row.mine)
+  const line = (label: string, row: Place) =>
+    [label + ' #' + row.rank.toLocaleString('en-US'), topShare(row)].filter(Boolean).join(' · ')
   const ranks = []
-  if (today) ranks.push('#' + today.rank + ' today')
-  if (all) ranks.push('#' + all.rank + ' all time')
-  $('#summary').textContent = 'Best · ' + ranks.join(' · ')
+  if (today) ranks.push(line('Today', today))
+  if (all) ranks.push(line('All time', all))
+  $('#summary').textContent = ranks.join('\n')
   $('#rankScore').innerHTML = icon('trophy') + 'View leaderboard'
 }
 

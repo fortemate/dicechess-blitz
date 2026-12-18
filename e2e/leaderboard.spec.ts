@@ -25,8 +25,8 @@ test('a verified score stays private until posting, with rename and confirmed wi
     return route.fulfill({
       json: {
         name,
-        today: name ? [{ ...row, rank: 1 }] : [],
-        all: name ? [{ ...row, rank: 2 }] : [],
+        today: name ? [{ ...row, rank: 1, total: 3 }] : [],
+        all: name ? [{ ...row, rank: 2, total: 100 }] : [],
       },
     })
   })
@@ -52,13 +52,16 @@ test('a verified score stays private until posting, with rename and confirmed wi
   await input.fill(' Конь   7 ')
   await save.click()
   await expect(page.locator('.mine bdi')).toHaveText('Конь 7')
+  await expect(page.locator('.standing')).toContainText('#1 of 3')
+  await expect(page.locator('.standing strong')).toHaveText('Top 33.4%')
   await page.getByRole('button', { name: 'All time', exact: true }).click()
-  await expect(page.locator('.boardNote')).toContainText('#2')
+  await expect(page.locator('.standing')).toContainText('#2 of 100')
+  await expect(page.locator('.standing strong')).toHaveText('Top 2%')
   await page.locator('.boardNote button').click()
   await input.fill('Sage')
   await save.click()
   await expect(page.locator('.mine bdi')).toHaveText('Sage')
-  await expect(page.locator('#summary')).toContainText('#1 today · #2 all time')
+  await expect(page.locator('#summary')).toContainText('Today #1 · Top 33.4% All time #2 · Top 2%')
   await page.locator('.boardNote button').click()
   await page.locator('#withdraw').click()
   await expect(save).toHaveText('Remove my entries')
@@ -93,7 +96,7 @@ test('personal records stay local and the public board retries with a separate v
       json: {
         name: 'Rook',
         today: [],
-        all: [...rows, { ...score, name: 'Rook', rank: 57, mine: true }],
+        all: [...rows, { ...score, name: 'Rook', rank: 57, total: 12450, mine: true }],
       },
     })
   })
@@ -105,6 +108,8 @@ test('personal records stay local and the public board retries with a separate v
   await expect(page.locator('#world')).toContainText('No scores yet')
   await page.getByRole('button', { name: 'All time', exact: true }).click()
   await expect(page.locator('#world tbody tr')).toHaveCount(21)
+  await expect(page.locator('.standing')).toContainText('#57 of 12,450')
+  await expect(page.locator('.standing strong')).toHaveText('Top 0.5%')
   await expect(page.locator('.outside.mine')).toContainText('57')
   await page.getByRole('button', { name: 'Personal', exact: true }).click()
   await expect(page.locator('#personal')).toBeVisible()
