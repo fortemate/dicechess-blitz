@@ -14,7 +14,7 @@
       "url": "https://github.com/rabestro"
     }
   ],
-  "homepage": "https://fortemate.github.io/dicechess-blitz/",
+  "homepage": "https://blitz.fortemate.com/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fortemate/dicechess-blitz.git"
@@ -43,6 +43,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",
+    "cf": "1.1.0",
     "prettier": "3.10.3",
     "typescript": "7.0.2",
     "vite": "8.4.4"

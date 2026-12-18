@@ -3,7 +3,8 @@
 Capture as many kings as you can in **60 seconds**. A solo, offline-friendly puzzle sprint
 for the Cloud9 × JetBrains Event Mini Game category.
 
-[Play Dice Chess Blitz](https://fortemate.github.io/dicechess-blitz/) ·
+[Play Dice Chess Blitz](https://blitz.fortemate.com/) ·
+[GitHub Pages mirror](https://fortemate.github.io/dicechess-blitz/) ·
 [Open the standalone HTML](https://fortemate.github.io/dicechess-blitz/Dice-Chess-Blitz.html)
 
 ![Dice Chess Blitz start screen with an example opening puzzle](docs/preview.png)
@@ -127,8 +128,18 @@ For example, a `fix/` branch that changes tests gets both `bug` and `testing`.
 Labeling runs from `main` without checking out the contributor's code.
 
 Each successful build saves the standalone HTML as the `dice-chess-blitz` artifact
-for 14 days. Pushes to `main` deploy the tested site to GitHub Pages. To redeploy,
-run **CI** on `main` with the tag field empty.
+for 14 days. Pushes to `main` publish the tested `dist/` to Cloudflare Workers Static
+Assets and GitHub Pages in separate jobs. To redeploy both sites, run **CI** on
+`main` with the tag field empty. Neither host needs a database. Scores stay in
+the browser and are separate for each hostname and the offline file.
+
+[Cloudflare configuration](cloudflare.config.ts) maps the assets-only Worker
+`dicechess-blitz` to `blitz.fortemate.com`. After building, run
+`npx --no-install cf deploy ./dist --dry-run` to prepare the static files locally.
+CI checks this step on pull requests without credentials. Only the Cloudflare
+publish step receives the Actions secrets `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN`. It deploys the prebuilt files and CI verifies the commit
+served on the custom domain.
 
 To prepare a release, run **CI** on `main` with a new tag such as `v0.1.0`.
 This creates an unpublished draft with the tested HTML and notes grouped by
