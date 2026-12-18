@@ -1,6 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 
+// These flows depend on the exact f3–f7 opener.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0
+  })
+})
+
 async function openScreen(page: Page) {
   await page.locator('#booth').click()
   const popup = page.waitForEvent('popup')
