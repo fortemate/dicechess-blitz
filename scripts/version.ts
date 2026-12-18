@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 const hash = createHash('sha256')
 for (const path of [
   'src/puzzles.ts',
+  'src/positions.json',
   'src/draw.ts',
   'src/rules.ts',
   'src/score.ts',

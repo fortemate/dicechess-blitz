@@ -45,13 +45,22 @@ test('replay follows an actual journal across misses, skips, resets, refills and
   game.play('f3f4', 3)
   game.retry(4)
   for (let i = 0; i < 50; i++) {
-    if (i === 12) for (let j = 0; j < 40; j++) game.skip(12000 + j)
+    if (i === 12) {
+      // The first narrow puzzle is already on the board. Solve the first one after refill.
+      const seen = new Set()
+      for (let j = 0; j < catalog.narrow.length; j++) {
+        seen.add(game.turn.dfen)
+        game.skip(12000 + j)
+      }
+      assert.deepEqual(seen, new Set(catalog.narrow))
+      assert.ok(seen.has(game.turn.dfen))
+    }
     const wins = winningLines(game.turn.dfen).sort((a, b) => a.length - b.length)
     const line = i % 2 ? wins[0] : wins.at(-1)
     for (const move of line) game.play(move, 1000 * (i + 1))
   }
   assert.equal(game.kings, 50)
-  assert.equal(game.skipped, 41)
+  assert.equal(game.skipped, 1 + catalog.narrow.length)
   const { score, kings, perfect, skipped } = game
   assert.deepEqual(verifyRun(trees, 0, actions), { score, kings, perfect, skipped })
 })

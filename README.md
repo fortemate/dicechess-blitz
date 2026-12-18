@@ -168,13 +168,29 @@ in each wave include one narrow two-move capture and two three-move captures.
 **Skip** draws a different puzzle of the same difficulty. Only a capture moves
 you forward in the wave. The clock keeps running throughout.
 
-The catalog combines 30 original compositions with 150 positions from games between
-human players. Only the board and dice are included. Every position is White to move,
-without castling rights, en passant or a reachable promotion.
+The 2,000 puzzles include 30 [compositions](src/puzzles.ts) and 1,970
+[positions from games between human players](src/positions.json). Only
+boards and rolls are included. White always moves. Positions with castling
+rights, en passant or reachable promotions are excluded. All six faces
+can appear. A king can capture the opposing king directly or move out
+of the way of a rook, bishop or queen.
 
-Each difficulty pool is drawn without replacement until exhausted, then refilled.
-The game prefers positions you haven't seen in the last three runs on this browser.
-Without storage, this history lasts until you close or reload the page.
+| Pool             | Positions |
+| ---------------- | --------: |
+| Direct           |       500 |
+| Regular two-move |       600 |
+| Narrow two-move  |       200 |
+| Three-move       |       700 |
+
+Of the three-move puzzles, 200 roll one piece type, 350 roll two and 150
+roll three. The wave above determines how often each pool appears in play.
+Positions and their horizontal reflections occur only once. Array order
+is part of the browser and Worker replay version.
+
+Each pool is drawn without replacement until exhausted, then refilled.
+Local games prefer positions you haven't seen in the last three runs on this
+browser. Without storage, that history lasts until you close or reload the
+page. Verified games follow the server seed independently of local history.
 
 ### Checking difficulty
 
@@ -368,7 +384,7 @@ The pre-existing [Dice Chess engine](https://github.com/fortemate/dicechess-engi
 the legal turn tree. The sprint, puzzle selection, scoring, graphics, interface and booth
 reset are new. See [the workflow notes](AI_SHOWCASE.md) for a concrete testing example.
 
-- [Puzzle data](src/puzzles.ts) describes white-to-move positions and fixed rolls.
+- [Puzzle data](src/positions.json) describes white-to-move positions and fixed rolls.
 - [Deck selection](src/deck.ts) draws without replacement within each difficulty pool.
 - [Rules adapter](src/rules.ts) follows branches of the original tree until capture or exhaustion.
 - [Round controller](src/game.ts) uses an absolute deadline and checks it on every action.

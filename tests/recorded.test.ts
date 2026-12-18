@@ -7,8 +7,8 @@ import { recordedGame } from '../src/recorded.ts'
 test('seeded draw is stable across skips, all tiers and the transition to waves', () => {
   const schedule = [0, 0, 1, 2, 3, 4, 5, 12, 17, 30, 31, 32]
   for (const [seed, expected] of [
-    [0, [19, 0, 16, 11, 35, 114, 46, 157, 170, 43, 90, 151]],
-    [42, [43, 31, 61, 48, 11, 113, 19, 157, 177, 34, 91, 160]],
+    [0, [133, 0, 112, 73, 235, 827, 309, 1229, 1619, 292, 647, 1119]],
+    [42, [300, 223, 426, 334, 86, 815, 136, 1224, 1905, 236, 649, 1276]],
   ] as const) {
     const next = seededDraw(catalog, seed)
     assert.deepEqual(
