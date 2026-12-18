@@ -7,7 +7,7 @@ const site = 'https://blitz.fortemate.com'
 const api = location.origin === 'https://fortemate.github.io' ? site : ''
 export const standalone =
   location.protocol === 'file:' || document.body.dataset.standalone !== undefined
-class VersionMismatch extends Error {}
+const preferenceKey = 'fortemate.blitz.verify-1'
 const profileKey = 'fortemate.blitz.player-1'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 let memory = ''
@@ -29,7 +29,7 @@ function remember(token: string) {
   }
 }
 
-function post(path: string, data: unknown, token = '', timeout = 8000) {
+function post(path: string, data: unknown, token = '', signal = AbortSignal.timeout(8000)) {
   return fetch(api + '/api/' + path, {
     method: 'POST',
     headers: {
@@ -39,7 +39,7 @@ function post(path: string, data: unknown, token = '', timeout = 8000) {
     redirect: 'error',
     credentials: 'omit',
     referrerPolicy: 'origin',
-    signal: AbortSignal.timeout(timeout),
+    signal,
     body: JSON.stringify(data),
   })
 }
@@ -54,7 +54,7 @@ export async function standings(change?: {
     ? await post(path, { name: change.name, id: proof?.id }, proof?.token ?? credential())
     : await post('leaderboard', {}, credential())
   if (response.status === 409)
-    throw new Error('Try a different nickname or play another ranked round.')
+    throw new Error('Try a different nickname or play another verified round.')
   if (response.status === 429) throw new Error('Too many requests. Try again in a minute.')
   if (!response.ok) throw new Error('Leaderboard unavailable. Please try again.')
   return response.json()
@@ -73,7 +73,7 @@ export async function publish({ score, kings, perfect, skipped }: Score, proof?:
 }
 
 async function submit({ id, token }: Proof, events: unknown, expected: Score) {
-  const send = () => post('sessions/finish', { id, events }, token, 2500)
+  const send = () => post('sessions/finish', { id, events }, token, AbortSignal.timeout(2500))
   let response = await send().catch(() => null)
   if (!response || response.status >= 500 || response.status === 425) response = await send()
   if (!response.ok) return false
@@ -88,18 +88,19 @@ async function submit({ id, token }: Proof, events: unknown, expected: Score) {
 
 export type OnlineRun = ReturnType<typeof verifiedRun>
 
-async function requestSession() {
+async function requestSession(signal: AbortSignal) {
   const previous = credential()
   const request = { version: REPLAY_VERSION }
-  let response = await post('sessions', request, previous)
-  if (previous && response.status === 401) response = await post('sessions', request)
-  if (response.status === 409)
-    throw new VersionMismatch('Reload the game to get the latest puzzles.')
+  let response = await post('sessions', request, previous, signal)
+  if (previous && response.status === 401) response = await post('sessions', request, '', signal)
   if (!response.ok) throw new Error('Could not start session')
   const session = await response.json()
   const token: string = session.token ?? previous
   const { id, seed, alias } = session
   if (
+    !Number.isInteger(seed) ||
+    seed < 0 ||
+    seed > 0xffffffff ||
     session.version !== REPLAY_VERSION ||
     !uuid.test(id) ||
     !uuid.test(token) ||
@@ -123,32 +124,36 @@ function verifiedRun({ id, seed, alias, token }: Awaited<ReturnType<typeof reque
   }
 }
 
-export function offerVerified(dialog: HTMLDialogElement, begin: (run: OnlineRun) => void) {
-  if (standalone) return
-  const info = document.createElement('section')
-  info.id = 'verifyOffer'
-  info.innerHTML = `
-    <p>Play for the world leaderboard. The server checks your moves online and saves your score privately. You choose whether to post it after the round.</p>
-    <button id="verifiedStart" class="primary">Play ranked</button>
-    <output></output>`
-  dialog.querySelector('#content')!.append(info)
-  const button = info.querySelector('button')!
-  const status = info.querySelector('output')!
-  button.onclick = async () => {
-    button.disabled = true
-    button.textContent = 'Connecting…'
-    status.textContent = ''
+export function configureVerification(input: HTMLInputElement) {
+  function describe() {
+    document.querySelector('#privacy')!.textContent = input.checked
+      ? 'Moves sent at the end. Score saved privately.'
+      : 'Local scores only. Moves stay on this device.'
+  }
+  try {
+    input.checked = localStorage.getItem(preferenceKey) !== 'off'
+  } catch {
+    // The checkbox still works for this page when storage is disabled.
+  }
+  describe()
+  input.onchange = () => {
+    describe()
     try {
-      const session = await requestSession()
-      // A late reply must not start a round or replace the profile after dismissal.
-      if (info.isConnected && dialog.open) begin(verifiedRun(session))
-    } catch (error) {
-      button.disabled = false
-      button.textContent = 'Try again'
-      status.textContent =
-        error instanceof VersionMismatch
-          ? error.message
-          : 'Ranked is unavailable. Try again or choose Quick play from the home screen.'
+      localStorage.setItem(preferenceKey, input.checked ? 'on' : 'off')
+    } catch {
+      // Keep using the current choice.
     }
+  }
+}
+
+// The initial request and any stale-profile retry share one deadline.
+// A late response must never replace a local game or save its credential.
+export async function tryOnlineRun(): Promise<OnlineRun | undefined> {
+  try {
+    const signal = AbortSignal.timeout(800)
+    const session = await requestSession(signal)
+    if (!signal.aborted) return verifiedRun(session)
+  } catch {
+    // Slow, offline, rate-limited and outdated clients can all play locally.
   }
 }

@@ -14,7 +14,13 @@ import {
   efficiency,
   perfectPoints,
 } from './game.ts'
-import { offerVerified, standalone, type OnlineRun, type Proof } from './online.ts'
+import {
+  configureVerification,
+  tryOnlineRun,
+  standalone,
+  type OnlineRun,
+  type Proof,
+} from './online.ts'
 import { addBoards, editName } from './leaderboard.ts'
 import type { Standings } from './standings.ts'
 import { offerShare } from './share.ts'
@@ -38,12 +44,13 @@ let frame = 0,
   flashTimer = 0
 let state: 'home' | 'run' | 'finish' = 'home'
 const booth = new Booth(modal, home)
+const verify = $<HTMLInputElement>('#verify')
+if (!standalone) configureVerification(verify)
 const best = () => getRecords()[0]?.score ?? 0
 const now = () => performance.now()
 const icons: Record<string, string> = {
   booth: 'monitor',
   start: 'play',
-  rankedLabel: 'trophy',
   again: 'retry',
   scores: 'trophy',
   help: 'help',
@@ -205,8 +212,8 @@ function home() {
   game = undefined
   online = undefined
   entry = undefined
-  $('#start span').textContent = booth.active ? 'Start game' : 'Quick play'
-  $('#ranked').hidden = booth.active || standalone
+  $('#start span').textContent = booth.active ? 'Start game' : 'Play'
+  $('#verification').hidden = booth.active || standalone
   if (booth.active) booth.welcome()
   else $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
@@ -421,7 +428,7 @@ function finish() {
   if (!game?.result || state !== 'run') return
   dialog.close()
   const result = game.result
-  const summary = booth.active ? booth.result(result) : personalResult(result)
+  const summary = booth.active ? booth.result(result) : 'Local · ' + personalResult(result)
   show('finish')
   $('#rankScore').hidden = true
   $('#finalScore').textContent = String(result.score)
@@ -502,18 +509,31 @@ function showScores(global = false, data?: Standings) {
     : ''
   modal('Leaderboard', '<div id="personal">' + current + previous + '</div>')
   addBoards($('#personal'), updatePlaces, global, data)
-  offerVerified(dialog, start)
 }
-function offerRanked() {
-  modal('Ranked', '', state === 'finish' ? 'Back to results' : 'Back to menu')
-  offerVerified(dialog, start)
+async function play() {
+  const main = $('main')
+  if (main.inert || state === 'run') return
+  if (booth.active) return booth.enter(start)
+  if (standalone || !verify.checked || !navigator.onLine) return start()
+
+  clearTimeout(homeTimer)
+  const button = $(state === 'home' ? '#start' : '#again')
+  button.setAttribute('aria-busy', 'true')
+  const nav = $('nav')
+  main.inert = true
+  nav.inert = true
+  let run: OnlineRun | undefined
+  try {
+    run = await tryOnlineRun()
+  } finally {
+    main.inert = false
+    nav.inert = false
+    button.removeAttribute('aria-busy')
+  }
+  start(run)
 }
-$('#ranked').onclick = offerRanked
-$('#start').onclick = () => booth.enter(start)
-$('#again').onclick = () => {
-  if (online) offerRanked()
-  else booth.enter(start)
-}
+$('#start').onclick = play
+$('#again').onclick = play
 $('#back').onclick = home
 $('#skip').onclick = () => action(true)
 $('#retry').onclick = () => action(false)

@@ -114,7 +114,7 @@ function render(panel: HTMLElement, data: Standings, period: Period, edit: () =>
     for (const row of rows) appendPlace(body, row)
     if (rows.length > 20) body.rows[20].classList.add('outside')
   } else {
-    list.innerHTML = '<p>No scores yet. Play ranked to post the first one!</p>'
+    list.innerHTML = '<p>No scores yet. Verify your moves online to post the first one!</p>'
   }
   const note = document.createElement('small')
   note.textContent =

@@ -49,6 +49,7 @@ test('keyboard and automatic reset after a round', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
   await page.locator('#start').click()
+  await expect(page.locator('#run')).toBeVisible()
   await page.locator('[data-square=f3]').focus()
   await page.keyboard.press('Enter')
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp')
@@ -59,7 +60,7 @@ test('keyboard and automatic reset after a round', async ({ page }) => {
   await page.clock.fastForward(10100)
   await expect(page.locator('#start')).toBeVisible()
 })
-test('both home choices and the example board fit small screens', async ({ page }) => {
+test('Play, verification and the example board fit small screens', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of [
@@ -69,7 +70,7 @@ test('both home choices and the example board fit small screens', async ({ page 
     [800, 600],
   ]) {
     await page.setViewportSize({ width, height })
-    for (const selector of ['#start', '#ranked', '#best', '#stage']) {
+    for (const selector of ['#start', '#verification', '#best', '#stage']) {
       await expect(page.locator(selector)).toBeInViewport({ ratio: 0.99 })
     }
     const board = await page.locator('#stage').boundingBox()
@@ -81,7 +82,7 @@ test('standalone file plays without network, including help and licenses', async
   await useFirstDraw(page)
   await page.context().setOffline(true)
   await page.goto(pathToFileURL('dist/Dice-Chess-Blitz.html').href)
-  await expect(page.locator('#ranked')).toBeHidden()
+  await expect(page.locator('#verification')).toBeHidden()
   await expect(page.locator('.cell')).toHaveCount(64)
   const die = page.locator('.brand img')
   await expect(die).toHaveAttribute('src', /^data:image\/svg\+xml;base64,/)
@@ -106,16 +107,20 @@ test('standalone file plays without network, including help and licenses', async
 })
 test('the standalone build also stays local when served over HTTP', async ({ page }) => {
   await page.clock.install()
+  const calls: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) calls.push(request.url())
+  })
   await page.goto('/Dice-Chess-Blitz.html')
-  await expect(page.locator('#ranked')).toBeHidden()
+  await expect(page.locator('#verification')).toBeHidden()
   await page.locator('#scores').click()
-  await expect(page.locator('#verifiedStart')).toHaveCount(0)
   await expect(page.locator('.periods')).toHaveCount(0)
   await page.locator('#close').click()
-  await page.getByRole('button', { name: 'Quick play' }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
   await page.clock.fastForward(60100)
   await expect(page.locator('#finish')).toBeVisible()
   await expect(page.locator('#share')).toBeHidden()
+  expect(calls).toEqual([])
 })
 
 async function layout(page: Page) {
@@ -221,6 +226,7 @@ test('random dice follow the actual deck on replay and reload', async ({ page })
   await page.clock.install()
   await page.goto('/')
   await expectExample(page)
+  await page.locator('#verify').uncheck()
   await page.locator('#start').click()
   const first = await layout(page)
   const readDice = () =>
