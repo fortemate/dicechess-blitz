@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
+import { monitorBooth } from './booth-performance.ts'
 import { readBoard, solve } from './solve.ts'
 
 const realTime = process.env.BOOTH_REALTIME === '1'
@@ -77,7 +78,8 @@ async function checkStandings(screen: Page, rows: Row[]) {
 test('offline booth serves consecutive visitors without reloading either window', async ({
   page,
   context,
-}) => {
+  browserName,
+}, info) => {
   if (!Number.isSafeInteger(rounds) || rounds < 1 || rounds > 1000)
     throw new Error('BOOTH_ROUNDS must be an integer from 1 to 1000')
   test.setTimeout(30_000 + rounds * (realTime ? 80_000 : 5000))
@@ -87,6 +89,8 @@ test('offline booth serves consecutive visitors without reloading either window'
     if (/^https?:/.test(request.url())) errors.push(request.url())
   })
   const screen = await openBooth(page)
+  const monitor =
+    browserName === 'chromium' ? await monitorBooth(page, screen, realTime, info) : undefined
   const leaders: Row[] = []
   let day = await screen.locator('.eventDate').innerText()
   let captures = 0
@@ -119,6 +123,7 @@ test('offline booth serves consecutive visitors without reloading either window'
       expect(context.pages()).toHaveLength(2)
       expect(errors).toEqual([])
     })
+    await monitor?.record(i + 1, i === rounds - 1)
     if (realTime || (i + 1) % 50 === 0) console.log(`Completed ${i + 1}/${rounds} rounds`)
   }
   await page.locator('#booth').click()
