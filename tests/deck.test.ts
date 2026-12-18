@@ -52,7 +52,9 @@ test('each ten captures after the first thirty follow the same wave, even after 
   const draw = createDraw(puzzles, () => 1 - Number.EPSILON)
   const pool = (p: string) => Object.entries(catalog).find(([, tier]) => tier.includes(p))?.[0]
   assert.equal(draw(0), catalog.direct.at(-1))
-  for (let wave = 0; wave < 50; wave++) {
+  // Each wave draws one narrow puzzle. Play through its first refill.
+  const narrow = new Set<string>()
+  for (let wave = 0; wave <= catalog.narrow.length; wave++) {
     const block = Array.from({ length: 10 }, (_, i) => draw(30 + wave * 10 + i))
     assert.deepEqual(block.map(pool), [
       'direct',
@@ -66,6 +68,8 @@ test('each ten captures after the first thirty follow the same wave, even after 
       'double',
       'triple',
     ])
+    assert.equal(narrow.has(block[2]), wave === catalog.narrow.length)
+    narrow.add(block[2])
   }
 })
 
