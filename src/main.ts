@@ -14,6 +14,7 @@ import {
   efficiency,
   perfectPoints,
 } from './game.ts'
+import { offerShare } from './share.ts'
 import { startDeck } from './deck.ts'
 import { homeExample } from './puzzles.ts'
 import { position, squares, cells } from './rules.ts'
@@ -44,6 +45,8 @@ const icons: Record<string, string> = {
   skip: 'skip',
   exit: 'flag',
   close: 'close',
+  closeShare: 'close',
+  share: 'share',
   clockLabel: 'timer',
   scoreLabel: 'trophy',
   total: 'trophy',
@@ -353,6 +356,7 @@ function finish() {
   const result = game.result
   const summary = booth.active ? booth.result(result) : personalResult(result)
   show('finish')
+  offerShare(result, booth.active, () => clearTimeout(homeTimer), resumeHomeTimer)
   $('#finalScore').textContent = String(result.score)
   $('#unit').textContent = result.score === 1 ? 'point' : 'points'
   $('#captured').textContent = String(result.kings)
@@ -374,8 +378,9 @@ function modal(title: string, html: string, accept = 'Got it', ok = () => {}) {
   }
   dialog.showModal()
 }
-dialog.onclose = () => {
-  if (state === 'finish') {
+dialog.onclose = resumeHomeTimer
+function resumeHomeTimer() {
+  if (state === 'finish' && !document.querySelector('dialog[open]')) {
     clearTimeout(homeTimer)
     homeTimer = window.setTimeout(home, 10000)
   }

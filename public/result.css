@@ -1,0 +1,45 @@
+#card {
+  width: min(90%, 460px);
+  margin: auto;
+  padding: 36px 0;
+  gap: 30px;
+  flex-direction: column;
+  text-align: center;
+}
+#card .brand {
+  font-size: 23px;
+}
+#card section {
+  container-type: inline-size;
+  width: 100%;
+}
+#card h1 {
+  font-size: 10cqw;
+  text-align: center;
+  transform: rotate(-3deg);
+  margin: 0 auto 7cqw;
+  width: 100%;
+}
+#card #total {
+  font-size: 21cqw;
+}
+#card #total .icon {
+  fill: var(--yellow);
+}
+#card .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 5.7cqw;
+  margin-top: 8cqw;
+}
+#card footer {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #544f75;
+}
+#card footer a {
+  color: inherit;
+}

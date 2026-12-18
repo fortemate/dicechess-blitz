@@ -1,18 +1,12 @@
 import { captured, position, shortestCapture, step, type Position } from './rules.ts'
 import type { Draw } from './deck.ts'
+import { perfectPoints, validScore, type Score } from './score.ts'
+export { efficiency, perfectPoints } from './score.ts'
 
 export const duration = 60_000
-export const perfectPoints = 3
-export type Result = {
-  score: number
-  kings: number
-  perfect: number
-  skipped: number
+export type Result = Score & {
   elapsed: number
   reason: 'time' | 'complete' // Older scores could finish by clearing the original deck.
-}
-export function efficiency({ score, kings }: Pick<Result, 'score' | 'kings'>) {
-  return kings ? Math.round((100 * score) / (perfectPoints * kings)) : 0
 }
 
 export class Game {
@@ -114,21 +108,11 @@ export const previousRecords = read<Pick<Entry, 'date' | 'score'>>(
 )
 export function validResult(v: Result) {
   return (
-    Number.isSafeInteger(v.score) &&
+    validScore(v) &&
     v.score > 0 &&
+    Number.isFinite(v.elapsed) &&
     v.elapsed >= 0 &&
     v.elapsed <= duration &&
-    Number.isSafeInteger(v.kings) &&
-    v.kings > 0 &&
-    Number.isSafeInteger(v.perfect) &&
-    v.perfect >= 0 &&
-    v.perfect <= v.kings &&
-    v.score >= v.kings + 2 * v.perfect &&
-    v.score <= 2 * v.kings + v.perfect &&
-    Number.isFinite(v.elapsed) &&
-    Number.isSafeInteger(v.skipped) &&
-    v.skipped >= 0 &&
-    Number.isSafeInteger(v.kings + v.skipped) &&
     (v.reason === 'time'
       ? v.elapsed === duration
       : v.reason === 'complete' && v.kings + v.skipped === legacyDeckSize)
