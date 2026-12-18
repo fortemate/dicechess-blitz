@@ -40,10 +40,14 @@ export function cells(dfen: string): string[] {
     .split('')
 }
 
+export function blackKingSquare(dfen: string) {
+  return squares[cells(dfen).indexOf('k')]
+}
+
 // Only White moves in a puzzle. The black king stays on its opening square,
 // so the first depth that reaches that square in the legal turn tree is optimal.
 export function shortestCapture(opening: Position): number {
-  const target = squares[cells(opening.dfen).indexOf('k')]
+  const target = blackKingSquare(opening.dfen)
   let level = [opening.moves]
   let depth = 1
   while (level.length > 0) {

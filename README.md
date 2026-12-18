@@ -32,6 +32,30 @@ player-reported scores. The API checks score arithmetic without replaying moves.
 These cards never enter a leaderboard. Expired links return 404. Subsequent
 writes remove expired records in batches.
 
+## Replay verification in development
+
+The game still builds its legal moves with Dice Chess Engine in the browser.
+Normal play, booth sessions and the offline file do not record a journal.
+The existing share API accepts counters only. It does not award verified scores.
+
+For a reproducible round, `recordedGame(start, seed)` draws from the same
+difficulty pools using a 32-bit seed and no browser history. The journal stores
+pairs of elapsed milliseconds and an action (a UCI move, `reset` or `skip`).
+A failed turn resets automatically in both implementations.
+
+`npm run build:trees` compiles the ordered catalog into
+`.cloudflare/replay/trees.json` outside the public build. The Cloudflare build
+runs this step too. Each tree contains the shortest capture length and all legal
+branches through the first capture or dead end. `verifyRun(trees, seed, events)`
+replays those branches without importing the engine. Run
+`node --test worker-tests/replay.test.mjs` after generation to compare every
+branch with the browser engine and replay a full journal.
+
+The verifier checks move legality, scoring and journal structure. A future
+session API must supply the seed, pin the matching catalog and rules version,
+enforce elapsed time independently and prevent duplicate submissions.
+No replay endpoint or public ranking is enabled yet.
+
 ## Difficulty waves
 
 The clock is the only finish line. Each capture earns up to three points and
