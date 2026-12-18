@@ -5,7 +5,7 @@ const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
 const link = '7df5bf0b-285f-4be4-a181-96bc9b394972'
 const session = { id, token, seed: 0, alias: 'Rook-12345678' }
 
-test('one opted-in round sends actions, verifies a retry and shares only on request', async ({
+test('one tap starts play and the buzzer sends actions, verifies a retry and shares only on request', async ({
   page,
 }) => {
   const events: string[] = []
@@ -28,11 +28,10 @@ test('one opted-in round sends actions, verifies a retry and shares only on requ
   })
   await page.clock.install()
   await page.goto('/')
-  await page.getByRole('button', { name: 'Ranked', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Ranked' })).toContainText('privately')
-  await expect(page.locator('#personal')).toHaveCount(0)
+  await expect(page.locator('#verify')).toBeChecked()
+  await expect(page.locator('#privacy')).toContainText('privately')
   expect(events).toHaveLength(0)
-  await page.getByRole('button', { name: 'Play ranked' }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
   await page.locator('#skip').click()
   await page.locator('#retry').click()
   for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
@@ -47,19 +46,14 @@ test('one opted-in round sends actions, verifies a retry and shares only on requ
     events: ['skip', 'reset', 'f3f7'].map((move) => [expect.any(Number), move]),
   })
   expect(bodies[2]).toEqual(bodies[1])
-  await page.locator('#again').click()
-  await expect(page.getByRole('dialog', { name: 'Ranked' })).toBeVisible()
-  await page.getByRole('button', { name: 'Back to results' }).click()
-  await expect(page.locator('#finalScore')).toHaveText('3')
   await page.locator('#share').click()
   expect(events).toHaveLength(3)
   await page.locator('#createLink').click()
   await expect(page.locator('#resultUrl')).toHaveValue('https://blitz.fortemate.com/r/' + link)
   expect(events[3]).toBe('/api/sessions/share')
   expect(bodies[3]).toEqual({ id })
-  await page.reload()
-  await page.locator('#scores').click()
-  await page.locator('#verifiedStart').click()
+  await page.locator('#closeShare').click()
+  await page.locator('#again').click()
   await expect(page.locator('#run')).toBeVisible()
   expect(headers).toEqual([undefined, ...Array(4).fill('Bearer ' + token)])
 })
@@ -78,31 +72,29 @@ test('an old client or a rejected journal never blocks local play or claims veri
   await page.route('**/api/sessions/finish', (route) => route.fulfill({ status: 410 }))
   await page.clock.install()
   await page.goto('/')
-  await page.locator('#best').click()
-  await page.locator('#verifiedStart').click()
-  await expect(page.locator('#verifyOffer output')).toContainText('Reload')
-  await page.locator('#verifiedStart').click()
+  await page.locator('#start').click()
+  await expect(page.locator('#run')).toBeVisible()
+  await page.clock.fastForward(60100)
+  await expect(page.locator('#summary')).toContainText('Local')
+  await page.locator('#again').click()
   await expect(page.locator('#run')).toBeVisible()
   await page.clock.fastForward(60100)
   await expect(page.locator('#summary')).toContainText('Unverified')
-  await expect(page.locator('#summary')).toHaveAttribute('aria-live', 'polite')
+  await expect(page.locator('#rankScore')).toBeHidden()
   await expect(page.locator('#again')).toBeFocused()
-  await page.locator('#back').click()
-  await page.locator('#start').click()
-  await page.clock.fastForward(60100)
-  await expect(page.locator('#summary')).toContainText('Personal best')
   expect(starts).toBe(2)
 })
 
-test('dismissing a pending ranked start leaves Quick play and the profile alone', async ({
+test('slow start falls back once, ignores late credentials and leaves a full minute', async ({
   page,
 }) => {
-  const pending = page.waitForRequest('**/api/sessions')
+  const requests: string[] = []
   let release!: () => void
   const gate = new Promise<void>((resolve) => {
     release = resolve
   })
-  await page.route('**/api/sessions', async (route) => {
+  await page.route('**/api/**', async (route) => {
+    requests.push(new URL(route.request().url()).pathname)
     await gate
     await route.fulfill({
       status: 201,
@@ -110,22 +102,24 @@ test('dismissing a pending ranked start leaves Quick play and the profile alone'
     })
   })
   await page.goto('/')
-  await page.locator('#ranked').click()
-  await page.locator('#verifiedStart').click()
+  const play = page.locator('#start')
+  const pending = page.waitForRequest('**/api/sessions')
+  await play.click()
   await pending
-  await expect(page.locator('#verifiedStart')).toBeDisabled()
-  await page.getByRole('button', { name: 'Back to menu' }).click()
-  await page.getByRole('button', { name: 'Quick play' }).click()
-  await expect(page.locator('#run')).toBeVisible()
-  const reply = page.waitForResponse('**/api/sessions')
+  await expect(play).toHaveAttribute('aria-busy', 'true')
+  await play.dispatchEvent('click')
+  await expect(page.locator('#run')).toBeVisible({ timeout: 3000 })
   release()
-  await (await reply).finished()
+  await expect(page.locator('#clock')).toHaveText('1:00')
   await page.locator('#skip').click()
   await expect(page.locator('#hint')).toContainText('Skipped')
   expect(await page.evaluate(() => localStorage.getItem('fortemate.blitz.player-1'))).toBeNull()
+  expect(requests).toEqual(['/api/sessions'])
 })
 
-test('offline failure offers a retry and keeps Quick play available', async ({ page }) => {
+test('a failed connection immediately starts local play and never submits moves', async ({
+  page,
+}) => {
   const requests: string[] = []
   await page.route('**/api/**', (route) => {
     requests.push(new URL(route.request().url()).pathname)
@@ -133,14 +127,54 @@ test('offline failure offers a retry and keeps Quick play available', async ({ p
   })
   await page.clock.install()
   await page.goto('/')
-  await page.locator('#ranked').click()
-  await page.locator('#verifiedStart').click()
-  await expect(page.locator('#verifyOffer output')).toContainText('Quick play')
-  await expect(page.locator('#verifiedStart')).toHaveText('Try again')
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Quick play' }).click()
+  await page.locator('#start').click()
   await expect(page.locator('#run')).toBeVisible()
   await page.clock.fastForward(60100)
-  await expect(page.locator('#summary')).toContainText('Personal best')
+  await expect(page.locator('#summary')).toContainText('Local')
+  await expect(page.locator('#rankScore')).toBeHidden()
   expect(requests).toEqual(['/api/sessions'])
+})
+
+test('offline and remembered opt-out skip sessions even on replay', async ({ page, context }) => {
+  const calls: string[] = []
+  await page.route('**/api/**', (route) => {
+    calls.push(route.request().url())
+    return route.abort()
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await context.setOffline(true)
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false)
+  await page.locator('#start').click()
+  await expect(page.locator('#run')).toBeVisible()
+  await page.clock.fastForward(60100)
+  await page.locator('#back').click()
+  await context.setOffline(false)
+  await page.locator('#verify').uncheck()
+  await page.reload()
+  await expect(page.locator('#verify')).not.toBeChecked()
+  await expect(page.locator('#privacy')).toContainText('Local')
+  await page.locator('#start').click()
+  await page.clock.fastForward(60100)
+  await page.locator('#again').click()
+  await expect(page.locator('#run')).toBeVisible()
+  expect(calls).toEqual([])
+})
+
+test('a stale profile retries once with a fresh credential', async ({ page }) => {
+  const calls: (string | undefined)[] = []
+  await page.route('**/api/sessions', (route) => {
+    calls.push(route.request().headers().authorization)
+    if (calls.length === 1) return route.fulfill({ status: 401 })
+    return route.fulfill({
+      status: 201,
+      json: { ...session, version: route.request().postDataJSON().version },
+    })
+  })
+  await page.goto('/')
+  await page.evaluate((old) => localStorage.setItem('fortemate.blitz.player-1', old), link)
+  await page.locator('#start').click()
+  await expect(page.locator('#run')).toBeVisible()
+  expect(calls).toEqual(['Bearer ' + link, undefined])
+  expect(await page.evaluate(() => localStorage.getItem('fortemate.blitz.player-1'))).toBe(token)
 })

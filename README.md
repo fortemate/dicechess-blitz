@@ -11,8 +11,10 @@ for the Cloud9 × JetBrains Event Mini Game category.
 
 ## Play
 
-Choose **Quick play** to start immediately, or **Ranked** to compete on the world
-leaderboard. Quick play works offline and keeps your score on this device.
+Choose **Play**. The game tries to start a verified round when online and
+falls back to local play if the server is unavailable. You always get the full
+minute. Turn off **Verify moves online** before playing to keep moves on this
+device. Your browser remembers the setting when storage is available.
 
 Each of the three dice lets you move one matching white piece once.
 Tap a white piece or its die, then a marked square. The same piece can move twice if you have
@@ -27,20 +29,23 @@ link or use your device’s share sheet. Anyone with the link can see the score
 for 30 days. Creating a link does not send it to anyone. Booth Mode and the
 standalone HTML keep sharing disabled. The game works without the API.
 
-For ordinary solo play, only creating a link sends the four counters (points,
+For a local round, only creating a link sends the four counters (points,
 kings, perfect captures and skips). These cards are marked unverified. For a
 verified round, the server creates the card from the saved result. Either kind
 of card is unlisted, omits the profile and returns 404 after 30 days.
 
-## Play ranked
+## Online verification
 
-Choose **Ranked** on the home screen and confirm with **Play ranked**. You can
-also start from the trophy. The server session starts only on confirmation.
-The browser records moves, skips, resets and times in memory, then sends
-them at the buzzer.
-The server checks the journal and saves the score privately. The local personal
-best still works if verification fails. Normal play, Booth Mode and the
-standalone file never record a journal.
+**Play** and **Play again** use the same flow. With verification enabled, the
+browser gives the server up to 800 ms to supply a compatible session, including
+any retry for an expired profile. The clock starts once the board is ready.
+Offline browsers, Booth Mode and the standalone HTML skip the request entirely.
+
+During a server-backed round, the browser records moves, skips, resets and times
+in memory. It sends this journal automatically at the buzzer. The server checks
+the moves and saves the score privately. Posting to the leaderboard is always
+a separate choice. Local rounds never record a journal. Personal records still
+work if a connection fails at either end of the round.
 
 The anonymous profile is local to one browser origin. Clearing storage or
 switching between GitHub Pages and the custom domain gives you a different
@@ -88,7 +93,11 @@ can then choose either action below, both, or neither.
 
 ```mermaid
 flowchart TD
-    S["Worker starts a session"] -->|Seed and run ID| B["60 seconds in the browser"]
+    P["Play"] --> Q{"Verification enabled and online?"}
+    Q -->|Yes| S["Request a session"]
+    Q -->|No| A["Local round"]
+    S -->|Unavailable or slow| A
+    S -->|Seed and run ID| B["60 seconds in the browser"]
     B -->|Run ID and action journal| W["Worker replays the round"]
     T["Precomputed move trees"] --> W
     W -->|Valid replay| D[("Private score in D1")]
@@ -201,8 +210,8 @@ no captures shows 0%. Skips earn no points and do not enter the percentage.
 - Use the arrow keys to navigate, Enter or Space to select and Escape to deselect.
 - **Reset** restores the puzzle and dice. **Skip** replaces it for zero points. Neither stops the clock.
 - Running out of moves automatically resets that position. The result screen appears at
-  the end of the minute. Quick play and Booth Mode return home after 10 seconds.
-  Ranked results stay on screen until you leave. **Play again** offers another ranked round.
+  the end of the minute. Local and Booth Mode results return home after 10 seconds.
+  Server-backed results stay on screen until you leave or choose **Play again**.
 - The top five scoring runs are kept in the current
   browser. Ties are settled by more kings, then less time, then fewer skips. Earlier
   kings-only records remain available separately. Storage availability for local files

@@ -13,6 +13,7 @@ test('only explicit sharing publishes a solo result and reuses its link', async 
   })
   await page.clock.install()
   await page.goto('/')
+  await page.locator('#verify').uncheck()
   await page.locator('#start').click()
   await page.locator('[data-square=f3]').click()
   await page.locator('[data-square=f7]').click()
