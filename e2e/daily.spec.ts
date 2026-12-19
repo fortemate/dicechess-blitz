@@ -199,3 +199,41 @@ test('Pages sends the player to the main site without forwarding its profile', a
   await expect(page).toHaveURL(site)
   expect(calls).toEqual([site + 'api/daily/status'])
 })
+
+test('a truncated success response retries the same attempt and the same journal', async ({
+  page,
+}) => {
+  const starts: unknown[] = []
+  const finishes: unknown[] = []
+  await page.route('**/api/**', (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    if (path.endsWith('/status')) return route.fulfill({ json: { ...ready, token } })
+    const start = path.endsWith('/start')
+    const requests = start ? starts : finishes
+    requests.push(req.postDataJSON())
+    if (requests.length === 1)
+      return route.fulfill({
+        status: start ? 201 : 200,
+        contentType: 'application/json',
+        body: '{"id":',
+      })
+    return route.fulfill({
+      json: start
+        ? { ...attempt, elapsed: 10000 }
+        : { score: 0, kings: 0, perfect: 0, skipped: 0, missed: 0 },
+    })
+  })
+  await page.clock.install()
+  await page.goto('/#daily')
+  await page.locator('#dailyAction').click()
+  await expect(page.locator('#run')).toBeVisible()
+  expect(starts).toHaveLength(2)
+  expect(starts[1]).toEqual(starts[0])
+  await page.clock.fastForward(50100)
+  await expect(page.locator('#summary')).toContainText('Verified')
+  expect(finishes).toEqual([
+    { id, events: [] },
+    { id, events: [] },
+  ])
+})

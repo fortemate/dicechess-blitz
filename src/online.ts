@@ -72,6 +72,17 @@ export async function publish({ score, kings, perfect, skipped, missed }: Score,
   return site + '/r/' + id
 }
 
+// Only use for idempotent requests. A connection can fail after the headers
+// arrive, so reading the body is part of each attempt.
+export async function retryJson<T>(send: () => Promise<Response>): Promise<T | null> {
+  async function read() {
+    const response = await send()
+    if (response.status >= 500 || response.status === 425) throw new Error('Temporary failure')
+    return response.ok ? response.json() : null
+  }
+  return read().catch(read)
+}
+
 export async function submit(
   { id, token }: Proof,
   events: unknown,
@@ -79,10 +90,8 @@ export async function submit(
   mode: 'sessions' | 'daily' = 'sessions',
 ) {
   const send = () => post(mode + '/finish', { id, events }, token, AbortSignal.timeout(2500))
-  let response = await send().catch(() => null)
-  if (!response || response.status >= 500 || response.status === 425) response = await send()
-  if (!response.ok) return false
-  const result = await response.json()
+  const result = await retryJson<Score>(send)
+  if (!result) return false
   return (
     result.score === expected.score &&
     result.kings === expected.kings &&

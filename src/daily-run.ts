@@ -1,6 +1,6 @@
 import { createDailySequence, utcDayKey, type DailyDescriptor } from './daily.ts'
 import { Game, duration, type Action } from './game.ts'
-import { credential, post, remember, submit, uuid, type Proof } from './online.ts'
+import { credential, post, remember, retryJson, submit, uuid, type Proof } from './online.ts'
 import { catalog } from './puzzles.ts'
 import { position } from './rules.ts'
 import { validScore, type Score } from './score.ts'
@@ -94,10 +94,8 @@ export type DailyRound = ReturnType<typeof dailyRound>
 export async function startChallenge({ day, version, token }: Preview) {
   const body = { day, version, requestId: crypto.randomUUID() }
   const send = () => post('daily/start', body, token, AbortSignal.timeout(3000))
-  let response = await send().catch(() => null)
-  if (!response || response.status >= 500) response = await send()
-  if (!response.ok) throw new Error('Check challenge status')
-  const data = await response.json()
+  const data = await retryJson<PuzzleSet & { elapsed: number }>(send)
+  if (!data) throw new Error('Check challenge status')
   const { elapsed, id, seed } = data
   if (!validSet(data, day) || !Number.isSafeInteger(elapsed) || elapsed < 0 || elapsed >= duration)
     throw new Error('Invalid Daily attempt')
