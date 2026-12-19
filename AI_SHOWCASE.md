@@ -71,3 +71,16 @@ legal move with the engine. A missed losing branch matters too. It can change
 when the board resets and which move the player can make next.
 Run `npm run build:trees` and `node --test worker-tests/replay.test.mjs`
 to compare the generated trees with the board after each move.
+
+## Two players, one sequence
+
+We asked Junie CLI with a local Qwen model to build the [Daily Challenge
+generator](src/daily.ts) and test 365 UTC days. One proposed test described a
+player who captured five kings and another who missed some. Both sides of the
+test simply called `next()` five times. It checked the generator but could
+still pass if the game advanced twice after a miss.
+
+The [revised test](tests/daily.test.ts) plays two games. One player captures
+immediately with **f3–f7**. The other plays **f3–f4, b3–b4, c2–a1** and misses.
+Their scores differ, yet they must see the same next board and roll. Both
+then capture with **d6–e6** and compare the third board as well.
