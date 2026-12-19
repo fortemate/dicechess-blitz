@@ -25,6 +25,8 @@ export function piece(c: string) {
  </g></svg>`
 }
 const icons: Record<string, string> = {
+  calendar:
+    '<rect x="3" y="5" width="18" height="16" rx="3" fill="#dfd7ff"/><path d="M7 3v4M17 3v4M3 10h18m6 5 2 2 4-4"/>',
   monitor:
     '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M13 6l-4 5h6l-4 4"/>',
   expand: '<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>',

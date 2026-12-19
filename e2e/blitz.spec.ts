@@ -74,7 +74,7 @@ test('Play, verification and the example board fit small screens', async ({ page
     [800, 600],
   ]) {
     await page.setViewportSize({ width, height })
-    for (const selector of ['#start', '#verification', '#best', '#stage']) {
+    for (const selector of ['#start', '#challenge', '#verification', '#best', '#stage']) {
       await expect(page.locator(selector)).toBeInViewport({ ratio: 0.99 })
     }
     const board = await page.locator('#stage').boundingBox()
@@ -87,6 +87,7 @@ test('standalone file plays without network, including help and licenses', async
   await page.context().setOffline(true)
   await page.goto(pathToFileURL('dist/Dice-Chess-Blitz.html').href)
   await expect(page.locator('#verification')).toBeHidden()
+  await expect(page.locator('#challenge')).toBeHidden()
   await expect(page.locator('.cell')).toHaveCount(64)
   const die = page.locator('.brand img')
   await expect(die).toHaveAttribute('src', /^data:image\/svg\+xml;base64,/)
@@ -117,6 +118,7 @@ test('the standalone build also stays local when served over HTTP', async ({ pag
   })
   await page.goto('/Dice-Chess-Blitz.html')
   await expect(page.locator('#verification')).toBeHidden()
+  await expect(page.locator('#challenge')).toBeHidden()
   await page.locator('#scores').click()
   await expect(page.locator('.periods')).toHaveCount(0)
   await page.locator('#close').click()

@@ -2,6 +2,8 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource/anton/latin-400.css'
 import './style.css'
 import './booth.css'
+import { dailyHome, setupDaily, checkDaily } from './daily-ui.ts'
+import { dailyRound, type DailyRound } from './daily-run.ts'
 import { Booth } from './booth-ui.ts'
 import { piece, pieceNames, icon, spark } from './art.ts'
 import {
@@ -33,6 +35,7 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const board = $('#board'),
   dialog = $<HTMLDialogElement>('dialog')
 let game: Game | undefined
+let daily: DailyRound | undefined
 let online: OnlineRun | undefined
 let entry: { proof: Proof; score: number; name: string; posted: boolean } | undefined
 let selected = '',
@@ -51,6 +54,8 @@ const best = () => getRecords()[0]?.score ?? 0
 const now = () => performance.now()
 const icons: Record<string, string> = {
   booth: 'monitor',
+  challenge: 'calendar',
+  dailyClose: 'close',
   start: 'play',
   again: 'retry',
   scores: 'trophy',
@@ -209,10 +214,13 @@ function show(next: typeof state) {
 }
 function home() {
   game = undefined
+  daily = undefined
+  dailyHome(booth.active)
   online = undefined
   entry = undefined
   $('#start span').textContent = booth.active ? 'Start game' : 'Play'
   $('#verification').hidden = booth.active || standalone
+  if (!booth.active) $('#again').innerHTML = icon('retry') + 'Play again'
   if (booth.active) booth.welcome()
   else $('#best').innerHTML = icon('trophy') + 'Personal best <strong>' + best() + ' pts</strong>'
   show('home')
@@ -241,11 +249,16 @@ function localGame() {
   const opening = position(draw(0))
   return new Game(now(), opening, draw)
 }
+function startDaily(run: DailyRound) {
+  daily = run
+  start()
+}
 function start(run?: OnlineRun) {
   dialog.close()
   online = run
   entry = undefined
-  game = run?.game ?? localGame()
+  game = daily?.game ?? run?.game ?? localGame()
+  $('#run h2').textContent = daily ? dailyTitle(daily) : 'Capture the king!'
   cursor = squares.indexOf(Object.keys(game.turn.moves)[0].slice(0, 2))
   show('run')
   hint()
@@ -282,6 +295,7 @@ function playMove(round: Game, uci: string, t: number) {
     finish()
     return
   }
+  if (outcome === 'capture' || outcome === 'miss') daily?.points.push(round.score - before)
   if (outcome === 'capture') {
     chime(523, 659, 784)
     const points = round.score - before
@@ -413,11 +427,29 @@ $('#rankScore').onclick = () => {
   )
 }
 
+function dailyTitle(run: DailyRound) {
+  return run.practice ? 'Daily practice' : 'Daily Challenge'
+}
+function resultActions(result: Result) {
+  if (daily) {
+    const run = daily
+    $('#again').innerHTML = icon('retry') + 'Practice'
+    void checkDaily(run, () => state === 'finish' && daily === run)
+  } else if (online) void verifyScore(online, result)
+  else {
+    enableSharing(result)
+    resumeHomeTimer()
+  }
+}
 function finish() {
   if (!game?.result || state !== 'run') return
   dialog.close()
   const result = game.result
-  const summary = booth.active ? booth.result(result) : 'Local · ' + personalResult(result)
+  $('#finish h2').textContent = daily ? dailyTitle(daily) : 'Time’s up!'
+  if (!daily)
+    $('#summary').textContent = booth.active
+      ? booth.result(result)
+      : 'Local · ' + personalResult(result)
   show('finish')
   $('#rankScore').hidden = true
   $('#finalScore').textContent = String(result.score)
@@ -427,12 +459,9 @@ function finish() {
   $('#missed').textContent = String(result.missed)
   $('#accuracy').textContent = accuracy(result.kings, result.missed) + '%'
   $('#efficiency').textContent = efficiency(result) + '%'
-  $('#summary').textContent = summary
-  if (online) void verifyScore(online, result)
-  else enableSharing(result)
+  resultActions(result)
   chime(784, 659, 523)
   $('#again').focus({ preventScroll: true })
-  if (!online) homeTimer = window.setTimeout(home, 10000)
 }
 function modal(title: string, html: string, accept = 'Got it', ok = () => {}) {
   clearTimeout(homeTimer)
@@ -447,7 +476,7 @@ function modal(title: string, html: string, accept = 'Got it', ok = () => {}) {
 }
 dialog.onclose = resumeHomeTimer
 function resumeHomeTimer() {
-  if (state === 'finish' && !online && !document.querySelector('dialog[open]')) {
+  if (state === 'finish' && !daily && !online && !document.querySelector('dialog[open]')) {
     clearTimeout(homeTimer)
     homeTimer = window.setTimeout(home, 10000)
   }
@@ -456,7 +485,9 @@ $('#close').onclick = () => dialog.close()
 $('#exit').onclick = () =>
   modal(
     'End this run?',
-    '<p>The clock keeps running. Leaving now discards this score.</p>',
+    daily && !daily.practice
+      ? '<p>The clock keeps running. Leaving now uses today’s only attempt and discards your score.</p>'
+      : '<p>The clock keeps running. Leaving now discards this score.</p>',
     'End run',
     home,
   )
@@ -524,6 +555,7 @@ async function play() {
   start(run)
 }
 $('#start').onclick = play
-$('#again').onclick = play
+$('#again').onclick = () => (daily ? startDaily(dailyRound(daily.set)) : play())
 $('#back').onclick = home
 home()
+setupDaily(startDaily, verify)

@@ -57,7 +57,13 @@
             Capture kings in <strong>60 seconds.</strong><br />
             Shortest captures earn 3 points.
           </p>
-          <button class="primary" id="start"><span>Play</span></button>
+          <div id="playModes">
+            <button class="primary" id="start"><span>Play</span></button>
+            <button id="challenge" hidden>
+              <span>Daily Challenge</span>
+              <small>First try counts</small>
+            </button>
+          </div>
           <div id="verification" hidden>
             <label>
               <input type="checkbox" id="verify" aria-describedby="privacy" checked />
@@ -144,6 +150,16 @@
       <h2 id="modalTitle">Dice Chess Blitz</h2>
       <div id="content"></div>
       <button class="primary" id="accept">Got it</button>
+    </dialog>
+    <dialog id="dailyDialog" aria-labelledby="dailyTitle">
+      <button class="tool" id="dailyClose" aria-label="Close challenge"></button>
+      <h2 id="dailyTitle">Daily Challenge</h2>
+      <div id="dailyBody" aria-live="polite">
+        <strong id="dailyDate"></strong>
+        <p id="dailyInfo"></p>
+        <small id="dailyNote"></small>
+      </div>
+      <button class="primary" id="dailyAction"></button>
     </dialog>
     <dialog id="shareDialog" aria-labelledby="shareTitle">
       <form method="dialog">
