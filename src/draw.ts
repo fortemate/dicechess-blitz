@@ -1,17 +1,13 @@
 export type Pools<T> = { direct: T[]; double: T[]; narrow: T[]; triple: T[] }
 
 export function drawFrom<T>(catalog: Pools<T>, recent: readonly T[], random: () => number) {
-  // Difficulty advances only on a capture. Skipping draws from the same pool.
+  // Each capture advances one step. A direct capture follows every three-move puzzle.
   const { direct: D, double: M, narrow: N, triple: T } = catalog
   const opening = [
-    [D, D, D, D, M],
-    [D, M, D, M, D],
-    [M, D, N, D, M],
-    [M, D, T, M, D],
-    [M, N, M, D, M],
-    [M, T, M, M, T],
+    [D, D, M, D, M, D, M, T, D, M],
+    [D, M, T, D, M, N, M, T, D, M],
   ].flat()
-  const wave = [D, M, N, M, D, M, T, D, M, T]
+  const wave = [D, M, T, D, N, M, T, D, M, T]
 
   const blocked = new Set(recent)
   const used = new Set<T>()
@@ -21,7 +17,7 @@ export function drawFrom<T>(catalog: Pools<T>, recent: readonly T[], random: () 
     const pool = opening[kings] ?? wave[(kings - opening.length) % wave.length]
     let remaining = pool.filter((p) => !used.has(p))
     if (remaining.length === 0) {
-      // Refill only the exhausted tier. Never immediately return a skipped board.
+      // Refill only the exhausted tier. Avoid repeating the last board in that pool.
       for (const p of pool) used.delete(p)
       remaining = pool.filter((p) => p !== last.get(pool))
     }

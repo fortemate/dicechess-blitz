@@ -599,16 +599,12 @@ h2 {
 }
 .actions {
   justify-content: center;
-  gap: 4cqw;
 }
 .actions button {
   font-size: clamp(16px, 4.2cqw, 23px);
   width: 40%;
   height: clamp(46px, 13cqw, 64px);
   border-radius: 14px;
-}
-#skip {
-  background: var(--yellow);
 }
 #total {
   font-size: 23cqw;

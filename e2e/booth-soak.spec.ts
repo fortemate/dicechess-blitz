@@ -36,7 +36,7 @@ async function play(page: Page, screen: Page, kings: number) {
   await expect(screen.locator('.phase')).toHaveText('Now playing')
   await expect(screen.locator('.timer')).toHaveText('1:00')
   await expect(screen.locator('.roll .die')).toHaveCount(3)
-  await page.locator('#skip').click()
+  await page.locator('#retry').click()
   for (let i = 0; i < kings; i++) {
     if (realTime && i > 0) await waitForClock(page, 60 - Math.floor((50 * i) / (kings - 1)))
     await solve(page)
@@ -53,13 +53,13 @@ async function play(page: Page, screen: Page, kings: number) {
   if (!realTime) await page.clock.fastForward(6000)
   await expect(page.locator('#finish')).toBeVisible({ timeout: 8000 })
   await expect(page.locator('#finalScore')).toHaveText(String(kings * 3))
-  await expect(page.locator('#summary')).toContainText('1 skipped')
+  await expect(page.locator('#summary')).not.toContainText('skipped')
   await expect(screen.locator('.phase')).toHaveText('Final score')
 }
 
 type Row = { name: string; score: number }
 
-// Everyone skips once and plays perfectly, so equal scores keep arrival order.
+// Everyone plays perfectly, so equal scores keep arrival order.
 function recordBest(leaders: Row[], name: string, score: number) {
   const prior = leaders.find((row) => row.name === name)
   if (prior) prior.score = Math.max(prior.score, score)

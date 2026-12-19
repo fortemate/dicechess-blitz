@@ -55,7 +55,6 @@ const icons: Record<string, string> = {
   scores: 'trophy',
   help: 'help',
   retry: 'retry',
-  skip: 'skip',
   exit: 'flag',
   close: 'close',
   closeShare: 'close',
@@ -354,17 +353,16 @@ board.onkeydown = (e) => {
   tiles[cursor].tabIndex = 0
   tiles[cursor].focus()
 }
-function action(skip: boolean) {
+function resetPosition() {
   if (!game || state !== 'run') return
-  if (skip) game.skip(now())
-  else game.retry(now())
+  game.retry(now())
   if (game.result) {
     finish()
     return
   }
   selected = ''
   render()
-  hint(skip ? 'Skipped. Same difficulty.' : 'Position reset.')
+  hint('Position reset.')
   chime(295)
 }
 function personalResult(result: Result) {
@@ -382,7 +380,7 @@ async function verifyScore(run: OnlineRun, result: Result) {
   const proof = await run.finish(result)
   if (state !== 'finish' || online !== run) return
   const label = proof ? 'Verified · ' + run.alias : 'Unverified · Local score'
-  $('#summary').textContent = label + ' · ' + result.skipped + ' skipped'
+  $('#summary').textContent = label
   enableSharing(result, proof)
   if (proof && result.score > 0) {
     entry = { proof, score: result.score, name: run.alias, posted: false }
@@ -438,7 +436,7 @@ function finish() {
   $('#captured').textContent = String(result.kings)
   $('#perfect').textContent = String(result.perfect)
   $('#efficiency').textContent = efficiency(result) + '%'
-  $('#summary').textContent = summary + ' · ' + result.skipped + ' skipped'
+  $('#summary').textContent = summary
   if (online) void verifyScore(online, result)
   else enableSharing(result)
   chime(784, 659, 523)
@@ -477,7 +475,7 @@ $('#help').onclick = () =>
     `
  <p><b>1. Follow the dice.</b> Each die lets you move one matching white piece once. Use them in any order.</p>
  <p><b>2. Take the black king.</b> Tap a white piece, then a marked square. The shortest capture earns <b>3 points</b>, even if it takes all three dice. Each extra move costs one point, down to 1.</p>
- <p><b>3. Beat the clock.</b> Capture as many kings as you can in 60 seconds. Reset to try again. Skip swaps in a puzzle of the same difficulty for zero points. The clock keeps running.</p>
+ <p><b>3. Beat the clock.</b> You have 60 seconds. Each capture unlocks the next puzzle. Reset restores the same position and dice while the clock keeps running.</p>
  <small>Perfect counts shortest captures. Efficiency compares your points with 3 per captured king.</small>
  <small>Keyboard: arrows to move, Enter to select, Esc to deselect.</small>
  <small><a target="_blank" rel="noopener" href="https://github.com/fortemate/dicechess-blitz">Source code</a> · AGPL-3.0-only · <a target="_blank" rel="noopener" href="./notices.txt">Licenses</a></small>`,
@@ -537,6 +535,5 @@ async function play() {
 $('#start').onclick = play
 $('#again').onclick = play
 $('#back').onclick = home
-$('#skip').onclick = () => action(true)
-$('#retry').onclick = () => action(false)
+$('#retry').onclick = resetPosition
 home()

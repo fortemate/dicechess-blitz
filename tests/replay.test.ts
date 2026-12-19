@@ -21,7 +21,7 @@ test('replay scores a 3-move solution with two penalties', () => {
   assert.deepEqual(score, { score: 1, kings: 1, perfect: 0, skipped: 0 })
 })
 
-test('skip draws at the same difficulty and each capture advances exactly once', () => {
+test('only a capture advances the draw', () => {
   const calls: number[] = []
   const second = compileTree(catalog.direct[1])
   const score = replay(
@@ -29,10 +29,10 @@ test('skip draws at the same difficulty and each capture advances exactly once',
       calls.push(kings)
       return calls.length === 2 ? second : tree
     },
-    ['skip', 'g3c7', 'f3f7'],
+    ['reset', 'f3f7', 'g3c7'],
   )
-  assert.deepEqual(score, { score: 6, kings: 2, perfect: 2, skipped: 1 })
-  assert.deepEqual(calls, [0, 0, 1, 2])
+  assert.deepEqual(score, { score: 6, kings: 2, perfect: 2, skipped: 0 })
+  assert.deepEqual(calls, [0, 1, 2])
 })
 
 test('replay handles reset by returning to the puzzle root', () => {
@@ -46,7 +46,7 @@ test('replay auto-resets on a dead end', () => {
 })
 
 test('replay rejects illegal moves, spent dice and inherited keys', () => {
-  for (const actions of [['e2e4'], ['f3f4', 'f4f7'], ['constructor'], ['__proto__']]) {
+  for (const actions of [['skip'], ['e2e4'], ['f3f4', 'f4f7'], ['constructor'], ['__proto__']]) {
     assert.throws(() => replay(() => tree, actions), /Invalid move/)
   }
 })

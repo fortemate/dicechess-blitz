@@ -26,23 +26,22 @@ test('all puzzles have a valid target, three dice, no promotions and a winning p
     assert.ok(wins.every((line) => line.length <= 3 && line.every((m) => m.length === 4)))
   }
 })
-test('one continuous clock, immediate capture, retry and skip', () => {
+test('one continuous clock, immediate capture and retry', () => {
   const draw = createDraw([], () => 0)
   const game = new Game(20, position(draw(0)), draw)
   assert.equal(game.play('f3f4', 500), 'move')
   game.retry(600)
   assert.equal(game.turn.dfen, puzzles[0])
   assert.equal(game.play('f3f7', 650), 'capture')
-  game.skip(900)
-  assert.equal(game.turn.dfen, catalog.direct[2])
-  assert.equal(game.skipped, 1)
+  assert.equal(game.turn.dfen, catalog.direct[1])
+  assert.equal(game.skipped, 0)
   assert.equal(game.remaining(1000), 59020)
   game.closed(60020)
   assert.deepEqual(game.result, {
     score: 3,
     kings: 1,
     perfect: 1,
-    skipped: 1,
+    skipped: 0,
     reason: 'time',
     elapsed: 60000,
   })
@@ -52,7 +51,7 @@ test('late input cannot score even when the last timer tick was delayed', () => 
     const game = new Game(0, position(puzzles[0]), () => puzzles[0])
     game.play('f3f7', time)
     game.play('f3f7', time + 1)
-    game.skip(time + 1)
+    game.retry(time + 1)
     assert.equal(game.score, time < 60000 ? 3 : 0)
     assert.equal(game.result?.reason, 'time')
   }
@@ -87,23 +86,24 @@ test('the clock alone ends a sprint, even beyond 90 points', () => {
   assert.equal(efficiency(game), 100)
 })
 
-test('skipping cannot bypass the first narrow puzzle or buy time', () => {
+test('reset keeps the first three-move puzzle and dice until capture or timeout', () => {
   const draw = createDraw([], () => 0)
   const game = new Game(0, position(draw(0)), draw)
-  for (let i = 0; i < 12; i++) solve(game, 1000 + i)
-  for (let i = 0; i < 40; i++) {
-    const before = game.turn.dfen
-    game.skip(2000 + i)
-    assert.notEqual(game.turn.dfen, before)
-    assert.ok(catalog.narrow.includes(game.turn.dfen))
-    assert.equal(game.score, 36)
-    assert.equal(game.kings, 12)
+  for (let i = 0; i < 7; i++) solve(game, 1000 + i)
+  const firstTriple = catalog.triple[0]
+  assert.equal(game.turn.dfen, firstTriple)
+  for (let i = 0; i < 3; i++) {
+    assert.equal(game.play('a4b2', 2000 + i * 2), 'move')
+    game.retry(2001 + i * 2)
+    assert.equal(game.turn.dfen, firstTriple)
+    assert.equal(game.score, 21)
+    assert.equal(game.kings, 7)
   }
   solve(game, 59999)
-  assert.equal(game.score, 39)
+  assert.equal(game.score, 24)
   assert.ok(catalog.direct.includes(game.turn.dfen))
-  game.skip(60000)
-  assert.equal(game.result?.skipped, 40)
+  game.retry(60000)
+  assert.equal(game.result?.reason, 'time')
 })
 
 test('all six combinations of minimum and actual moves score by excess only', () => {
@@ -132,12 +132,10 @@ test('all six combinations of minimum and actual moves score by excess only', ()
     )
   }
 })
-test('retry, exhausted dice and skip clear the attempt without reducing the next award', () => {
+test('retry and exhausted dice clear the attempt without reducing the next award', () => {
   const opening = 'k7/8/8/8/8/8/8/R1K5 w - - 0 1 RBP'
-  const game = new Game(0, position(puzzles[0]), (kings) => (kings === 0 ? opening : puzzles[0]))
+  const game = new Game(0, position(opening), () => puzzles[0])
   assert.equal(efficiency(game), 0)
-  game.play('b3b4', 100)
-  game.skip(200)
   assert.equal(game.play('a1a2', 300), 'miss')
   game.play('a1a8', 400)
   game.play('b3b4', 500)
@@ -148,7 +146,7 @@ test('retry, exhausted dice and skip clear the attempt without reducing the next
     score: 6,
     kings: 2,
     perfect: 2,
-    skipped: 1,
+    skipped: 0,
     elapsed: 60000,
     reason: 'time',
   })

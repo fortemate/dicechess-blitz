@@ -19,7 +19,7 @@ function stats(r: Score) {
     .join('')
   return `<h1>Can you beat this?</h1>
  <div id="total">${icon('trophy')}${r.score}<span id="unit">${unit(r.score)}</span></div>
- <p id="summary">60 seconds · ${r.skipped} skipped</p>
+ <p id="summary">60 seconds${r.skipped ? ` · ${r.skipped} skipped` : ''}</p>
  <dl class="stats">${details}</dl>`
 }
 

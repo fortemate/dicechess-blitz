@@ -29,8 +29,9 @@ link or use your device’s share sheet. Anyone with the link can see the score
 for 30 days. Creating a link does not send it to anyone. Booth Mode and the
 standalone HTML keep sharing disabled. The game works without the API.
 
-For a local round, only creating a link sends the four counters (points,
-kings, perfect captures and skips). These cards are marked unverified. For a
+For a local round, creating a link sends points, kings and perfect captures.
+The legacy `skipped` counter is always zero in new rounds. Older cards still
+show any recorded skips. Local cards are marked unverified. For a
 verified round, the server creates the card from the saved result. Either kind
 of card is unlisted, omits the profile and returns 404 after 30 days.
 
@@ -41,7 +42,7 @@ browser gives the server up to 800 ms to supply a compatible session, including
 any retry for an expired profile. The clock starts once the board is ready.
 Offline browsers, Booth Mode and the standalone HTML skip the request entirely.
 
-During a server-backed round, the browser records moves, skips, resets and times
+During a server-backed round, the browser records moves, resets and times
 in memory. It sends this journal automatically at the buzzer. The server checks
 the moves and saves the score privately. Posting to the leaderboard is always
 a separate choice. Local rounds never record a journal. Personal records still
@@ -140,8 +141,9 @@ client timestamps. A rules change requires a reload before the next start.
 
 For a reproducible round, `recordedGame(start, seed)` draws from the same
 difficulty pools using a 32-bit seed and no browser history. The journal stores
-pairs of elapsed milliseconds and an action (a UCI move, `reset` or `skip`).
-A failed turn resets automatically in both implementations.
+pairs of elapsed milliseconds and an action (a UCI move or `reset`).
+A failed turn resets automatically in both implementations. The verifier
+rejects journals that try to skip a position.
 
 `npm run build:trees` compiles the ordered catalog into
 `.cloudflare/replay/trees.json` outside the public build. The Cloudflare build
@@ -156,17 +158,17 @@ branch with the browser engine and replay a full journal.
 The clock is the only finish line. Each capture earns up to three points and
 immediately reveals another position. Solo and Booth Mode use the same progression.
 
-| Kings to capture    | Direct | Regular two-move | Hard |
-| ------------------- | -----: | ---------------: | ---: |
-| 1–10                |      7 |                3 |    0 |
-| 11–20               |      4 |                4 |    2 |
-| 21–30               |      1 |                6 |    3 |
-| Each ten after that |      3 |                4 |    3 |
+| Puzzle numbers          | One move | Regular two moves | Narrow two moves | Three moves |
+| ----------------------- | -------: | ----------------: | ---------------: | ----------: |
+| 1–10                    |        5 |                 4 |                0 |           1 |
+| 11–20                   |        3 |                 4 |                1 |           2 |
+| Each ten from 21 onward |        3 |                 3 |                1 |           3 |
 
-After king 30, each wave starts with a direct capture. The three harder puzzles
-in each wave include one narrow two-move capture and two three-move captures.
-**Skip** draws a different puzzle of the same difficulty. Only a capture moves
-you forward in the wave. The clock keeps running throughout.
+The first three-move captures come at puzzles 8, 13 and 18. From puzzle 21
+onward, each group of ten has three-move captures in slots 3, 7 and 10.
+A direct capture follows every three-move puzzle, including across waves.
+Only capturing the king advances the draw. Reset restores the same board
+and dice while the clock keeps running.
 
 The 2,000 puzzles include 30 [compositions](src/puzzles.ts) and 1,970
 [positions from games between human players](src/positions.json). Only
@@ -262,15 +264,15 @@ rook move earns 2 points. Only moves in the successful attempt count.
 
 **Perfect** counts shortest captures. **Efficiency** is the percentage of available
 points earned for captured kings, rounded to the nearest whole percent. A run with
-no captures shows 0%. Skips earn no points and do not enter the percentage.
+no captures shows 0%.
 
 - Use the arrow keys to navigate, Enter or Space to select and Escape to deselect.
-- **Reset** restores the puzzle and dice. **Skip** replaces it for zero points. Neither stops the clock.
+- **Reset** restores the current puzzle and dice without stopping the clock.
 - Running out of moves automatically resets that position. The result screen appears at
   the end of the minute. Local and Booth Mode results return home after 10 seconds.
   Server-backed results stay on screen until you leave or choose **Play again**.
 - The top five scoring runs are kept in the current
-  browser. Ties are settled by more kings, then less time, then fewer skips. Earlier
+  browser. Ties favour more kings, then less time. Fewer skips break any remaining tie involving older records. Earlier
   kings-only records remain available separately. Storage availability for local files
   varies. No accounts or server are required.
 
