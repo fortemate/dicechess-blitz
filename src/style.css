@@ -1236,3 +1236,30 @@ summary {
   padding: 0 20px;
   margin: 18px auto 0;
 }
+
+#installation {
+  border-radius: 14px;
+  background: #eeeaff;
+  padding: 0 14px;
+  summary {
+    padding: 11px 0;
+    font-weight: 850;
+    font-size: 15px;
+  }
+  div {
+    padding-bottom: 10px;
+  }
+  [role='status'] {
+    color: #564182;
+    font-weight: 800;
+  }
+  button {
+    background: var(--yellow);
+    border: 2px solid;
+    border-radius: 12px;
+    box-shadow: 0 3px var(--ink);
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 14px;
+  }
+}

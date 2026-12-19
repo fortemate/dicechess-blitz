@@ -106,6 +106,7 @@ test('standalone file plays without network, including help and licenses', async
     /^data:image\/png;base64,/,
   )
   await page.locator('#help').click()
+  await expect(page.locator('link[rel=manifest], #installation')).toHaveCount(0)
   await page.getByText('Licenses', { exact: true }).click()
   await expect(page.locator('#licenses')).toContainText('SIL OPEN FONT LICENSE')
   await page.keyboard.press('Escape')
@@ -122,6 +123,10 @@ test('the standalone build also stays local when served over HTTP', async ({ pag
     if (new URL(request.url()).pathname.startsWith('/api/')) calls.push(request.url())
   })
   await page.goto('/Dice-Chess-Blitz.html')
+  await expect(page.locator('link[rel=manifest]')).toHaveCount(0)
+  expect(
+    await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length)),
+  ).toBe(0)
   await expect(page.locator('#verification')).toBeHidden()
   await expect(page.locator('#challenge')).toBeHidden()
   await page.locator('#scores').click()

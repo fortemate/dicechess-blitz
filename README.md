@@ -24,6 +24,22 @@ immediately draw the next position.
 The home illustration always shows the white rook on f3 capturing the black king on f7.
 Each run draws its first puzzle when the round starts.
 
+## Install on your phone
+
+Open [blitz.fortemate.com](https://blitz.fortemate.com/) for the full game.
+In Safari on iPhone, choose **Share → Add to Home Screen** and leave **Open as
+Web App** on if offered. On Android, look for **Install app** in your browser
+menu or **Install Blitz** under **How to play → Install & play offline**.
+
+Open the installed app once online. Check **How to play → Offline play** for
+**Ready to play offline**. Regular Play and personal records work offline.
+Verification, Daily Challenge and public leaderboards need a connection.
+
+On iPhone, the Home Screen app can have a separate profile. Your records stay
+in Safari. Check the verification setting before your first game in the app.
+Finish any Daily attempt in the browser where you started it. There is no
+profile sync between storage containers or between sites.
+
 ## Daily Challenge
 
 Open [Daily Challenge](https://blitz.fortemate.com/#daily) to see whether
@@ -433,6 +449,12 @@ for 14 days. Pushes to `main` publish the tested `dist/` to Cloudflare Workers S
 Assets and GitHub Pages in separate jobs. To redeploy both sites, run **CI** on
 `main` with the tag field empty. Personal scores stay in
 the browser and are separate for each hostname and the offline file.
+
+The hosted build generates a service worker scoped to the site directory.
+It precaches the game, puzzle catalog, fonts, icons and notices with integrity
+checks. API calls, result links and the portable HTML bypass this cache. Close
+all Blitz windows (including spectator displays) to let a downloaded update
+take over. The standalone HTML needs no installation or service worker.
 
 ### Results API
 

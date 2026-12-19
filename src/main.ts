@@ -26,6 +26,7 @@ import {
 } from './online.ts'
 import { addBoards, editName } from './leaderboard.ts'
 import { topShare, type Standings, type DailyStandings, type Place } from './standings.ts'
+import { addInstallGuide, setupInstall } from './install.ts'
 import { offerShare } from './share.ts'
 import { startDeck } from './deck.ts'
 import { homeExample } from './puzzles.ts'
@@ -494,7 +495,7 @@ $('#exit').onclick = () =>
     'End run',
     home,
   )
-$('#help').onclick = () =>
+$('#help').onclick = () => {
   modal(
     'How to play',
     `
@@ -505,6 +506,8 @@ $('#help').onclick = () =>
  <small>Keyboard: arrows to move, Enter to select, Esc to deselect.</small>
  <small><a target="_blank" rel="noopener" href="https://github.com/fortemate/dicechess-blitz">Source code</a> · AGPL-3.0-only · <a target="_blank" rel="noopener" href="./notices.txt">Licenses</a></small>`,
   )
+  if (!booth.active) addInstallGuide($('#content'))
+}
 function shortDate(date: number) {
   return new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }
@@ -561,4 +564,5 @@ $('#start').onclick = play
 $('#again').onclick = () => (daily ? startDaily(dailyRound(daily.set)) : play())
 $('#back').onclick = home
 home()
+setupInstall()
 setupDaily(startDaily, verify, (day) => showScores(false, undefined, day))
