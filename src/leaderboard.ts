@@ -194,7 +194,7 @@ function renderDaily(
 
 export function addBoards(
   personal: HTMLElement,
-  changed: Changed,
+  changed: (data: Standings | DailyStandings) => void,
   global: boolean,
   initial?: Standings,
   day?: string,
@@ -231,6 +231,7 @@ export function addBoards(
       () => edit(data.name),
       (next) => {
         snapshot = undefined
+        changed(next)
         displayDaily(next)
       },
     )

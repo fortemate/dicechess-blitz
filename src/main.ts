@@ -25,7 +25,7 @@ import {
   type Proof,
 } from './online.ts'
 import { addBoards, editName } from './leaderboard.ts'
-import { topShare, type Standings, type Place } from './standings.ts'
+import { topShare, type Standings, type DailyStandings, type Place } from './standings.ts'
 import { offerShare } from './share.ts'
 import { startDeck } from './deck.ts'
 import { homeExample } from './puzzles.ts'
@@ -392,7 +392,7 @@ async function verifyScore(run: OnlineRun, result: Result) {
   }
 }
 
-function updatePlaces(data: Standings) {
+function updatePlaces(data: Standings | DailyStandings) {
   if (!entry || state !== 'finish') return
   if (data.name) entry.name = data.name
   else entry.posted = false
@@ -401,6 +401,7 @@ function updatePlaces(data: Standings) {
     $('#summary').textContent = 'Verified · ' + entry.name
     return
   }
+  if ('day' in data) return
   const today = data.today.find((row) => row.mine)
   const all = data.all.find((row) => row.mine)
   const line = (label: string, row: Place) =>

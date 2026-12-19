@@ -1,8 +1,17 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
 const score = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 0 }
+
+async function finishPlay(page: Page) {
+  await page.clock.install()
+  await page.goto('/')
+  await page.locator('#start').click()
+  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
+  await page.clock.fastForward(60100)
+  await expect(page.locator('#rankScore')).toBeVisible()
+}
 
 test('a verified score stays private until posting, with rename and confirmed withdrawal', async ({
   page,
@@ -30,12 +39,7 @@ test('a verified score stays private until posting, with rename and confirmed wi
       },
     })
   })
-  await page.clock.install()
-  await page.goto('/')
-  await page.locator('#start').click()
-  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
-  await page.clock.fastForward(60100)
-  await expect(page.locator('#rankScore')).toBeVisible()
+  await finishPlay(page)
   await page.clock.fastForward(15000)
   await page.locator('#rankScore').click()
   const input = page.locator('#publicName')
@@ -136,11 +140,18 @@ test('Daily results stay private until confirmed, with independent ranks and a s
     const req = route.request()
     const path = new URL(req.url()).pathname
     const body = req.postDataJSON()
+    if (path === '/api/sessions')
+      return route.fulfill({
+        status: 201,
+        json: { id, token, seed: 781, alias: name, version: body.version },
+      })
+    if (path === '/api/sessions/finish') return route.fulfill({ json: score })
     calls.push(path)
     expect(req.headers().authorization).toBe('Bearer ' + token)
     if (path === '/api/leaderboard/daily') return route.fulfill({ json: daily() })
     if (path === '/api/daily/post') {
-      expect(body).toEqual({ day, id, name: 'Blitz' })
+      expect(body).toEqual({ day, id, name: 'Bishop' })
+      name = body.name
       published = true
       return route.fulfill({ json: daily() })
     }
@@ -150,8 +161,7 @@ test('Daily results stay private until confirmed, with independent ranks and a s
     }
     return route.fulfill({ json: { today: [], all: [], name } })
   })
-  await page.goto('/')
-  await page.evaluate((key) => localStorage.setItem('fortemate.blitz.player-1', key), token)
+  await finishPlay(page)
   await page.locator('#scores').click()
   expect(calls).toEqual([])
   const dailyTab = page.getByRole('button', { name: 'Daily', exact: true })
@@ -163,13 +173,20 @@ test('Daily results stay private until confirmed, with independent ranks and a s
   await page.locator('#cancelName').click()
   expect(calls).toEqual(['/api/leaderboard/daily'])
   await page.locator('.postDaily').click()
+  await page.locator('#publicName').fill('Bishop')
   await page.locator('#saveName').click()
   await expect(page.locator('.standing')).toContainText('#7 of 80')
   await expect(page.locator('.standing strong')).toHaveText('Top 8.8%')
-  await expect(page.locator('.mine bdi')).toHaveText('Blitz')
+  await expect(page.locator('.mine bdi')).toHaveText('Bishop')
   await expect(page.locator('.postDaily')).toHaveCount(0)
   await page.getByRole('button', { name: 'Today', exact: true }).click()
   await expect(page.locator('#world')).toContainText('No scores yet')
+  await page.locator('#close').click()
+  await expect(page.locator('#summary')).toContainText('Verified · Bishop')
+  await page.locator('#rankScore').click()
+  await expect(page.locator('#publicName')).toHaveValue('Bishop')
+  await page.locator('#cancelName').click()
+  await page.locator('#scores').click()
   await dailyTab.click()
   await page.locator('.boardNote button').click()
   await page.locator('#publicName').fill('Knight')
