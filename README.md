@@ -24,9 +24,31 @@ immediately draw the next position.
 The home illustration always shows the white rook on f3 capturing the black king on f7.
 Each run draws its first puzzle when the round starts.
 
+## Daily Challenge
+
+Open [Daily Challenge](https://blitz.fortemate.com/#daily) to see whether
+your attempt is available without starting the clock. Everyone gets the same sequence. Choose
+**Start challenge** when ready. Each browser profile gets one scored attempt per
+UTC day. Leaving early uses the attempt. Only the server can confirm the result.
+The next challenge opens at midnight UTC.
+
+**Practice** replays the same puzzles locally and leaves your first score
+untouched. This browser keeps the latest puzzle set for practice. If storage is
+unavailable, practice lasts for this page session. Daily and practice scores
+stay separate from personal records, the global boards and Booth Mode.
+
+After verification, **Share result** lets you copy a spoiler-free summary.
+Each square represents one puzzle. 🟩 earns three points, 🟨 two, 🟧 one and
+⬜ zero. The link opens the challenge for the current UTC day. The text
+contains no moves, puzzle seed, profile credentials or link to a saved score.
+
+The GitHub Pages button opens the main site, where Daily runs. The standalone
+file and Booth Mode keep their offline controls. With verification turned off,
+opening Daily asks before going online and keeps regular Play local.
+
 ## Share a result
 
-After a solo round, choose **Share result** and then **Create link**. Copy the
+After a regular round, choose **Share result** and then **Create link**. Copy the
 link or use your device’s share sheet. Anyone with the link can see the score
 for 30 days. Creating a link does not send it to anyone. Booth Mode and the
 standalone HTML keep sharing disabled. The game works without the API.
@@ -198,8 +220,9 @@ page. Verified games follow the server seed independently of local history.
 ### Daily Challenge API
 
 The [generator](src/daily.ts) and [Worker](worker/daily.ts) support one private
-attempt per anonymous profile and UTC start date. The game menu, practice and
-public Daily standings are still to come. Regular Play and Booth Mode are unchanged.
+attempt per anonymous profile and UTC start date. The [browser client](src/daily-run.ts)
+uses a separate journal for that attempt. [The menu](src/daily-ui.ts) reads
+the private receipt after a reload. Public Daily standings are still to come.
 Daily uses the profile on `https://blitz.fortemate.com`. It accepts only that
 browser origin. A different browser or cleared storage creates a new profile.
 
@@ -423,6 +446,12 @@ This creates an unpublished draft with the tested HTML and notes grouped by
 pull request labels. Review and publish it manually in GitHub Releases.
 
 ## How it works
+
+The browser runs the game with native HTML controls, CSS and SVG pieces.
+Vite builds the TypeScript source into the site and standalone game. Cloudflare
+Workers replay online rounds against precomputed move trees and store private
+scores in D1. We used JetBrains Junie CLI with a local model for the
+[Daily generator and its tests](AI_SHOWCASE.md#two-players-one-sequence).
 
 The pre-existing [Dice Chess engine](https://github.com/fortemate/dicechess-engine) supplies
 the legal turn tree. The sprint, puzzle selection, scoring, graphics, interface and booth

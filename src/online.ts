@@ -3,16 +3,16 @@ import type { Standings } from './standings.ts'
 import type { Score } from './score.ts'
 
 declare const REPLAY_VERSION: string
-const site = 'https://blitz.fortemate.com'
+export const site = 'https://blitz.fortemate.com'
 const api = location.origin === 'https://fortemate.github.io' ? site : ''
 export const standalone =
   location.protocol === 'file:' || document.body.dataset.standalone !== undefined
 const preferenceKey = 'fortemate.blitz.verify-1'
 const profileKey = 'fortemate.blitz.player-1'
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 let memory = ''
 
-function credential() {
+export function credential() {
   try {
     return localStorage.getItem(profileKey) ?? memory
   } catch {
@@ -20,7 +20,7 @@ function credential() {
   }
 }
 
-function remember(token: string) {
+export function remember(token: string) {
   memory = token
   try {
     localStorage.setItem(profileKey, token)
@@ -29,7 +29,7 @@ function remember(token: string) {
   }
 }
 
-function post(path: string, data: unknown, token = '', signal = AbortSignal.timeout(8000)) {
+export function post(path: string, data: unknown, token = '', signal = AbortSignal.timeout(8000)) {
   return fetch(api + '/api/' + path, {
     method: 'POST',
     headers: {
@@ -72,12 +72,26 @@ export async function publish({ score, kings, perfect, skipped, missed }: Score,
   return site + '/r/' + id
 }
 
-async function submit({ id, token }: Proof, events: unknown, expected: Score) {
-  const send = () => post('sessions/finish', { id, events }, token, AbortSignal.timeout(2500))
-  let response = await send().catch(() => null)
-  if (!response || response.status >= 500 || response.status === 425) response = await send()
-  if (!response.ok) return false
-  const result = await response.json()
+// Only use for idempotent requests. A connection can fail after the headers
+// arrive, so reading the body is part of each attempt.
+export async function retryJson<T>(send: () => Promise<Response>): Promise<T | null> {
+  async function read() {
+    const response = await send()
+    if (response.status >= 500 || response.status === 425) throw new Error('Temporary failure')
+    return response.ok ? response.json() : null
+  }
+  return read().catch(read)
+}
+
+export async function submit(
+  { id, token }: Proof,
+  events: unknown,
+  expected: Score,
+  mode: 'sessions' | 'daily' = 'sessions',
+) {
+  const send = () => post(mode + '/finish', { id, events }, token, AbortSignal.timeout(2500))
+  const result = await retryJson<Score>(send)
+  if (!result) return false
   return (
     result.score === expected.score &&
     result.kings === expected.kings &&
