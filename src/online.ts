@@ -160,9 +160,12 @@ function verifiedRun({ id, seed, alias, token }: Awaited<ReturnType<typeof reque
 
 export function configureVerification(input: HTMLInputElement) {
   function describe() {
-    document.querySelector('#privacy')!.textContent = input.checked
+    const description = input.checked
       ? 'Moves sent at the end. Score saved privately.'
       : 'Local scores only. Moves stay on this device.'
+    document.querySelector('#privacy')!.textContent = navigator.onLine
+      ? description
+      : 'Offline · Local scores only.'
   }
   try {
     input.checked = localStorage.getItem(preferenceKey) !== 'off'
@@ -170,6 +173,8 @@ export function configureVerification(input: HTMLInputElement) {
     // The checkbox still works for this page when storage is disabled.
   }
   describe()
+  window.addEventListener('online', describe)
+  window.addEventListener('offline', describe)
   input.onchange = () => {
     describe()
     try {

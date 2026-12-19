@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import { replayVersion as version } from '../scripts/version.ts'
 
+// WebKit can bypass page.route after a worker controls a reload.
+// pwa.spec exercises the real Daily HTTP round trip with the worker active.
+test.use({ serviceWorkers: 'block' })
+
 const day = '2026-12-19'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'

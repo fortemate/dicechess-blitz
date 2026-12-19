@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Dice Chess Blitz",
+  "short_name": "Blitz",
+  "description": "Capture as many kings as you can in a 60-second Dice Chess sprint.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eeeaff",
+  "theme_color": "#eeeaff",
+  "categories": ["games"],
+  "icons": [
+    { "src": "blitz-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "blitz-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "blitz-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
