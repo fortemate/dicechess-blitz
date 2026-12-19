@@ -145,6 +145,11 @@ async function share(db: D1Database, owner: string, id: string) {
   return link ? Response.json({ id: link }, { status: 201 }) : reject(404)
 }
 
+const finishTables = new Map<string, 'verified_runs' | 'daily_attempts'>([
+  ['/api/sessions/finish', 'verified_runs'],
+  ['/api/daily/finish', 'daily_attempts'],
+])
+
 export async function session(
   db: D1Database,
   path: string,
@@ -164,10 +169,9 @@ export async function session(
     return startDaily(db, key, body, received, REPLAY_VERSION)
   if (typeof body.id !== 'string' || body.id.length !== 36) return reject(400)
   const owner = await digest(key)
-  if (keys === 2 && Array.isArray(body.events) && path.endsWith('/finish')) {
-    const table = path === '/api/daily/finish' ? 'daily_attempts' : 'verified_runs'
+  const table = finishTables.get(path)
+  if (table && keys === 2 && Array.isArray(body.events))
     return finish(db, owner, body.id, body.events, received, table)
-  }
   if (path === '/api/sessions/share' && keys === 1) return share(db, owner, body.id)
   return reject(400)
 }
