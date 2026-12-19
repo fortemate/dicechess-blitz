@@ -31,20 +31,27 @@ function refresh() {
     : 'On iPhone, use <b>Share → Add to Home Screen</b> in Safari. Your existing records stay in Safari. The app can start with a new profile and settings. On Android, choose <b>Install app</b> in the browser menu.'
 }
 
+function watchOfflineStatus(registration: ServiceWorkerRegistration) {
+  function update() {
+    // The old worker can retire while its replacement activates on the first visit.
+    const { active, waiting, installing } = registration
+    const workers = [active, waiting, installing]
+    for (const worker of workers) worker?.addEventListener('statechange', update, { once: true })
+
+    if (active?.state === 'activated') status.textContent = 'Ready to play offline.'
+    else if (workers.every((worker) => !worker || worker.state === 'redundant'))
+      status.textContent = 'Reopen online to prepare offline play.'
+  }
+  registration.addEventListener('updatefound', update)
+  update()
+}
+
 async function prepareOffline() {
   try {
     const registration = await navigator.serviceWorker.register('./sw.js', {
       updateViaCache: 'none',
     })
-    const worker = registration.active ?? registration.installing ?? registration.waiting
-    if (!worker) throw new Error('Missing service worker')
-    const update = () => {
-      if (worker.state === 'activated') status.textContent = 'Ready to play offline.'
-      if (worker.state === 'redundant')
-        status.textContent = 'Reopen online to prepare offline play.'
-    }
-    worker.addEventListener('statechange', update)
-    update()
+    watchOfflineStatus(registration)
   } catch {
     status.textContent = 'Offline setup unavailable. You can still play online.'
   }

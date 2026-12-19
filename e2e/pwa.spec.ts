@@ -142,3 +142,39 @@ test('Pages path works offline and Daily status reaches the server after reload'
     await server.close()
   }
 })
+
+test('offline status follows a replacement worker and stays ready while an update waits', async ({
+  page,
+}) => {
+  const status = page.locator('#installation [role=status]')
+  const showGuide = async () => {
+    await page.locator('#help').click()
+    await page.locator('#installation summary').click()
+    await expect(status).toHaveText('Ready to play offline.')
+  }
+  await page.goto('/')
+  await showGuide()
+  // The first page is uncontrolled, so a replacement can activate without a reload.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('./sw.js?v=2')
+  })
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const active = (await navigator.serviceWorker.getRegistration())?.active
+        return active?.state === 'activated' && active.scriptURL.endsWith('?v=2')
+      }),
+    )
+    .toBe(true)
+  await expect(status).toHaveText('Ready to play offline.')
+
+  // Reloading registers the original script again, now behind a controlled page.
+  await page.reload()
+  await showGuide()
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state),
+    )
+    .toBe('installed')
+  await expect(status).toHaveText('Ready to play offline.')
+})
