@@ -1,9 +1,11 @@
+import { createDailySequence, type DailyDescriptor } from '../src/daily.ts'
 import { seededDraw, type Pools } from '../src/draw.ts'
 import { duration } from '../src/score.ts'
 import { replay, type PuzzleTree } from './replay.ts'
 
 // Bound the work per submitted journal independently of the number of puzzles.
 const maxActions = 2048
+export const finishGrace = 5000
 
 function readActions(events: unknown) {
   if (!Array.isArray(events) || events.length > maxActions) throw new Error('Invalid journal')
@@ -25,4 +27,14 @@ function readActions(events: unknown) {
 // can rule out malformed journals, but cannot prove elapsed wall-clock time.
 export function verifyRun(trees: Pools<PuzzleTree>, seed: number, events: unknown) {
   return replay(seededDraw(trees, seed), readActions(events))
+}
+
+export function verifyDaily(
+  trees: Pools<PuzzleTree>,
+  challenge: DailyDescriptor,
+  version: string,
+  events: unknown,
+) {
+  const sequence = createDailySequence(challenge, trees, version)
+  return replay(sequence.next, readActions(events))
 }

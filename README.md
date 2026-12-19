@@ -195,18 +195,38 @@ Local games prefer positions you haven't seen in the last three runs on this
 browser. Without storage, that history lasts until you close or reload the
 page. Verified games follow the server seed independently of local history.
 
-### Daily Challenge generator
+### Daily Challenge API
 
-[The generator](src/daily.ts) is ready for integration. It does not add a playable
-mode yet. The server will pin a UTC start day, a random unsigned 32-bit seed and
-the replay version together. The date identifies the challenge. Only the stored
-seed determines the order within a compatible catalog.
+The [generator](src/daily.ts) and [Worker](worker/daily.ts) support one private
+attempt per anonymous profile and UTC start date. The game menu, practice and
+public Daily standings are still to come. Regular Play and Booth Mode are unchanged.
+Daily uses the profile on `https://blitz.fortemate.com`. It accepts only that
+browser origin. A different browser or cleared storage creates a new profile.
 
-Create a separate sequence for each player or replay. Call `next()` for the
-opening board and once after each capture or miss. It uses the same waves as
-verified play, with no local history or puzzle limit. Crossing midnight does
-not change a sequence in progress. Run `node --test tests/daily.test.ts`
-to check UTC boundaries, version compatibility and 365 days of draws.
+1. When the player opens the confirmation screen, POST `{}` to `/api/daily/status`.
+   Use the existing bearer token or save the returned token before starting.
+   The response includes the server's UTC `day`, replay `version` and state
+   (`ready`, `started`, `expired`, `finished` or `unavailable`). It never includes
+   the seed. A finished attempt includes the private score and ID, even at zero.
+2. On confirmation, POST `{day, version, requestId}` to `/api/daily/start`
+   with that token and a fresh UUID v4. The first start pins the day's random
+   seed and version. A successful response (201) contains `id`, `day`, `seed`,
+   `version` and `elapsed` in milliseconds. If a response is lost, retry with
+   the same request ID that day and deduct the returned elapsed time (200).
+   A different request ID, a stale date or a mismatched version returns 409.
+   Leaving the game consumes the attempt.
+3. Draw once to open the board and once per capture or miss. There is no
+   puzzle limit or mid-round API call. POST `{id, events}` to `/api/daily/finish`
+   with the same token. The Worker uses the pinned sequence, the existing
+   move trees and the same 60–65 second receipt window as Play. Midnight
+   does not change the start day. Repeating an accepted journal returns the
+   original score. Another journal cannot replace it.
+
+Daily attempts never enter the regular leaderboards or share links. A replay
+version change during a pinned day prevents new starts and unfinished replays
+on that version. Schedule incompatible changes at a UTC day boundary and
+allow for sessions still in flight. Run `node --test tests/daily.test.ts`
+for the generator and the packaged Worker tests below for the API.
 
 ### Checking difficulty
 
@@ -386,8 +406,9 @@ For production, provision a dedicated D1 database and apply
 [the share schema](migrations/0001_shared_results.sql) followed by
 [the session schema](migrations/0002_verified_runs.sql),
 [the leaderboard schema](migrations/0003_leaderboards.sql),
-[the score distribution](migrations/0004_score_distribution.sql) and
-[missed attempts](migrations/0005_missed.sql) before deploying.
+[the score distribution](migrations/0004_score_distribution.sql),
+[missed attempts](migrations/0005_missed.sql) and
+[Daily Challenge](migrations/0006_daily_challenges.sql) before deploying.
 Apply each file as a batch, keeping trigger bodies intact. Migration 0004
 backfills existing bests and preserves the previous index for rollback.
 Apply 0005 once. It adds a nullable `missed` column to `shared_results`

@@ -41,6 +41,9 @@ export async function setup(t, { legacy = false, beforeMissed = false } = {}) {
     await migrate(db, file)
   }
   if (!legacy) await applyDistribution(db)
-  if (!legacy && !beforeMissed) await applyMissed(db)
+  if (!legacy && !beforeMissed) {
+    await applyMissed(db)
+    await migrate(db, '0006_daily_challenges')
+  }
   return { mf, db }
 }

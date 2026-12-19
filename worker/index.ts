@@ -22,7 +22,9 @@ const boardRoutes = new Set([
   '/api/leaderboard/post',
   '/api/leaderboard/profile',
 ])
+const dailyRoutes = new Set(['/api/daily/status', '/api/daily/start', '/api/daily/finish'])
 const routes = new Set([
+  ...dailyRoutes,
   ...boardRoutes,
   '/api/results',
   '/api/sessions',
@@ -37,7 +39,7 @@ async function post(request: Request, env: Env, path: string) {
   if (request.method !== 'POST') return reply(405)
   if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return reply(415)
   const size = Number(request.headers.get('Content-Length'))
-  const limit = path === '/api/sessions/finish' ? 40_960 : 512
+  const limit = path.endsWith('/finish') ? 40_960 : 512
   if (!(size > 0 && size <= limit) || request.headers.has('Content-Encoding')) return reply(413)
   const key = request.headers.get('CF-Connecting-IP') ?? 'local'
   const limiter = legacy ? env.SHARES : env.SESSIONS
@@ -52,7 +54,12 @@ async function post(request: Request, env: Env, path: string) {
 
 async function api(request: Request, env: Env, path: string) {
   const origin = request.headers.get('Origin')
-  if (!origin || !origins.has(origin)) return new Response(null, { status: 403 })
+  if (
+    !origin ||
+    !origins.has(origin) ||
+    (dailyRoutes.has(path) && origin !== 'https://blitz.fortemate.com')
+  )
+    return new Response(null, { status: 403 })
   const response = await post(request, env, path).catch(() => new Response(null, { status: 503 }))
   response.headers.set('Access-Control-Allow-Origin', origin)
   response.headers.set('Access-Control-Allow-Methods', 'POST')

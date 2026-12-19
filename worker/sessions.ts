@@ -1,14 +1,14 @@
-import { bearerToken, digest } from './auth.ts'
+import { bearerToken, digest, pruneProfiles } from './auth.ts'
 import type { D1Database } from '@cloudflare/workers-types'
 import { duration, type Score } from '../src/score.ts'
 import type { Pools } from '../src/draw.ts'
 import type { PuzzleTree } from './replay.ts'
-import { verifyRun } from './verify.ts'
+import { dailyStatus, startDaily } from './daily.ts'
+import { finishGrace, verifyDaily, verifyRun } from './verify.ts'
 
 declare const REPLAY_JSON: string
 declare const REPLAY_VERSION: string
 const trees: Pools<PuzzleTree> = JSON.parse(REPLAY_JSON)
-const grace = 5000
 const reject = (status: number) => new Response(null, { status })
 
 async function start(db: D1Database, version: unknown, credential: string | null) {
@@ -24,9 +24,7 @@ async function start(db: D1Database, version: unknown, credential: string | null
         (SELECT id FROM verified_runs WHERE finished_ms IS NULL AND started_ms < ? LIMIT 50)`,
       )
       .bind(Date.now() - 600_000),
-    db.prepare(`DELETE FROM players WHERE id IN
-        (SELECT id FROM players WHERE expires_at < unixepoch() LIMIT 50)
-        AND NOT EXISTS (SELECT 1 FROM verified_runs WHERE player_id=players.id)`),
+    pruneProfiles(db),
   ]
   if (!credential)
     commands.push(
@@ -63,6 +61,7 @@ async function start(db: D1Database, version: unknown, credential: string | null
 }
 
 type Run = {
+  day: string | null
   seed: number
   version: string
   started_ms: number
@@ -80,11 +79,16 @@ async function finish(
   id: string,
   events: unknown,
   received: number,
+  table: 'verified_runs' | 'daily_attempts',
 ) {
+  // Only the route selects the table. The client cannot choose the seed, day or rules.
+  const daily = table === 'daily_attempts'
   const find = db
     .prepare(
-      `SELECT seed,version,started_ms,journal_hash,score,kings,perfect,skipped,missed
-    FROM verified_runs WHERE id=? AND player_id=(SELECT id FROM players WHERE credential_hash=?)`,
+      `SELECT ${daily ? 'day' : 'NULL AS day'},seed,version,started_ms,journal_hash,
+      score,kings,perfect,skipped,missed FROM ${table}
+      ${daily ? 'JOIN daily_challenges USING(day)' : ''}
+      WHERE id=? AND player_id=(SELECT id FROM players WHERE credential_hash=?)`,
     )
     .bind(id, owner)
   const row = await find.first<Run>()
@@ -94,10 +98,18 @@ async function finish(
   if (row.version !== REPLAY_VERSION) return reject(409)
   const elapsed = received - row.started_ms
   if (elapsed < duration) return reject(425)
-  if (elapsed > duration + grace) return reject(410)
+  if (elapsed > duration + finishGrace) return reject(410)
   let result: Score
   try {
-    result = verifyRun(trees, row.seed, events)
+    result =
+      row.day === null
+        ? verifyRun(trees, row.seed, events)
+        : verifyDaily(
+            trees,
+            { day: row.day, version: row.version, seed: row.seed },
+            REPLAY_VERSION,
+            events,
+          )
   } catch {
     return reject(422)
   }
@@ -105,7 +117,7 @@ async function finish(
   // Only one request can transition the row. A racing retry sees the winner.
   const write = db
     .prepare(
-      `UPDATE verified_runs SET finished_ms=?,journal_hash=?,score=?,kings=?,perfect=?,skipped=?,missed=?
+      `UPDATE ${table} SET finished_ms=?,journal_hash=?,score=?,kings=?,perfect=?,skipped=?,missed=?
     WHERE id=? AND finished_ms IS NULL AND player_id=(SELECT id FROM players WHERE credential_hash=?)`,
     )
     .bind(received, hash, score, kings, perfect, skipped, missed, id, owner)
@@ -113,7 +125,7 @@ async function finish(
     .prepare(
       `UPDATE players SET expires_at=NULL
       WHERE credential_hash=? AND expires_at IS NOT NULL
-      AND EXISTS (SELECT 1 FROM verified_runs WHERE id=? AND player_id=players.id AND finished_ms IS NOT NULL)`,
+      AND EXISTS (SELECT 1 FROM ${table} WHERE id=? AND player_id=players.id AND finished_ms IS NOT NULL)`,
     )
     .bind(owner, id)
   const [, saved] = await db.batch<Run>([write, find, keepProfile])
@@ -145,11 +157,17 @@ export async function session(
   const keys = Object.keys(body).length
   if (path === '/api/sessions' && keys === 1 && Object.hasOwn(body, 'version'))
     return start(db, body.version, key)
+  if (path === '/api/daily/status' && keys === 0)
+    return dailyStatus(db, key, received, REPLAY_VERSION)
   if (!key) return reject(401)
+  if (path === '/api/daily/start' && keys === 3)
+    return startDaily(db, key, body, received, REPLAY_VERSION)
   if (typeof body.id !== 'string' || body.id.length !== 36) return reject(400)
   const owner = await digest(key)
-  if (path === '/api/sessions/finish' && keys === 2 && Array.isArray(body.events))
-    return finish(db, owner, body.id, body.events, received)
+  if (keys === 2 && Array.isArray(body.events) && path.endsWith('/finish')) {
+    const table = path === '/api/daily/finish' ? 'daily_attempts' : 'verified_runs'
+    return finish(db, owner, body.id, body.events, received, table)
+  }
   if (path === '/api/sessions/share' && keys === 1) return share(db, owner, body.id)
   return reject(400)
 }
