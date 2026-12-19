@@ -195,6 +195,19 @@ Local games prefer positions you haven't seen in the last three runs on this
 browser. Without storage, that history lasts until you close or reload the
 page. Verified games follow the server seed independently of local history.
 
+### Daily Challenge generator
+
+[The generator](src/daily.ts) is ready for integration. It does not add a playable
+mode yet. The server will pin a UTC start day, a random unsigned 32-bit seed and
+the replay version together. The date identifies the challenge. Only the stored
+seed determines the order within a compatible catalog.
+
+Create a separate sequence for each player or replay. Call `next()` for the
+opening board and once after each capture or miss. It uses the same waves as
+verified play, with no local history or puzzle limit. Crossing midnight does
+not change a sequence in progress. Run `node --test tests/daily.test.ts`
+to check UTC boundaries, version compatibility and 365 days of draws.
+
 ### Checking difficulty
 
 Run `npm run analyze` for the table or `npm run --silent analyze -- --json` for
