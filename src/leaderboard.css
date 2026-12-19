@@ -195,6 +195,9 @@
   margin-top: 0;
 }
 #dailyBoard {
+  width: auto;
+  height: 44px;
+  padding: 0 17px;
   margin: 20px auto 0;
 }
 .postDaily {

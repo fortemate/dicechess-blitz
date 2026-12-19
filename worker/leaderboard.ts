@@ -216,7 +216,11 @@ export async function dailyLeaderboard(
   const posting = path === '/api/daily/post'
   const today = Math.floor(now / dayMs)
   const day = !posting && !Object.hasOwn(body, 'day') ? utcDayKey(now) : body.day
-  if (day !== utcDayKey(now) && day !== utcDayKey(now - dayMs)) return reject(400)
+  if (day !== utcDayKey(now) && day !== utcDayKey(now - dayMs)) {
+    if (typeof day === 'string' && Date.parse(day) < (today - 1) * dayMs)
+      return Response.json({ error: 'daily_closed' }, { status: 400 })
+    return reject(400)
+  }
   if (!posting && Object.keys(body).some((key) => key !== 'day')) return reject(400)
   const period = -Date.parse(day) / dayMs
   const owner = (await bearerHash(authorization)) ?? ''

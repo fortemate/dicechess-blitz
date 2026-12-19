@@ -60,12 +60,18 @@ export async function standings(change?: {
   return response.json()
 }
 
+export class DailyBoardClosed extends Error {}
+
 export async function dailyStandings(
   day?: string,
   entry?: { id: string; name: string },
 ): Promise<DailyStandings> {
   const token = location.origin === 'https://fortemate.github.io' ? '' : credential()
   const response = await post(entry ? 'daily/post' : 'leaderboard/daily', { day, ...entry }, token)
+  if (day && response.status === 400) {
+    const reason = await response.json().catch(() => null)
+    if (reason?.error === 'daily_closed') throw new DailyBoardClosed()
+  }
   if (response.status === 409)
     throw new Error('Try a different nickname or check your Daily result.')
   if (response.status === 429) throw new Error('Too many requests. Try again in a minute.')
@@ -135,7 +141,7 @@ async function requestSession(signal: AbortSignal) {
     typeof alias !== 'string'
   )
     throw new Error('Invalid session')
-  return { id, seed, alias, token }
+  return { id, seed, alias, token, previous }
 }
 
 function verifiedRun({ id, seed, alias, token }: Awaited<ReturnType<typeof requestSession>>) {
@@ -179,8 +185,11 @@ export function configureVerification(input: HTMLInputElement) {
 export async function tryOnlineRun(): Promise<OnlineRun | undefined> {
   try {
     const signal = AbortSignal.timeout(800)
-    const session = await requestSession(signal)
-    if (!signal.aborted) return verifiedRun(session)
+    let session = await requestSession(signal)
+    // A second tab may have claimed the shared profile during this request.
+    // Retry once under that profile within the original time budget.
+    if (!signal.aborted && credential() !== session.previous) session = await requestSession(signal)
+    if (!signal.aborted && credential() === session.previous) return verifiedRun(session)
   } catch {
     // Slow, offline, rate-limited and outdated clients can all play locally.
   }

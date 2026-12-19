@@ -359,7 +359,9 @@ test('Daily honors the UTC start date across midnight and prunes old Daily score
     .prepare('INSERT INTO leaderboard_bests SELECT 0, player_id,6,2,2,0,1 FROM leaderboard_names')
     .run()
   const later = after + 86400000
-  assert.equal((await publish(id, day, later)).status, 400)
+  const closed = await publish(id, day, later)
+  assert.equal(closed.status, 400)
+  assert.deepEqual(await closed.json(), { error: 'daily_closed' })
   const last = await run('2027-01-02', later, [[10, 'f3f7']])
   assert.equal((await publish(last, '2027-01-02', later)).status, 200)
   assert.deepEqual(

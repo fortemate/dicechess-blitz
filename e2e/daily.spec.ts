@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { replayVersion as version } from '../scripts/version.ts'
 
 const day = '2026-12-19'
@@ -251,3 +251,155 @@ test('a truncated success response retries the same attempt and the same journal
     { id, events: [] },
   ])
 })
+
+async function openReceipt(page: Page) {
+  await page.route('**/api/daily/status', (route) =>
+    route.fulfill({ json: { day, version, token, state: 'finished', id, ...score } }),
+  )
+  await page.goto('/#daily')
+  await expect(page.locator('#dailyBoard')).toBeVisible()
+}
+
+test('the full Daily leaderboard label fits the receipt button on small phones', async ({
+  page,
+}) => {
+  await openReceipt(page)
+  await page.evaluate(() => document.fonts.ready)
+  const button = page.locator('#dailyBoard')
+  for (const width of [320, 390, 800]) {
+    await page.setViewportSize({ width, height: 640 })
+    await expect(button).toBeInViewport({ ratio: 0.99 })
+    const fits = await button.evaluate((el) => {
+      const label = document.createRange()
+      label.selectNodeContents(el)
+      const text = label.getBoundingClientRect()
+      const box = el.getBoundingClientRect()
+      return (
+        text.left >= box.left &&
+        text.right <= box.right &&
+        text.top >= box.top &&
+        text.bottom <= box.bottom
+      )
+    })
+    expect(fits).toBe(true)
+  }
+})
+
+test('an old Daily receipt opens the current board without requesting the expired day', async ({
+  page,
+}) => {
+  const calls: unknown[] = []
+  await page.clock.install({ time: new Date(day + 'T12:00Z') })
+  await page.route('**/api/leaderboard/daily', (route) => {
+    calls.push(route.request().postDataJSON())
+    return route.fulfill({ json: { day: '2026-12-21', name: null, rows: [] } })
+  })
+  await openReceipt(page)
+  await page.clock.fastForward(2 * 86400000)
+  await page.locator('#dailyBoard').click()
+  await expect(page.locator('.boardNote span')).toContainText('21 Dec 2026')
+  expect(calls).toEqual([{}])
+})
+
+test('yesterday stays available until the second UTC midnight, then offers today', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-20T23:59:30Z') })
+  const calls: unknown[] = []
+  await page.route('**/api/leaderboard/daily', (route) => {
+    const body = route.request().postDataJSON()
+    calls.push(body)
+    return route.fulfill({ json: { day: body.day ?? '2026-12-21', name: null, rows: [] } })
+  })
+  await openReceipt(page)
+  await page.locator('#dailyBoard').click()
+  await expect(page.locator('.boardNote span')).toContainText('19 Dec 2026')
+  await page.clock.fastForward(31000)
+  await expect(page.locator('#world')).toContainText('closed')
+  await page.locator('.reloadScores').click()
+  await expect(page.locator('.boardNote span')).toContainText('21 Dec 2026')
+  expect(calls).toEqual([{ day }, {}])
+})
+
+test('a late Play session in another tab preserves the Daily profile and post', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage()
+  const otherToken = '2de6be5f-e46d-4183-992a-eb7e70e84ba3'
+  await page.clock.install({ time: new Date(day + 'T12:00Z') })
+  await page.route('**/api/daily/status', (route) =>
+    route.fulfill({ json: { day, version, token, state: 'finished', id, ...score } }),
+  )
+  const owners: (string | undefined)[] = []
+  await page.route('**/api/leaderboard/daily', (route) => {
+    owners.push(route.request().headers().authorization)
+    return route.fulfill({ json: { day, name: null, rows: [], pending: { id, score: 3 } } })
+  })
+  await page.route('**/api/daily/post', (route) => {
+    owners.push(route.request().headers().authorization)
+    return route.fulfill({
+      json: {
+        day,
+        name: 'Knight',
+        rows: [{ ...score, rank: 1, total: 1, name: 'Knight', mine: true }],
+      },
+    })
+  })
+  await Promise.all([page.goto('/'), other.goto('/')])
+  const sessions: (string | undefined)[] = []
+  await other.route('**/api/sessions', async (route) => {
+    const auth = route.request().headers().authorization
+    sessions.push(auth)
+    if (!auth) {
+      await page.locator('#challenge').dispatchEvent('click')
+      await expect(page.locator('#dailyBoard')).toBeVisible()
+    }
+    await route.fulfill({
+      status: 201,
+      json: { id, seed: 781, version, alias: 'Knight', token: auth ? undefined : otherToken },
+    })
+  })
+  await other.locator('#start').click()
+  await expect(other.locator('#run')).toBeVisible()
+  await page.locator('#dailyBoard').click()
+  await page.locator('.postDaily').click()
+  await page.locator('#publicName').fill('Knight')
+  await page.locator('#saveName').click()
+  await expect(page.locator('.mine bdi')).toHaveText('Knight')
+  expect(owners).toEqual(['Bearer ' + token, 'Bearer ' + token])
+  expect(sessions).toEqual([undefined, 'Bearer ' + token])
+})
+
+for (const stage of ['read', 'post']) {
+  test(
+    'server closes a Daily board during ' + stage + ' before the device clock rolls over',
+    async ({ page }) => {
+      await page.clock.install({ time: new Date('2026-12-20T23:59:30Z') })
+      const expired = { status: 400, json: { error: 'daily_closed' } }
+      const calls: unknown[] = []
+      await page.route('**/api/leaderboard/daily', (route) => {
+        const body = route.request().postDataJSON()
+        calls.push(body)
+        if (!body.day) return route.fulfill({ json: { day: '2026-12-21', name: null, rows: [] } })
+        return route.fulfill(
+          stage === 'read'
+            ? expired
+            : { json: { day, name: null, rows: [], pending: { id, score: 3 } } },
+        )
+      })
+      await page.route('**/api/daily/post', (route) => route.fulfill(expired))
+      await openReceipt(page)
+      await page.locator('#dailyBoard').click()
+      if (stage === 'post') {
+        await page.locator('.postDaily').click()
+        await page.locator('#saveName').click()
+        await expect(page.locator('#nameDialog')).toBeHidden()
+      }
+      await expect(page.locator('#world')).toContainText('closed')
+      await page.locator('.reloadScores').click()
+      await expect(page.locator('.boardNote span')).toContainText('21 Dec 2026')
+      expect(calls).toEqual([{ day }, {}])
+    },
+  )
+}

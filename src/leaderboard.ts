@@ -1,6 +1,6 @@
 import './leaderboard.css'
 import { efficiency } from './score.ts'
-import { dailyStandings, standings, standalone, type Proof } from './online.ts'
+import { DailyBoardClosed, dailyStandings, standings, standalone, type Proof } from './online.ts'
 import {
   publicName,
   topShare,
@@ -8,6 +8,9 @@ import {
   type Standings,
   type DailyStandings,
 } from './standings.ts'
+
+// A challenge stays open through the UTC day after its start.
+const closesAt = (day: string) => Date.parse(day) + 2 * 86_400_000
 
 type Changed = (data: Standings) => void
 type Period = 'today' | 'all' | 'daily'
@@ -31,7 +34,7 @@ function nameDialog<T>(
   name: string,
   changed: (data: T) => void,
   submit: (value: string | null) => Promise<T>,
-  entry?: { score: number; day?: string },
+  entry?: { score: number; day?: string; onClosed?: () => void },
 ) {
   let leaving = false
   const status = $('#nameStatus')
@@ -85,6 +88,11 @@ function nameDialog<T>(
       editor.close()
       changed(updated)
     } catch (error) {
+      if (error instanceof DailyBoardClosed && entry?.onClosed) {
+        editor.close()
+        entry.onClosed()
+        return
+      }
       status.textContent = error instanceof Error ? error.message : 'Could not save. Try again.'
       busy(false)
       if (!leaving) field.focus()
@@ -170,6 +178,7 @@ function renderDaily(
   data: DailyStandings,
   edit: () => void,
   posted: (next: DailyStandings) => void,
+  onClosed: () => void,
 ) {
   const { day, rows, name, pending } = data
   render(panel, rows, name, 'daily', edit)
@@ -187,7 +196,7 @@ function renderDaily(
       name ?? 'Rook-' + crypto.randomUUID().slice(0, 8),
       posted,
       (value) => dailyStandings(day, { id: pending.id, name: value! }),
-      { day, score: pending.score },
+      { day, score: pending.score, onClosed },
     )
   panel.querySelector('.leadersList')!.before(post)
 }
@@ -212,8 +221,19 @@ export function addBoards(
   panel.setAttribute('aria-live', 'polite')
   personal.after(panel)
   let current: 'personal' | Period = 'personal'
-  let snapshot = initial
+  const now = Date.now()
+  let selectedDay = day && Date.parse(day) <= now && now < closesAt(day) ? day : undefined
   let request = 0
+  let expiry = 0
+  personal.closest('dialog')?.addEventListener(
+    'close',
+    () => {
+      clearTimeout(expiry)
+      request++
+    },
+    { once: true },
+  )
+  let snapshot = initial
   const buttons = choices.querySelectorAll('button')
   const periods = ['personal', 'today', 'all', 'daily'] as const
   function edit(name: string | null) {
@@ -224,7 +244,18 @@ export function addBoards(
       void load()
     })
   }
+  function closed() {
+    clearTimeout(expiry)
+    selectedDay = undefined
+    panel.innerHTML =
+      '<p>This Daily leaderboard has closed.</p><button class="reloadScores">Open today’s Daily leaderboard</button>'
+    panel.querySelector('button')!.onclick = load
+  }
   function displayDaily(data: DailyStandings) {
+    clearTimeout(expiry)
+    const remaining = closesAt(data.day) - Date.now()
+    if (selectedDay && remaining <= 0) return closed()
+    if (remaining > 0 && remaining <= 2 * 86_400_000) expiry = window.setTimeout(closed, remaining)
     renderDaily(
       panel,
       data,
@@ -234,16 +265,19 @@ export function addBoards(
         changed(next)
         displayDaily(next)
       },
+      closed,
     )
   }
   async function load() {
+    clearTimeout(expiry)
     const revision = ++request
     const period = current
     if (period === 'personal') return
     panel.textContent = 'Loading scores…'
     try {
       if (period === 'daily') {
-        const data = await dailyStandings(day)
+        if (selectedDay && Date.now() >= closesAt(selectedDay)) return closed()
+        const data = await dailyStandings(selectedDay)
         if (revision === request) displayDaily(data)
         return
       }
@@ -251,8 +285,9 @@ export function addBoards(
       if (revision !== request) return
       snapshot = data
       render(panel, data[period], data.name, period, () => edit(data.name))
-    } catch {
+    } catch (error) {
       if (revision !== request) return
+      if (error instanceof DailyBoardClosed) return closed()
       panel.innerHTML =
         '<p>Could not load scores.</p><button class="reloadScores">Try again</button>'
       panel.querySelector('button')!.onclick = load
