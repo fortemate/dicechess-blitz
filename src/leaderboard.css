@@ -214,3 +214,15 @@
     font-size: 13px;
   }
 }
+@media (max-height: 650px) {
+  dialog:has(#world:not([hidden])) {
+    padding-block: 20px;
+    .leadersList {
+      max-height: clamp(115px, 100svh - 410px, 38svh);
+    }
+    #accept {
+      margin-top: 12px;
+      height: 44px;
+    }
+  }
+}
