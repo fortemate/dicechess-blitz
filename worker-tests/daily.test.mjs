@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { setup } from './setup.mjs'
 import { replayVersion as version } from '../scripts/version.ts'
+import { dailyLeaderboard } from '../worker/leaderboard.ts'
 import { dailyStatus, startDaily } from '../worker/daily.ts'
 import { recordedGame } from '../src/recorded.ts'
 import { winningLines } from '../src/rules.ts'
@@ -261,4 +262,143 @@ test('racing distinct journals save a single receipt and cleanup retains the com
   await status()
   assert.equal(await db.prepare('SELECT count(*) n FROM daily_attempts').first('n'), 1)
   assert.equal((await status(user.token)).state, 'finished')
+})
+
+test('Daily publication is explicit, private to the owner until posted and isolated from Play', async (t) => {
+  const { db, post, status, claim, age } = await fixture(t)
+  const { day, token } = await status()
+  const rival = await status()
+  await db.prepare('INSERT INTO daily_challenges VALUES (?,?,781)').bind(day, version).run()
+  const { id } = await (await claim({ day, token })).json()
+  const board = async (key) => (await post('leaderboard/daily', {}, key)).json()
+  const publish = (key, patch = {}) =>
+    post('daily/post', { day, id, name: 'Test 1', ...patch }, key)
+  const pages = 'https://fortemate.github.io'
+  const empty = { day, name: null, rows: [] }
+  assert.equal((await publish()).status, 401)
+  assert.equal((await publish(token)).status, 409)
+  assert.deepEqual(await board(token), empty)
+  await age(id)
+  const finish = await post('daily/finish', { id, events: [[120, 'f3f7']] }, token)
+  assert.equal(finish.status, 200)
+  assert.deepEqual(await board(token), { ...empty, pending: { id, score: 3 } })
+  assert.deepEqual(await board(rival.token), empty)
+  assert.deepEqual(await board(), empty)
+  assert.deepEqual(await (await post('leaderboard/daily', {}, token, pages)).json(), empty)
+  assert.equal((await post('daily/post', { day, id, name: 'Test' }, token, pages)).status, 403)
+  assert.equal((await publish(rival.token)).status, 409)
+  assert.equal((await publish(token, { score: 999 })).status, 400)
+  assert.equal((await publish(token, { day: null })).status, 400)
+  assert.equal((await publish(token, { name: '<invalid>' })).status, 400)
+  assert.equal((await post('leaderboard/daily', { score: 3 })).status, 400)
+  assert.equal((await post('leaderboard/post', { id, name: 'Test' }, token)).status, 409)
+  const row = { name: 'Test 1', rank: 1, score: 3, kings: 1, perfect: 1, skipped: 0, mine: false }
+  const published = { day, name: 'Test 1', rows: [{ ...row, mine: true, total: 1 }] }
+  for (let i = 0; i < 2; i++) assert.deepEqual(await (await publish(token)).json(), published)
+  assert.deepEqual(await board(), { ...empty, rows: [row] })
+  assert.deepEqual(await (await post('leaderboard', {}, token)).json(), {
+    name: 'Test 1',
+    today: [],
+    all: [],
+  })
+  const other = await (await claim(rival)).json()
+  await age(other.id)
+  await post('daily/finish', { id: other.id, events: [[211, 'f3f7']] }, rival.token)
+  assert.equal((await publish(rival.token, { id: other.id, name: 'test 1' })).status, 409)
+  assert.equal((await publish(rival.token, { id: other.id, name: 'Rival' })).status, 200)
+  assert.deepEqual(
+    (await board(token)).rows.map((r) => r.rank),
+    [1, 1],
+  )
+  await post('leaderboard/profile', { name: 'Renamed' }, token)
+  const me = (await board(token)).rows.find((r) => r.mine)
+  assert.equal(me.name, 'Renamed')
+  assert.equal(me.total, 2)
+  await post('leaderboard/profile', { name: null }, token)
+  assert.deepEqual(
+    (await board()).rows.map((r) => r.name),
+    ['Rival'],
+  )
+  assert.deepEqual((await board(token)).pending, { id, score: 3 })
+  assert.equal((await board(rival.token)).rows[0].total, 1)
+  await post('leaderboard/profile', { name: null }, rival.token)
+  assert.equal(await db.prepare('SELECT count(*) n FROM score_distribution').first('n'), 0)
+})
+
+test('Daily honors the UTC start date across midnight and prunes old Daily scores only', async (t) => {
+  const { db, post, status, age } = await fixture(t)
+  const { token } = await status()
+  const day = '2026-12-31'
+  const next = '2027-01-01'
+  const before = Date.parse(day + 'T23:59:50Z')
+  const after = before + 60000
+  const auth = 'Bearer ' + token
+  const publish = (id, date, now = after) =>
+    dailyLeaderboard(db, '/api/daily/post', auth, { id, day: date, name: 'Night' }, now)
+  const list = async (body) =>
+    (await dailyLeaderboard(db, '/api/leaderboard/daily', auth, body, after)).json()
+  async function run(day, now, events) {
+    await db.prepare('INSERT INTO daily_challenges VALUES (?,?,781)').bind(day, version).run()
+    const { id } = await (
+      await startDaily(db, token, { version, day, requestId: crypto.randomUUID() }, now, version)
+    ).json()
+    await age(id)
+    assert.equal((await post('daily/finish', { id, events }, token)).status, 200)
+    return id
+  }
+  const id = await run(day, before, [[10, 'f3f7']])
+  assert.equal((await publish(id, next)).status, 409)
+  assert.equal((await list({})).name, null)
+  assert.equal((await publish(id, day)).status, 200)
+  assert.equal((await list({ day })).rows[0].score, 3)
+  assert.deepEqual(await list({}), { day: next, name: 'Night', rows: [] })
+  const zero = await run(next, after, [])
+  assert.equal((await publish(zero, next)).status, 409)
+  assert.equal((await list({})).pending, undefined)
+  await db
+    .prepare('INSERT INTO leaderboard_bests SELECT 0, player_id,6,2,2,0,1 FROM leaderboard_names')
+    .run()
+  const later = after + 86400000
+  const closed = await publish(id, day, later)
+  assert.equal(closed.status, 400)
+  assert.deepEqual(await closed.json(), { error: 'daily_closed' })
+  const last = await run('2027-01-02', later, [[10, 'f3f7']])
+  assert.equal((await publish(last, '2027-01-02', later)).status, 200)
+  assert.deepEqual(
+    await db.prepare('SELECT period,score,players FROM score_distribution ORDER BY period').raw(),
+    [
+      [-Math.floor(later / 86400000), 3, 1],
+      [0, 6, 1],
+    ],
+  )
+})
+
+test('Daily ranks by points alone and includes the viewer across a tie at the cutoff', async (t) => {
+  const { db, post, status, claim, age } = await fixture(t)
+  const { day, token } = await status()
+  const period = -Date.parse(day) / 86400000
+  await db.prepare('INSERT INTO daily_challenges VALUES (?,?,781)').bind(day, version).run()
+  const { id } = await (await claim({ day, token })).json()
+  await age(id)
+  await post('daily/finish', { id, events: [[120, 'f3f7']] }, token)
+  await db.batch([
+    db.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<20)
+      INSERT INTO players(id,credential_hash) SELECT 'p'||i,'key'||i FROM n`),
+    db.prepare(
+      "INSERT INTO leaderboard_names SELECT id,id,id FROM players WHERE credential_hash LIKE 'key%'",
+    ),
+    db
+      .prepare(
+        `INSERT INTO leaderboard_bests
+      SELECT ?,player_id,CASE WHEN player_id='p20' THEN 3 ELSE 6 END,3,0,0,1 FROM leaderboard_names`,
+      )
+      .bind(period),
+  ])
+  const { rows } = await (await post('daily/post', { day, id, name: 'Me' }, token)).json()
+  assert.equal(rows.length, 21)
+  assert.equal(rows[19].rank, 20)
+  assert.equal(rows[20].rank, 20)
+  assert.equal(rows[20].mine, true)
+  assert.equal(rows[20].total, 21)
+  assert.equal((await (await post('leaderboard/daily', {})).json()).rows.length, 20)
 })

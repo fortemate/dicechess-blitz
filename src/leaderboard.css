@@ -194,3 +194,38 @@
 #withdraw:not([hidden]) + #cancelName {
   margin-top: 0;
 }
+#dailyBoard {
+  width: auto;
+  height: 44px;
+  padding: 0 17px;
+  margin: 20px auto 0;
+}
+.postDaily {
+  margin: 2px auto 14px;
+  background: var(--yellow);
+  border: 2px solid;
+  box-shadow: 0 3px var(--ink);
+  height: 44px;
+  width: 100%;
+  border-radius: 14px;
+}
+.postDaily:hover {
+  background: #ffe982;
+}
+@media (max-width: 390px) {
+  .periods button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 650px) {
+  dialog:has(#world:not([hidden])) {
+    padding-block: 20px;
+    .leadersList {
+      max-height: clamp(115px, 100svh - 410px, 38svh);
+    }
+    #accept {
+      margin-top: 12px;
+      height: 44px;
+    }
+  }
+}

@@ -1,8 +1,17 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
 const score = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 0 }
+
+async function finishPlay(page: Page) {
+  await page.clock.install()
+  await page.goto('/')
+  await page.locator('#start').click()
+  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
+  await page.clock.fastForward(60100)
+  await expect(page.locator('#rankScore')).toBeVisible()
+}
 
 test('a verified score stays private until posting, with rename and confirmed withdrawal', async ({
   page,
@@ -30,12 +39,7 @@ test('a verified score stays private until posting, with rename and confirmed wi
       },
     })
   })
-  await page.clock.install()
-  await page.goto('/')
-  await page.locator('#start').click()
-  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
-  await page.clock.fastForward(60100)
-  await expect(page.locator('#rankScore')).toBeVisible()
+  await finishPlay(page)
   await page.clock.fastForward(15000)
   await page.locator('#rankScore').click()
   const input = page.locator('#publicName')
@@ -110,7 +114,88 @@ test('personal records stay local and the public board retries with a separate v
   await expect(page.locator('.standing')).toContainText('#57 of 12,450')
   await expect(page.locator('.standing strong')).toHaveText('Top 0.5%')
   await expect(page.locator('.outside.mine')).toContainText('57')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(page.locator('#accept')).toBeInViewport({ ratio: 0.99 })
+  await expect(page.locator('#close')).toBeInViewport({ ratio: 0.99 })
   await page.getByRole('button', { name: 'Personal', exact: true }).click()
   await expect(page.locator('#personal')).toBeVisible()
   expect(reads).toBe(2)
+})
+
+test('Daily results stay private until confirmed, with independent ranks and a shared nickname', async ({
+  page,
+}) => {
+  const day = '2026-12-19'
+  const calls: string[] = []
+  let name: string | null = 'Blitz'
+  let published = false
+  const rows = () => (published ? [{ ...score, mine: true, name, rank: 7, total: 80 }] : [])
+  const daily = () => ({
+    day,
+    name,
+    rows: rows(),
+    pending: published ? undefined : { id, score: 3 },
+  })
+  await page.route('**/api/**', (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const body = req.postDataJSON()
+    if (path === '/api/sessions')
+      return route.fulfill({
+        status: 201,
+        json: { id, token, seed: 781, alias: name, version: body.version },
+      })
+    if (path === '/api/sessions/finish') return route.fulfill({ json: score })
+    calls.push(path)
+    expect(req.headers().authorization).toBe('Bearer ' + token)
+    if (path === '/api/leaderboard/daily') return route.fulfill({ json: daily() })
+    if (path === '/api/daily/post') {
+      expect(body).toEqual({ day, id, name: 'Bishop' })
+      name = body.name
+      published = true
+      return route.fulfill({ json: daily() })
+    }
+    if (path === '/api/leaderboard/profile') {
+      name = body.name
+      if (name === null) published = false
+    }
+    return route.fulfill({ json: { today: [], all: [], name } })
+  })
+  await finishPlay(page)
+  await page.locator('#scores').click()
+  expect(calls).toEqual([])
+  const dailyTab = page.getByRole('button', { name: 'Daily', exact: true })
+  await dailyTab.click()
+  await expect(page.locator('.boardNote span')).toContainText('19 Dec 2026')
+  await page.locator('.postDaily').click()
+  await expect(page.locator('#publicName')).toHaveValue('Blitz')
+  await expect(page.locator('#nameInfo')).toContainText(day)
+  await page.locator('#cancelName').click()
+  expect(calls).toEqual(['/api/leaderboard/daily'])
+  await page.locator('.postDaily').click()
+  await page.locator('#publicName').fill('Bishop')
+  await page.locator('#saveName').click()
+  await expect(page.locator('.standing')).toContainText('#7 of 80')
+  await expect(page.locator('.standing strong')).toHaveText('Top 8.8%')
+  await expect(page.locator('.mine bdi')).toHaveText('Bishop')
+  await expect(page.locator('.postDaily')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+  await expect(page.locator('#world')).toContainText('No scores yet')
+  await page.locator('#close').click()
+  await expect(page.locator('#summary')).toContainText('Verified · Bishop')
+  await page.locator('#rankScore').click()
+  await expect(page.locator('#publicName')).toHaveValue('Bishop')
+  await page.locator('#cancelName').click()
+  await page.locator('#scores').click()
+  await dailyTab.click()
+  await page.locator('.boardNote button').click()
+  await page.locator('#publicName').fill('Knight')
+  await page.locator('#saveName').click()
+  await expect(page.locator('.mine bdi')).toHaveText('Knight')
+  await page.locator('.boardNote button').click()
+  await page.locator('#withdraw').click()
+  await page.locator('#saveName').click()
+  await expect(page.locator('.postDaily')).toBeVisible()
+  await expect(page.locator('.mine')).toHaveCount(0)
+  expect(calls.filter((c) => c === '/api/daily/post')).toHaveLength(1)
 })

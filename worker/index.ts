@@ -1,4 +1,4 @@
-import { leaderboard } from './leaderboard.ts'
+import { dailyLeaderboard, leaderboard } from './leaderboard.ts'
 import type { D1Database, RateLimit } from '@cloudflare/workers-types'
 import { type Score, validScore } from '../src/score.ts'
 import { session } from './sessions.ts'
@@ -22,9 +22,15 @@ const boardRoutes = new Set([
   '/api/leaderboard/post',
   '/api/leaderboard/profile',
 ])
-const dailyRoutes = new Set(['/api/daily/status', '/api/daily/start', '/api/daily/finish'])
+const dailyRoutes = new Set([
+  '/api/daily/post',
+  '/api/daily/status',
+  '/api/daily/start',
+  '/api/daily/finish',
+])
 const routes = new Set([
   ...dailyRoutes,
+  '/api/leaderboard/daily',
   ...boardRoutes,
   '/api/results',
   '/api/sessions',
@@ -47,9 +53,18 @@ async function post(request: Request, env: Env, path: string) {
   const body = await request.json().catch(() => null)
   if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400)
   if (legacy) return isScore(body) ? publish(body, env) : reply(400)
-  if (boardRoutes.has(path))
-    return leaderboard(env.RESULTS, path, request.headers.get('Authorization'), body)
-  return session(env.RESULTS, path, request.headers.get('Authorization'), body, Date.now())
+  return dispatch(request, env, path, body)
+}
+
+function dispatch(request: Request, env: Env, path: string, body: Record<string, unknown>) {
+  const auth = request.headers.get('Authorization')
+  if (path === '/api/leaderboard/daily' || path === '/api/daily/post') {
+    // The mirror can read the public Daily table but has its own Play profile.
+    const viewer = request.headers.get('Origin') === 'https://blitz.fortemate.com' ? auth : null
+    return dailyLeaderboard(env.RESULTS, path, viewer, body)
+  }
+  if (boardRoutes.has(path)) return leaderboard(env.RESULTS, path, auth, body)
+  return session(env.RESULTS, path, auth, body, Date.now())
 }
 
 async function api(request: Request, env: Env, path: string) {

@@ -1,10 +1,25 @@
 import './leaderboard.css'
 import { efficiency } from './score.ts'
-import { standings, standalone, type Proof } from './online.ts'
-import { publicName, topShare, type Place, type Standings } from './standings.ts'
+import { DailyBoardClosed, dailyStandings, standings, standalone, type Proof } from './online.ts'
+import {
+  publicName,
+  topShare,
+  type Place,
+  type Standings,
+  type DailyStandings,
+} from './standings.ts'
+
+// A challenge stays open through the UTC day after its start.
+const closesAt = (day: string) => Date.parse(day) + 2 * 86_400_000
 
 type Changed = (data: Standings) => void
-type Period = 'today' | 'all'
+type Period = 'today' | 'all' | 'daily'
+const labels = { today: 'Today', all: 'All time', daily: 'Daily Challenge' }
+const footnotes = {
+  today: 'Best per player · Resets at midnight UTC',
+  all: 'Best verified score per player',
+  daily: 'Daily Challenge · First attempt only · Resets at midnight UTC',
+}
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.querySelector<T>(id)!
 const editor = $<HTMLDialogElement>('#nameDialog')
 const field = $<HTMLInputElement>('#publicName')
@@ -12,17 +27,29 @@ const save = $<HTMLButtonElement>('#saveName')
 const withdraw = $<HTMLButtonElement>('#withdraw')
 
 export function editName(name: string, changed: Changed, entry?: { proof: Proof; score: number }) {
+  nameDialog(name, changed, (value) => standings({ name: value, proof: entry?.proof }), entry)
+}
+
+function nameDialog<T>(
+  name: string,
+  changed: (data: T) => void,
+  submit: (value: string | null) => Promise<T>,
+  entry?: { score: number; day?: string; onClosed?: () => void },
+) {
   let leaving = false
   const status = $('#nameStatus')
   const description = $('#nameInfo')
   const title = $('#nameTitle')
   const cancel = $<HTMLButtonElement>('#cancelName')
   title.textContent = entry ? 'Post score' : 'Edit nickname'
+  const round = entry?.day ? ' Daily Challenge score for ' + entry.day : ' round'
   description.textContent = entry
     ? 'Post your ' +
       entry.score +
-      '-point round publicly. Your best score counts on each board. Changing your name updates all your entries.'
-    : 'This name appears on both public leaderboards. Your shared links stay anonymous.'
+      '-point' +
+      round +
+      ' publicly. Changing your name updates all your entries.'
+    : 'This name appears on all public leaderboards. Your shared links stay anonymous.'
   save.textContent = entry ? 'Post score' : 'Save name'
   withdraw.hidden = !!entry
   $('#nameField').hidden = false
@@ -57,10 +84,15 @@ export function editName(name: string, changed: Changed, entry?: { proof: Proof;
     busy(true)
     status.textContent = 'Saving…'
     try {
-      const updated = await standings({ name: leaving ? null : value, proof: entry?.proof })
+      const updated = await submit(leaving ? null : value)
       editor.close()
       changed(updated)
     } catch (error) {
+      if (error instanceof DailyBoardClosed && entry?.onClosed) {
+        editor.close()
+        entry.onClosed()
+        return
+      }
       status.textContent = error instanceof Error ? error.message : 'Could not save. Try again.'
       busy(false)
       if (!leaving) field.focus()
@@ -93,8 +125,13 @@ function appendPlace(body: HTMLTableSectionElement, row: Place) {
   tr.insertCell().textContent = String(row.score)
 }
 
-function render(panel: HTMLElement, data: Standings, period: Period, edit: () => void) {
-  const rows = data[period]
+function render(
+  panel: HTMLElement,
+  rows: Place[],
+  name: string | null,
+  period: Period,
+  edit: () => void,
+) {
   panel.innerHTML = `
     <div class="boardNote"><span></span><button type="button">Edit nickname</button></div>
     <div class="leadersList" tabindex="0">
@@ -116,71 +153,144 @@ function render(panel: HTMLElement, data: Standings, period: Period, edit: () =>
     panel.querySelector('.boardNote')!.after(standing)
   }
   const button = panel.querySelector('button')!
-  button.hidden = !data.name
+  button.hidden = !name
   button.onclick = edit
   const list = panel.querySelector<HTMLElement>('.leadersList')!
-  const label = period === 'today' ? 'Today' : 'All time'
+  const label = labels[period]
   list.querySelector('table')!.setAttribute('aria-label', label + ' leaderboard')
   if (rows.length) {
     const body = list.querySelector('tbody')!
     for (const row of rows) appendPlace(body, row)
     if (rows.length > 20) body.rows[20].classList.add('outside')
   } else {
-    list.innerHTML = '<p>No scores yet. Verify your moves online to post the first one!</p>'
+    list.innerHTML =
+      period === 'daily'
+        ? '<p>No public scores yet. Only verified Daily scores count.</p>'
+        : '<p>No scores yet. Verify your moves online to post the first one!</p>'
   }
   const note = document.createElement('small')
-  note.textContent =
-    period === 'today'
-      ? 'Best per player · Resets at midnight UTC'
-      : 'Best verified score per player'
+  note.textContent = footnotes[period]
   panel.append(note)
+}
+
+function renderDaily(
+  panel: HTMLElement,
+  data: DailyStandings,
+  edit: () => void,
+  posted: (next: DailyStandings) => void,
+  onClosed: () => void,
+) {
+  const { day, rows, name, pending } = data
+  render(panel, rows, name, 'daily', edit)
+  const date = new Date(day).toLocaleDateString('en-GB', { timeZone: 'UTC', dateStyle: 'medium' })
+  panel.querySelector('.boardNote span')!.textContent = date + ' · UTC'
+  if (!pending) return
+  const empty = panel.querySelector('.leadersList p')
+  if (empty) empty.textContent = 'Your score is private. Be the first to post for this challenge!'
+  const post = document.createElement('button')
+  post.className = 'postDaily'
+  post.textContent =
+    'Post ' + pending.score + (pending.score === 1 ? ' point' : ' points') + ' to Daily'
+  post.onclick = () =>
+    nameDialog(
+      name ?? 'Rook-' + crypto.randomUUID().slice(0, 8),
+      posted,
+      (value) => dailyStandings(day, { id: pending.id, name: value! }),
+      { day, score: pending.score, onClosed },
+    )
+  panel.querySelector('.leadersList')!.before(post)
 }
 
 export function addBoards(
   personal: HTMLElement,
-  changed: Changed,
+  changed: (data: Standings | DailyStandings) => void,
   global: boolean,
   initial?: Standings,
+  day?: string,
 ) {
   if (standalone) return
   const choices = document.createElement('div')
   choices.className = 'periods'
   choices.setAttribute('role', 'group')
   choices.setAttribute('aria-label', 'Leaderboard period')
-  choices.innerHTML = '<button>Personal</button><button>Today</button><button>All time</button>'
+  choices.innerHTML =
+    '<button>Personal</button><button>Today</button><button>All time</button><button>Daily</button>'
   personal.before(choices)
   const panel = document.createElement('div')
   panel.id = 'world'
   panel.setAttribute('aria-live', 'polite')
   personal.after(panel)
   let current: 'personal' | Period = 'personal'
+  const now = Date.now()
+  let selectedDay = day && Date.parse(day) <= now && now < closesAt(day) ? day : undefined
+  let request = 0
+  let expiry = 0
+  personal.closest('dialog')?.addEventListener(
+    'close',
+    () => {
+      clearTimeout(expiry)
+      request++
+    },
+    { once: true },
+  )
   let snapshot = initial
-  let loading = false
   const buttons = choices.querySelectorAll('button')
-  const periods = ['personal', 'today', 'all'] as const
-  function refresh() {
-    if (!snapshot || current === 'personal') return
-    render(panel, snapshot, current, () =>
-      editName(snapshot!.name!, (updated) => {
-        snapshot = updated
-        changed(updated)
-        refresh()
-      }),
+  const periods = ['personal', 'today', 'all', 'daily'] as const
+  function edit(name: string | null) {
+    if (!name) return
+    editName(name, (updated) => {
+      snapshot = updated
+      changed(updated)
+      void load()
+    })
+  }
+  function closed() {
+    clearTimeout(expiry)
+    selectedDay = undefined
+    panel.innerHTML =
+      '<p>This Daily leaderboard has closed.</p><button class="reloadScores">Open today’s Daily leaderboard</button>'
+    panel.querySelector('button')!.onclick = load
+  }
+  function displayDaily(data: DailyStandings) {
+    clearTimeout(expiry)
+    const remaining = closesAt(data.day) - Date.now()
+    if (selectedDay && remaining <= 0) return closed()
+    if (remaining > 0 && remaining <= 2 * 86_400_000) expiry = window.setTimeout(closed, remaining)
+    renderDaily(
+      panel,
+      data,
+      () => edit(data.name),
+      (next) => {
+        snapshot = undefined
+        changed(next)
+        displayDaily(next)
+      },
+      closed,
     )
   }
   async function load() {
-    if (loading) return
-    loading = true
+    clearTimeout(expiry)
+    const revision = ++request
+    const period = current
+    if (period === 'personal') return
     panel.textContent = 'Loading scores…'
     try {
-      snapshot = await standings()
-      refresh()
-    } catch {
+      if (period === 'daily') {
+        if (selectedDay && Date.now() >= closesAt(selectedDay)) return closed()
+        const data = await dailyStandings(selectedDay)
+        if (revision === request) displayDaily(data)
+        return
+      }
+      const data = snapshot ?? (await standings())
+      if (revision !== request) return
+      snapshot = data
+      render(panel, data[period], data.name, period, () => edit(data.name))
+    } catch (error) {
+      if (revision !== request) return
+      if (error instanceof DailyBoardClosed) return closed()
       panel.innerHTML =
         '<p>Could not load scores.</p><button class="reloadScores">Try again</button>'
       panel.querySelector('button')!.onclick = load
-    } finally {
-      loading = false
     }
   }
   function select(period: typeof current) {
@@ -189,14 +299,12 @@ export function addBoards(
       button.setAttribute('aria-pressed', String(periods[i] === current))
     personal.hidden = current !== 'personal'
     panel.hidden = !personal.hidden
-    if (!panel.hidden) {
-      if (snapshot) refresh()
-      else void load()
-    }
+    void load()
   }
   buttons.forEach((button, i) => {
     button.onclick = () => select(periods[i])
   })
   const preferred = initial && !initial.today.some((row) => row.mine) ? 'all' : 'today'
-  select(global ? preferred : 'personal')
+  if (day) select('daily')
+  else select(global ? preferred : 'personal')
 }

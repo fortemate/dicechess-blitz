@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { setup, applyDistribution } from './setup.mjs'
-import { leaderboard } from '../worker/leaderboard.ts'
+import { dailyLeaderboard, leaderboard } from '../worker/leaderboard.ts'
 import { replayVersion as version } from '../scripts/version.ts'
 import { recordedGame } from '../src/recorded.ts'
 import { winningLines } from '../src/rules.ts'
@@ -247,12 +247,13 @@ test('personal rank reads score groups even for the last player on large boards'
     async batch(statements) {
       const results = await db.batch(statements)
       const reads = results.reduce((n, r) => n + r.meta.rows_read, 0)
-      t.diagnostic('Both boards and profile read ' + reads + ' rows')
+      t.diagnostic(statements.length + ' queries read ' + reads + ' rows')
       assert.ok(reads < 250, 'lookup should scale with distinct scores')
       return results
     },
   }
   for (const size of [1000, 10000]) {
+    t.diagnostic(size + ' players')
     const day = Math.floor(Date.now() / 86400000)
     await db
       .prepare(
@@ -266,7 +267,7 @@ test('personal rank reads score groups even for the last player on large boards'
         "INSERT OR IGNORE INTO leaderboard_names SELECT id,id,id FROM players WHERE id LIKE 'p%'",
       )
       .run()
-    for (const period of [0, day]) {
+    for (const period of [0, day, -day]) {
       await db
         .prepare(
           `WITH scores AS (SELECT player_id,2+CAST(substr(player_id,2) AS INTEGER)%18 AS k
@@ -276,9 +277,22 @@ test('personal rank reads score groups even for the last player on large boards'
         .bind(period)
         .run()
     }
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO leaderboard_bests
+      SELECT ?,player_id,3,1,1,0,1 FROM leaderboard_names WHERE name='Me'`,
+      )
+      .bind(-day)
+      .run()
+    const daily = await dailyLeaderboard(
+      measured,
+      '/api/leaderboard/daily',
+      'Bearer ' + me.token,
+      {},
+    )
     const response = await leaderboard(measured, '/api/leaderboard', 'Bearer ' + me.token, {})
     const { today, all } = await response.json()
-    for (const rows of [today, all]) {
+    for (const rows of [today, all, (await daily.json()).rows]) {
       assert.equal(rows.at(-1).rank, size)
       assert.equal(rows.at(-1).total, size)
       assert.equal(rows[19].rank, 1)
