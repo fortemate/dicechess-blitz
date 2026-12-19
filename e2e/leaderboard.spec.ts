@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
-const score = { score: 3, kings: 1, perfect: 1, skipped: 1 }
+const score = { score: 3, kings: 1, perfect: 1, skipped: 0 }
 
 test('a verified score stays private until posting, with rename and confirmed withdrawal', async ({
   page,
@@ -15,7 +15,7 @@ test('a verified score stays private until posting, with rename and confirmed wi
     if (path === '/api/sessions')
       return route.fulfill({
         status: 201,
-        json: { id, token, seed: 0, alias: 'Rook-12345678', version: data.version },
+        json: { id, token, seed: 781, alias: 'Rook-12345678', version: data.version },
       })
     if (path === '/api/sessions/finish') return route.fulfill({ json: score })
     calls.push([path, data, req.headers().authorization])
@@ -33,7 +33,6 @@ test('a verified score stays private until posting, with rename and confirmed wi
   await page.clock.install()
   await page.goto('/')
   await page.locator('#start').click()
-  await page.locator('#skip').click()
   for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
   await page.clock.fastForward(60100)
   await expect(page.locator('#rankScore')).toBeVisible()

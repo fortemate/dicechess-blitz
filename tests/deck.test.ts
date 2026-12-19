@@ -34,42 +34,38 @@ test('fixed difficulty progression with fresh positions across four runs', () =>
     assert.ok(catalog.direct.includes(deck[0]))
     const counts = (block: string[]) =>
       Object.values(catalog).map((pool) => block.filter((p) => pool.includes(p)).length)
-    assert.deepEqual(counts(deck), [12, 13, 2, 3])
-    const blocks = Array.from({ length: 6 }, (_, i) => counts(deck.slice(5 * i, 5 * i + 5)))
-    assert.deepEqual(
-      blocks.map(([easy]) => easy),
-      [4, 3, 2, 2, 1, 0],
-    )
-    assert.deepEqual(
-      blocks.map(([, , narrow, triple]) => narrow + triple),
-      [0, 0, 1, 1, 1, 2],
-    )
+    assert.deepEqual(counts(deck.slice(0, 10)), [5, 4, 0, 1])
+    assert.deepEqual(counts(deck.slice(10, 20)), [3, 4, 1, 2])
+    assert.deepEqual(counts(deck.slice(20)), [3, 3, 1, 3])
+    const triples = deck.flatMap((p, i) => (catalog.triple.includes(p) ? [i + 1] : []))
+    assert.deepEqual(triples, [8, 13, 18, 23, 27, 30])
+    for (const index of triples) assert.ok(catalog.direct.includes(deck[index] ?? draw(index)))
     history.push(...deck)
   }
 })
 
-test('each ten captures after the first thirty follow the same wave, even after recycling', () => {
+test('each ten captures after the first twenty follow the same wave, even after recycling', () => {
   const draw = createDraw(puzzles, () => 1 - Number.EPSILON)
   const pool = (p: string) => Object.entries(catalog).find(([, tier]) => tier.includes(p))?.[0]
   assert.equal(draw(0), catalog.direct.at(-1))
   // Each wave draws one narrow puzzle. Play through its first refill.
   const narrow = new Set<string>()
   for (let wave = 0; wave <= catalog.narrow.length; wave++) {
-    const block = Array.from({ length: 10 }, (_, i) => draw(30 + wave * 10 + i))
+    const block = Array.from({ length: 10 }, (_, i) => draw(20 + wave * 10 + i))
     assert.deepEqual(block.map(pool), [
       'direct',
       'double',
-      'narrow',
-      'double',
+      'triple',
       'direct',
+      'narrow',
       'double',
       'triple',
       'direct',
       'double',
       'triple',
     ])
-    assert.equal(narrow.has(block[2]), wave === catalog.narrow.length)
-    narrow.add(block[2])
+    assert.equal(narrow.has(block[4]), wave === catalog.narrow.length)
+    narrow.add(block[4])
   }
 })
 
@@ -77,8 +73,8 @@ test('each tier is exhausted before repeating and the refill changes the board',
   for (const [index, tier] of [
     [0, catalog.direct],
     [4, catalog.double],
-    [12, catalog.narrow],
-    [17, catalog.triple],
+    [15, catalog.narrow],
+    [7, catalog.triple],
   ] as const) {
     const draw = createDraw(tier.slice(1), () => 0)
     const cycle = Array.from({ length: tier.length }, () => draw(index))

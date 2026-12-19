@@ -21,15 +21,14 @@ for (const booth of [false, true]) {
       }
       for (let i = 0; i < 30; i++) await solve(page)
       await expect(page.locator('#points')).toHaveText('90')
-      await page.locator('#skip').click()
-      await expect(page.locator('#hint')).toContainText('Same difficulty')
+      await expect(page.locator('#skip')).toHaveCount(0)
       await solve(page)
       await expect(page.locator('#points')).toHaveText('93')
       await expect(page.locator('#finish')).toBeHidden()
       await page.clock.fastForward(60100)
       await expect(page.locator('#share')).toBeHidden()
       await expect(page.locator('#finalScore')).toHaveText('93')
-      await expect(page.locator('#summary')).toContainText('1 skipped')
+      await expect(page.locator('#summary')).not.toContainText('skipped')
       await page.reload()
       if (booth) {
         await page.locator('#booth').click()

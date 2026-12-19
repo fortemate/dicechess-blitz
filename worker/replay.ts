@@ -8,7 +8,6 @@ export function replay(next: (kings: number) => PuzzleTree, actions: readonly st
   let score = 0
   let kings = 0
   let perfect = 0
-  let skipped = 0
 
   let puzzle = next(kings)
   let current: Tree = puzzle.moves
@@ -21,12 +20,6 @@ export function replay(next: (kings: number) => PuzzleTree, actions: readonly st
 
   for (const action of actions) {
     if (action === 'reset') {
-      reset()
-      continue
-    }
-    if (action === 'skip') {
-      skipped++
-      puzzle = next(kings)
       reset()
       continue
     }
@@ -47,5 +40,5 @@ export function replay(next: (kings: number) => PuzzleTree, actions: readonly st
     }
   }
 
-  return { score, kings, perfect, skipped }
+  return { score, kings, perfect, skipped: 0 }
 }

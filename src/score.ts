@@ -8,6 +8,7 @@ export type Score = {
   score: number
   kings: number
   perfect: number
+  // Older records and shared cards can have skips. New games always report zero.
   skipped: number
 }
 export function efficiency({ score, kings }: Pick<Score, 'score' | 'kings'>) {

@@ -33,6 +33,7 @@ test('both hosts can publish a minimal anonymous card and expired links are unav
   assert.equal(page.status, 200)
   const html = await page.text()
   assert.match(html, /41 points/)
+  assert.match(html, /2 skipped/)
   assert.match(html, /14 kings · 13 perfect · 98% efficiency/)
   assert.match(html, /Unverified/)
   const game = await readFile('dist/index.html', 'utf8')

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
 const link = '7df5bf0b-285f-4be4-a181-96bc9b394972'
-const session = { id, token, seed: 0, alias: 'Rook-12345678' }
+const session = { id, token, seed: 781, alias: 'Rook-12345678' }
 
 test('one tap starts play and the buzzer sends actions, verifies a retry and shares only on request', async ({
   page,
@@ -22,7 +22,7 @@ test('one tap starts play and the buzzer sends actions, verifies a retry and sha
       return route.fulfill({ status: 201, json: { ...session, version: data.version } })
     if (path === '/api/sessions/finish') {
       if (events.length === 2) return route.abort()
-      return route.fulfill({ json: { score: 3, kings: 1, perfect: 1, skipped: 1 } })
+      return route.fulfill({ json: { score: 3, kings: 1, perfect: 1, skipped: 0 } })
     }
     return route.fulfill({ status: 201, json: { id: link } })
   })
@@ -32,18 +32,17 @@ test('one tap starts play and the buzzer sends actions, verifies a retry and sha
   await expect(page.locator('#privacy')).toContainText('privately')
   expect(events).toHaveLength(0)
   await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await page.locator('#skip').click()
   await page.locator('#retry').click()
   for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
   expect(events).toEqual(['/api/sessions'])
   await page.clock.fastForward(60100)
-  await expect(page.locator('#summary')).toContainText('Verified · Rook-12345678')
+  await expect(page.locator('#summary')).toHaveText('Verified · Rook-12345678')
   await expect(page.locator('#summary')).toHaveAttribute('aria-live', 'polite')
   await expect(page.locator('#again')).toBeFocused()
   expect(events).toEqual(['/api/sessions', '/api/sessions/finish', '/api/sessions/finish'])
   expect(bodies[1]).toEqual({
     id,
-    events: ['skip', 'reset', 'f3f7'].map((move) => [expect.any(Number), move]),
+    events: ['reset', 'f3f7'].map((move) => [expect.any(Number), move]),
   })
   expect(bodies[2]).toEqual(bodies[1])
   await page.locator('#share').click()
@@ -111,8 +110,8 @@ test('slow start falls back once, ignores late credentials and leaves a full min
   await expect(page.locator('#run')).toBeVisible({ timeout: 3000 })
   release()
   await expect(page.locator('#clock')).toHaveText('1:00')
-  await page.locator('#skip').click()
-  await expect(page.locator('#hint')).toContainText('Skipped')
+  await page.locator('#retry').click()
+  await expect(page.locator('#hint')).toContainText('Position reset')
   expect(await page.evaluate(() => localStorage.getItem('fortemate.blitz.player-1'))).toBeNull()
   expect(requests).toEqual(['/api/sessions'])
 })

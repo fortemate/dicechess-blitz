@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { homeExample, puzzles } from '../src/puzzles.ts'
+import { solve } from './solve.ts'
 import { cells, winningLines } from '../src/rules.ts'
 
 const puzzleByBoard = new Map(puzzles.map((dfen) => [cells(dfen).join(''), dfen]))
@@ -12,7 +13,7 @@ async function useFirstDraw(page: Page) {
     Math.random = () => 0
   })
 }
-test('capture, reset, skip, expiry, leaderboard and replay', async ({ page }, info) => {
+test('capture, reset, expiry, leaderboard and replay', async ({ page }, info) => {
   await useFirstDraw(page)
   await page.clock.install()
   await page.goto('/')
@@ -30,9 +31,9 @@ test('capture, reset, skip, expiry, leaderboard and replay', async ({ page }, in
   await press('[data-square=g3]')
   await press('[data-square=c7]')
   await expect(page.locator('#points')).toHaveText('6')
-  await press('#skip')
+  await expect(page.locator('#skip')).toHaveCount(0)
   await page.clock.fastForward(60001)
-  await expect(page.locator('#summary')).toContainText('1 skipped')
+  await expect(page.locator('#summary')).not.toContainText('skipped')
   await expect(page.locator('#finalScore')).toHaveText('6')
   await expect(page.locator('.stats dd')).toHaveText(['2', '2', '100%'])
   await press('#again')
@@ -180,7 +181,7 @@ test('mixed captures, points and original kings-only records stay distinct after
   for (const [squares, award] of [
     ['b3 b4 c2 a1 f3 f7', '+1'],
     ['b3 a1 g3 c7', '+2'],
-    ['e5 g6', '+3'],
+    ['e5 c4 e2 e7', '+3'],
   ]) {
     for (const sq of squares.split(' ')) await page.locator('[data-square=' + sq + ']').click()
     await expect(page.locator('#flash')).toHaveText(award)
@@ -242,7 +243,8 @@ test('random dice follow the actual deck on replay and reload', async ({ page })
   const second = await layout(page)
   expect(second).not.toBe(first)
   expect(await readDice()).toBe(diceFor(second))
-  await page.locator('#skip').click()
+  await solve(page)
+  expect(await layout(page)).not.toBe(second)
   expect(await readDice()).toBe(diceFor(await layout(page)))
   await page.reload()
   await expectExample(page)

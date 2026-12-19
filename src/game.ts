@@ -10,7 +10,7 @@ export type Result = Score & {
 }
 
 export class Game {
-  skipped = 0
+  readonly skipped = 0
   score = 0
   kings = 0
   perfect = 0
@@ -49,12 +49,6 @@ export class Game {
   private advance() {
     this.opening = this.turn = position(this.draw(this.kings))
     this.moves = 0
-  }
-  skip(now: number) {
-    if (this.closed(now)) return
-    this.journal?.push([Math.floor(now - this.start), 'skip'])
-    this.skipped++
-    this.advance()
   }
   retry(now: number) {
     if (this.closed(now)) return

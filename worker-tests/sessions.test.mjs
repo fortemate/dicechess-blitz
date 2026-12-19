@@ -50,7 +50,7 @@ test('replays a browser journal, retains the profile and shares only by explicit
   assert.equal(player.credential_hash.length, 64)
   assert.ok(!JSON.stringify(player).includes(run.token))
   const { game, actions } = recordedGame(0, run.seed)
-  game.skip(1)
+  game.retry(1)
   for (let i = 1; i <= 38; i++) {
     const line = winningLines(game.turn.dfen)[0]
     for (const move of line) game.play(move, i * 1000)
@@ -71,6 +71,7 @@ test('replays a browser journal, retains the profile and shares only by explicit
   const url = site + '/r/' + link.id
   const html = await (await mf.dispatchFetch(url)).text()
   assert.match(html, /Moves and score verified/)
+  assert.doesNotMatch(html, /skipped/)
   assert.ok(html.includes(score + ' points'))
   for (const secret of [run.token, run.id, run.alias, player.id, player.credential_hash])
     assert.ok(!html.includes(secret))
@@ -102,15 +103,16 @@ test('rejects early, late, stale, forged and cross-profile requests', async (t) 
   )
   for (const log of [
     [[1, 'a1a1']],
-    [[60000, 'skip']],
+    [[1, 'skip']],
+    [[60000, 'reset']],
     [
-      [3, 'skip'],
+      [3, 'reset'],
       [2, 'reset'],
     ],
   ]) {
     assert.equal((await finish(run, log)).status, 422)
   }
-  assert.equal((await finish(run, Array(5000).fill([0, 'skip']))).status, 413)
+  assert.equal((await finish(run, Array(5000).fill([0, 'reset']))).status, 413)
   assert.equal((await finish(run, [])).status, 200)
   assert.equal((await publish(stolen)).status, 404)
   await age(other.id)
@@ -122,12 +124,15 @@ test('two competing submissions produce a single immutable score and retries ret
   const { begin, finish, age, db } = await sessions(t)
   const run = await begin()
   await age(run.id)
-  const logs = [[], [[100, 'skip']]]
+  const { game, actions } = recordedGame(0, run.seed)
+  for (const move of winningLines(game.turn.dfen)[0]) game.play(move, 100)
+  const logs = [[], actions]
   const responses = await Promise.all(logs.map((log) => finish(run, log)))
   const winner = responses.findIndex((r) => r.status === 200)
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409])
   const score = await responses[winner].json()
-  assert.equal(score.skipped, winner)
+  assert.equal(score.kings, winner)
+  assert.equal(score.skipped, 0)
   await age(run.id, 80000)
   const retry = await finish(run, logs[winner])
   assert.deepEqual(await retry.json(), score)
