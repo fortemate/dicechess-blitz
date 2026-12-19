@@ -109,3 +109,12 @@ test('a capture and a missed roll lead to the same next board and dice', () => {
   assert.equal(b.play('d6e6', 400), 'capture')
   assert.equal(a.turn.dfen, b.turn.dfen)
 })
+
+test('each tier must offer an alternative when the pool refills', () => {
+  for (const tier of Object.keys(tinyPool)) {
+    for (const entries of [[], [10], [10, 10]]) {
+      const pools = { ...tinyPool, [tier]: entries }
+      assert.throws(() => createDailySequence(challenge, pools, version), RangeError)
+    }
+  }
+})

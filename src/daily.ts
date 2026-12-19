@@ -31,6 +31,12 @@ export function createDailySequence<T>(
   }
   if (!descriptor.version.trim()) throw new RangeError('Replay version must be nonempty')
   if (descriptor.version !== playerVersion) throw new Error('Version mismatch')
+  // The draw excludes the previous board when a tier refills.
+  for (const pool of [catalog.direct, catalog.double, catalog.narrow, catalog.triple]) {
+    if (!pool.some((entry) => entry !== pool[0])) {
+      throw new RangeError('Each challenge tier needs at least two distinct entries')
+    }
+  }
   const draw = seededDraw(catalog, descriptor.seed)
   let index = 0
   return { next: () => draw(index++) }
