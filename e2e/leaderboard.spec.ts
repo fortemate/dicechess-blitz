@@ -34,7 +34,7 @@ test('a verified score stays private until posting, with rename and confirmed wi
     return route.fulfill({
       json: {
         name,
-        today: name ? [{ ...row, rank: 1, total: 3 }] : [],
+        today: name ? [{ ...row, rank: 1, total: 9 }] : [],
         all: name ? [{ ...row, rank: 2, total: 100 }] : [],
       },
     })
@@ -55,8 +55,8 @@ test('a verified score stays private until posting, with rename and confirmed wi
   await input.fill(' Конь   7 ')
   await save.click()
   await expect(page.locator('.mine bdi')).toHaveText('Конь 7')
-  await expect(page.locator('.standing')).toContainText('#1 of 3')
-  await expect(page.locator('.standing strong')).toHaveText('Top 33.4%')
+  await expect(page.locator('.standing')).toHaveText('#1 of 9')
+  await expect(page.locator('.standing strong')).toHaveCount(0)
   await page.getByRole('button', { name: 'All time', exact: true }).click()
   await expect(page.locator('.standing')).toContainText('#2 of 100')
   await expect(page.locator('.standing strong')).toHaveText('Top 2%')
@@ -64,7 +64,7 @@ test('a verified score stays private until posting, with rename and confirmed wi
   await input.fill('Sage')
   await save.click()
   await expect(page.locator('.mine bdi')).toHaveText('Sage')
-  await expect(page.locator('#summary')).toContainText('Today #1 · Top 33.4% All time #2 · Top 2%')
+  await expect(page.locator('#summary')).toHaveText('Today #1 All time #2 · Top 2%')
   await page.locator('.boardNote button').click()
   await page.locator('#withdraw').click()
   await expect(save).toHaveText('Remove my entries')
@@ -129,7 +129,8 @@ test('Daily results stay private until confirmed, with independent ranks and a s
   const calls: string[] = []
   let name: string | null = 'Blitz'
   let published = false
-  const rows = () => (published ? [{ ...score, mine: true, name, rank: 7, total: 80 }] : [])
+  let total = 9
+  const rows = () => (published ? [{ ...score, mine: true, name, rank: 7, total }] : [])
   const daily = () => ({
     day,
     name,
@@ -175,8 +176,8 @@ test('Daily results stay private until confirmed, with independent ranks and a s
   await page.locator('.postDaily').click()
   await page.locator('#publicName').fill('Bishop')
   await page.locator('#saveName').click()
-  await expect(page.locator('.standing')).toContainText('#7 of 80')
-  await expect(page.locator('.standing strong')).toHaveText('Top 8.8%')
+  await expect(page.locator('.standing')).toHaveText('#7 of 9')
+  await expect(page.locator('.standing strong')).toHaveCount(0)
   await expect(page.locator('.mine bdi')).toHaveText('Bishop')
   await expect(page.locator('.postDaily')).toHaveCount(0)
   await page.getByRole('button', { name: 'Today', exact: true }).click()
@@ -187,7 +188,10 @@ test('Daily results stay private until confirmed, with independent ranks and a s
   await expect(page.locator('#publicName')).toHaveValue('Bishop')
   await page.locator('#cancelName').click()
   await page.locator('#scores').click()
+  total = 10
   await dailyTab.click()
+  await expect(page.locator('.standing')).toContainText('#7 of 10')
+  await expect(page.locator('.standing strong')).toHaveText('Top 70%')
   await page.locator('.boardNote button').click()
   await page.locator('#publicName').fill('Knight')
   await page.locator('#saveName').click()

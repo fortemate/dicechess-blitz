@@ -104,8 +104,9 @@ Each board ranks your best posted score by points alone. Equal scores share
 a place (1, 1, 3). Earlier finishes appear first within a tie. The list shows
 20 players plus your own row if it falls outside those 20, even in a tie.
 
-Your position includes the number of players on that board and your share
-from the top. For example, #378 of 12,450 is **Top 3.1%**. We divide the
+Today, All time and Daily Challenge each show your rank and the number of
+players on that board. Once a board has at least 10 players, it also shows
+your share from the top. For example, #378 of 12,450 is **Top 3.1%**. We divide the
 shared rank by the number of players and round the percentage up to the
 next tenth. Tied players see the same percentage.
 

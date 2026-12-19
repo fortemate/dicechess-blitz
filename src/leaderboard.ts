@@ -144,10 +144,11 @@ function render(
     const standing = document.createElement('div')
     standing.className = 'standing'
     standing.textContent = '#' + own.rank.toLocaleString('en-US')
-    if (own.total) {
-      standing.append(' of ' + own.total.toLocaleString('en-US'))
+    if (own.total) standing.append(' of ' + own.total.toLocaleString('en-US'))
+    const share = topShare(own)
+    if (share) {
       const badge = document.createElement('strong')
-      badge.textContent = topShare(own)
+      badge.textContent = share
       standing.append(badge)
     }
     panel.querySelector('.boardNote')!.after(standing)
