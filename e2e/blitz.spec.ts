@@ -67,6 +67,11 @@ test('keyboard and automatic reset after a round', async ({ page }) => {
 test('Play, verification and the example board fit small screens', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const challenge = page.locator('#challenge')
+  await challenge.hover()
+  await expect(challenge).toHaveCSS('transform', 'none')
+  await expect(challenge).toHaveCSS('transition-duration', '0s')
   for (const [width, height] of [
     [320, 568],
     [640, 320],

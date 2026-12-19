@@ -23,9 +23,6 @@
   font-size: clamp(14px, 4.65cqw, 21px);
   font-weight: 900;
   letter-spacing: -0.035em;
-  transition:
-    transform 0.12s,
-    background 0.12s;
   .icon {
     grid-row: span 2;
     width: 1.45em;
@@ -40,11 +37,22 @@
 }
 #challenge:hover {
   background: #f5f0ff;
-  transform: translateY(-2px);
 }
 #challenge:active {
-  transform: translateY(3px);
   box-shadow: 0 1px var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #challenge {
+    transition:
+      transform 0.12s,
+      background 0.12s;
+  }
+  #challenge:hover {
+    transform: translateY(-2px);
+  }
+  #challenge:active {
+    transform: translateY(3px);
+  }
 }
 #dailyClose {
   position: absolute;
