@@ -108,6 +108,47 @@ test('stale dates, versions, bad credentials and extra inputs never spend an att
   assert.equal(await db.prepare('SELECT count(*) n FROM daily_attempts').first('n'), 0)
 })
 
+test('a new replay version blocks unfinished attempts but keeps finished receipts readable', async (t) => {
+  const { db, post, age } = await fixture(t)
+  const now = Date.UTC(2026, 11, 19, 12)
+  const { day, token } = await (await dailyStatus(db, null, now, version)).json()
+  const body = { day, version, requestId: crypto.randomUUID() }
+  const { id } = await (await startDaily(db, token, body, now, version)).json()
+  const preview = async (v) => (await dailyStatus(db, token, now + 1000, v)).json()
+  assert.equal((await preview(version)).state, 'started')
+  assert.equal((await startDaily(db, token, { ...body, version: 'next' }, now, 'next')).status, 409)
+  assert.deepEqual(await preview('next'), { day, version, state: 'unavailable' })
+
+  // The original Worker can still finish the run during a rolling deployment.
+  await age(id)
+  const finish = await post('daily/finish', { id, events: [] }, token)
+  assert.equal(finish.status, 200)
+  const receipt = await finish.json()
+  assert.deepEqual(await preview('next'), { day, version, id, state: 'finished', ...receipt })
+})
+
+test('Daily cleanup skips protected profiles before counting its 50 deletions', async (t) => {
+  const { db, status } = await fixture(t)
+  await db.batch([
+    db.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<105)
+      INSERT INTO players(id,credential_hash,expires_at) SELECT 'p'||i,'hash'||i,i FROM n`),
+    db.prepare(`INSERT INTO verified_runs(id,player_id,version,seed,started_ms)
+      SELECT 'run'||id,id,'v1',1,1 FROM players WHERE expires_at<=50`),
+  ])
+  const remaining = () =>
+    db
+      .prepare(
+        `SELECT count(*) AS expired, sum(expires_at>50) AS eligible
+      FROM players WHERE expires_at<=105`,
+      )
+      .first()
+  await status()
+  assert.deepEqual(await remaining(), { expired: 55, eligible: 5 })
+  await status()
+  assert.deepEqual(await remaining(), { expired: 50, eligible: 0 })
+  assert.equal(await db.prepare('SELECT count(*) n FROM verified_runs').first('n'), 50)
+})
+
 test('daily replay verifies the journal and keeps the receipt out of regular standings and sharing', async (t) => {
   const { db, post, status, claim, age } = await fixture(t)
   const regular = await (await post('sessions', { version })).json()

@@ -15,7 +15,10 @@ export function bearerHash(authorization: string | null) {
 }
 
 export function pruneProfiles(db: D1Database) {
-  return db.prepare(`DELETE FROM players WHERE id IN
-        (SELECT id FROM players WHERE expires_at < unixepoch() LIMIT 50)
-        AND NOT EXISTS (SELECT 1 FROM verified_runs WHERE player_id=players.id)`)
+  return db.prepare(`DELETE FROM players WHERE id IN (
+    SELECT p.id FROM players p
+    WHERE p.expires_at < unixepoch()
+      AND NOT EXISTS (SELECT 1 FROM verified_runs WHERE player_id=p.id)
+    ORDER BY p.expires_at LIMIT 50
+  )`)
 }

@@ -57,11 +57,12 @@ export async function dailyStatus(
     const { id, score, kings, perfect, skipped, missed } = row
     return Response.json({ ...base, state: 'finished', id, score, kings, perfect, skipped, missed })
   }
+  if (base.version !== version) return Response.json({ ...base, state: 'unavailable' })
   if (row.started_ms !== null) {
     const state = now - row.started_ms > duration + finishGrace ? 'expired' : 'started'
     return Response.json({ ...base, state })
   }
-  return Response.json({ ...base, state: base.version === version ? 'ready' : 'unavailable' })
+  return Response.json({ ...base, state: 'ready' })
 }
 
 type Claim = DailyDescriptor & {
