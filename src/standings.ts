@@ -16,7 +16,10 @@ export function publicName(input: unknown) {
   return /^[\p{L}\p{N}][\p{L}\p{N}\p{M} _-]{0,15}$/u.test(value) ? value : ''
 }
 
+const minimumPlayersForTopShare = 10
+
 // Round the rank share up to the nearest tenth, including very small shares.
 export function topShare({ rank, total }: Place) {
-  return total ? 'Top ' + Math.ceil((1000 * rank) / total) / 10 + '%' : ''
+  if (!total || total < minimumPlayersForTopShare) return ''
+  return 'Top ' + Math.ceil((1000 * rank) / total) / 10 + '%'
 }
