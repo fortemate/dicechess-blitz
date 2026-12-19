@@ -17,7 +17,11 @@ export function applyDistribution(db) {
   return migrate(db, '0004_score_distribution')
 }
 
-export async function setup(t, { legacy = false } = {}) {
+export function applyMissed(db) {
+  return migrate(db, '0005_missed')
+}
+
+export async function setup(t, { legacy = false, beforeMissed = false } = {}) {
   const dir = '.cloudflare/output/v1/workers/default'
   const config = JSON.parse(await readFile(dir + '/worker.config.json', 'utf8'))
   const { mainModule, modules } = config.manifest
@@ -37,5 +41,6 @@ export async function setup(t, { legacy = false } = {}) {
     await migrate(db, file)
   }
   if (!legacy) await applyDistribution(db)
+  if (!legacy && !beforeMissed) await applyMissed(db)
   return { mf, db }
 }

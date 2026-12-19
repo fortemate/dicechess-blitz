@@ -8,51 +8,54 @@ const tree = compileTree(homeExample)
 
 test('replay scores a 1-move solution perfectly', () => {
   const score = replay(() => tree, ['f3f7'])
-  assert.deepEqual(score, { score: 3, kings: 1, perfect: 1, skipped: 0 })
+  assert.deepEqual(score, { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 0 })
 })
 
 test('replay scores a 2-move solution with one penalty', () => {
   const score = replay(() => tree, ['b3b4', 'f3f7'])
-  assert.deepEqual(score, { score: 2, kings: 1, perfect: 0, skipped: 0 })
+  assert.deepEqual(score, { score: 2, kings: 1, perfect: 0, skipped: 0, missed: 0 })
 })
 
 test('replay scores a 3-move solution with two penalties', () => {
   const score = replay(() => tree, ['b3b4', 'c2a1', 'f3f7'])
-  assert.deepEqual(score, { score: 1, kings: 1, perfect: 0, skipped: 0 })
+  assert.deepEqual(score, { score: 1, kings: 1, perfect: 0, skipped: 0, missed: 0 })
 })
 
-test('only a capture advances the draw', () => {
+test('a miss and a capture each advance the draw exactly once', () => {
   const calls: number[] = []
   const second = compileTree(catalog.direct[1])
   const score = replay(
-    (kings) => {
-      calls.push(kings)
-      return calls.length === 2 ? second : tree
+    (attempts) => {
+      calls.push(attempts)
+      return attempts === 1 ? second : tree
     },
-    ['reset', 'f3f7', 'g3c7'],
+    ['f3f4', 'b3b4', 'c2a1', 'g3c7'],
   )
-  assert.deepEqual(score, { score: 6, kings: 2, perfect: 2, skipped: 0 })
+  assert.deepEqual(score, { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 1 })
   assert.deepEqual(calls, [0, 1, 2])
 })
 
-test('replay handles reset by returning to the puzzle root', () => {
-  const score = replay(() => tree, ['b3b4', 'reset', 'f3f7'])
-  assert.deepEqual(score, { score: 3, kings: 1, perfect: 1, skipped: 0 })
-})
-
-test('replay auto-resets on a dead end', () => {
-  const score = replay(() => tree, ['f3f4', 'b3b4', 'c2a1', 'f3f7'])
-  assert.deepEqual(score, { score: 3, kings: 1, perfect: 1, skipped: 0 })
+test('a partial journal does not count a miss', () => {
+  const score = replay(() => tree, ['f3f4', 'b3b4'])
+  assert.deepEqual(score, { score: 0, kings: 0, perfect: 0, skipped: 0, missed: 0 })
 })
 
 test('replay rejects illegal moves, spent dice and inherited keys', () => {
-  for (const actions of [['skip'], ['e2e4'], ['f3f4', 'f4f7'], ['constructor'], ['__proto__']]) {
+  for (const actions of [
+    ['skip'],
+    ['reset'],
+    ['b3b4', 'reset', 'f3f7'],
+    ['e2e4'],
+    ['f3f4', 'f4f7'],
+    ['constructor'],
+    ['__proto__'],
+  ]) {
     assert.throws(() => replay(() => tree, actions), /Invalid move/)
   }
 })
 
 test('replay does not mutate the tree', () => {
   const before = JSON.stringify(tree)
-  replay(() => tree, ['b3b4', 'reset', 'f3f7'])
+  replay(() => tree, ['b3b4', 'f3f7'])
   assert.equal(JSON.stringify(tree), before)
 })

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
-const score = { score: 3, kings: 1, perfect: 1, skipped: 0 }
+const score = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 0 }
 
 test('a verified score stays private until posting, with rename and confirmed withdrawal', async ({
   page,

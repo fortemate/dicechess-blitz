@@ -39,12 +39,10 @@ test('every serialized branch and shortest capture agrees with the client engine
   }
 })
 
-test('replay follows an actual journal across misses, resets and waves', () => {
+test('replay follows an actual journal across a miss and multiple waves', () => {
   const seed = 781 // Opens with the f3–f7 rook capture.
   const { game, actions } = recordedGame(0, seed)
   for (const move of ['f3f4', 'b3b4', 'c2a1']) game.play(move, 2)
-  game.play('f3f4', 3)
-  game.retry(4)
   for (let i = 0; i < 50; i++) {
     const wins = winningLines(game.turn.dfen).sort((a, b) => a.length - b.length)
     const line = i % 2 ? wins[0] : wins.at(-1)
@@ -52,8 +50,9 @@ test('replay follows an actual journal across misses, resets and waves', () => {
   }
   assert.equal(game.kings, 50)
   assert.equal(game.skipped, 0)
-  const { score, kings, perfect, skipped } = game
-  assert.deepEqual(verifyRun(trees, seed, actions), { score, kings, perfect, skipped })
+  assert.equal(game.missed, 1)
+  const { score, kings, perfect, skipped, missed } = game
+  assert.deepEqual(verifyRun(trees, seed, actions), { score, kings, perfect, skipped, missed })
 })
 
 test('replay handles pool refills using captures alone', () => {
@@ -70,6 +69,7 @@ test('replay handles pool refills using captures alone', () => {
     score: 120,
     kings: 40,
     perfect: 40,
+    missed: 0,
     skipped: 0,
   })
 })
@@ -81,30 +81,30 @@ test('replay rejects impossible continuations, malformed journals and out-of-rou
     [null],
     [[]],
     [[0, 'skip']],
-    [[0, 'reset', 1]],
-    [[-1, 'reset']],
-    [[0.1, 'reset']],
-    [[60000, 'reset']],
+    [[0, 'reset']],
+    [[0, 'f3f7', 1]],
+    [[-1, 'f3f7']],
+    [[0.1, 'f3f7']],
+    [[60000, 'f3f7']],
     [
-      [100, 'reset'],
-      [99, 'reset'],
+      [100, 'f3f7'],
+      [99, 'd6e6'],
     ],
     [[0, {}]],
     [[1, '__proto__']],
     [[1, 'bogus']],
     [
-      [0, 'reset'],
       [1, 'f3f4'],
       [2, 'f4f7'],
     ],
     Array(2049).fill([0, 'reset']),
   ])
     assert.throws(() => verifyRun(trees, 781, log))
-  assert.deepEqual(
-    verifyRun(trees, 781, [
-      [0, 'reset'],
-      [1, 'f3f4'],
-    ]),
-    { score: 0, kings: 0, perfect: 0, skipped: 0 },
-  )
+  assert.deepEqual(verifyRun(trees, 781, [[1, 'f3f4']]), {
+    score: 0,
+    kings: 0,
+    perfect: 0,
+    skipped: 0,
+    missed: 0,
+  })
 })

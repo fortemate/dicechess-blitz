@@ -1,7 +1,7 @@
 import { captured, position, shortestCapture, step, type Position } from './rules.ts'
 import type { Draw } from './deck.ts'
 import { capturePoints, duration, perfectPoints, validScore, type Score } from './score.ts'
-export { duration, efficiency, perfectPoints } from './score.ts'
+export { accuracy, duration, efficiency, perfectPoints } from './score.ts'
 
 export type Action = [milliseconds: number, move: string]
 export type Result = Score & {
@@ -11,13 +11,14 @@ export type Result = Score & {
 
 export class Game {
   readonly skipped = 0
+  missed = 0
   score = 0
   kings = 0
   perfect = 0
   private opening: Position
   private moves = 0
   turn: Position
-  result?: Result
+  result?: Result & { missed: number }
   readonly start: number
   private readonly draw: Draw
   private readonly journal?: Action[]
@@ -40,6 +41,7 @@ export class Game {
         kings: this.kings,
         perfect: this.perfect,
         skipped: this.skipped,
+        missed: this.missed,
         elapsed: duration,
         reason: 'time',
       }
@@ -47,16 +49,7 @@ export class Game {
     return Boolean(this.result)
   }
   private advance() {
-    this.opening = this.turn = position(this.draw(this.kings))
-    this.moves = 0
-  }
-  retry(now: number) {
-    if (this.closed(now)) return
-    this.journal?.push([Math.floor(now - this.start), 'reset'])
-    this.reset()
-  }
-  private reset() {
-    this.turn = this.opening
+    this.opening = this.turn = position(this.draw(this.kings + this.missed))
     this.moves = 0
   }
   play(uci: string, now: number) {
@@ -73,7 +66,8 @@ export class Game {
       return 'capture'
     }
     if (!Object.keys(this.turn.moves).length) {
-      this.reset()
+      this.missed++
+      this.advance()
       return 'miss'
     }
     return 'move'

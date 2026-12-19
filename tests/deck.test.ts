@@ -44,7 +44,7 @@ test('fixed difficulty progression with fresh positions across four runs', () =>
   }
 })
 
-test('each ten captures after the first twenty follow the same wave, even after recycling', () => {
+test('each ten attempts after the first twenty follow the same wave, even after recycling', () => {
   const draw = createDraw(puzzles, () => 1 - Number.EPSILON)
   const pool = (p: string) => Object.entries(catalog).find(([, tier]) => tier.includes(p))?.[0]
   assert.equal(draw(0), catalog.direct.at(-1))

@@ -11,7 +11,7 @@ test('seeded draw is stable across all tiers and the transition to waves', () =>
     [42, [300, 223, 1011, 1737, 1822, 1200, 1726, 782, 418, 1153, 1318, 86]],
   ] as const) {
     const next = seededDraw(catalog, seed)
-    const deck = Array.from({ length: 31 }, (_, kings) => next(kings))
+    const deck = Array.from({ length: 31 }, (_, attempts) => next(attempts))
     assert.deepEqual(
       checkpoints.map((i) => puzzles.indexOf(deck[i])),
       expected,
@@ -27,20 +27,16 @@ test('journal records only accepted player actions, with relative millisecond ti
   assert.equal(game.turn.dfen, homeExample)
   assert.throws(() => game.play('a1a1', 55))
   game.play('f3f4', 60.75)
-  game.retry(61)
-  game.play('f3f4', 65)
   game.play('b3b4', 66)
   assert.equal(game.play('c2a1', 67), 'miss')
-  assert.equal(game.turn.dfen, homeExample)
-  assert.equal(game.play('f3f7', 60050.4), 'capture')
-  game.retry(60051)
+  assert.equal(game.missed, 1)
+  assert.notEqual(game.turn.dfen, homeExample)
+  assert.equal(game.play('d6e6', 60050.4), 'capture')
   assert.equal(game.play('a1a1', 60052), 'closed')
   assert.deepEqual(actions, [
     [10, 'f3f4'],
-    [10, 'reset'],
-    [14, 'f3f4'],
     [15, 'b3b4'],
     [16, 'c2a1'],
-    [59999, 'f3f7'],
+    [59999, 'd6e6'],
   ])
 })

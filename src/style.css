@@ -57,7 +57,6 @@ nav,
 button,
 main,
 .meters,
-.actions,
 .meters small,
 #total {
   display: flex;
@@ -597,15 +596,6 @@ h2 {
   min-height: 2.6em;
   font-weight: 650;
 }
-.actions {
-  justify-content: center;
-}
-.actions button {
-  font-size: clamp(16px, 4.2cqw, 23px);
-  width: 40%;
-  height: clamp(46px, 13cqw, 64px);
-  border-radius: 14px;
-}
 #total {
   font-size: 23cqw;
   justify-content: center;
@@ -632,7 +622,8 @@ h2 {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
+  row-gap: 2cqw;
   margin: 5cqw 2cqw 7cqw;
   background: var(--paper);
   border: 2px solid;
@@ -641,12 +632,29 @@ h2 {
   padding: 3cqw 0;
 }
 .stats div {
+  grid-column: span 2;
   display: flex;
   flex-direction: column-reverse;
   gap: 1cqw;
 }
 .stats div + div {
   border-left: 2px solid #dfd7f5;
+}
+.stats div:nth-child(n + 4) {
+  grid-column: span 3;
+  border-top: 2px solid #dfd7f5;
+  padding-top: 2cqw;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5cqw;
+}
+.stats > div:nth-child(4) {
+  border-left: 0;
+}
+.stats > div:nth-child(n + 4) dd {
+  font-size: 5.6cqw;
+  color: #564182;
 }
 .stats dt {
   font-weight: 750;
@@ -873,13 +881,8 @@ summary {
     font-size: 4.2cqw;
     min-height: 1.5em;
   }
-  #run .actions {
-    position: absolute;
-    top: calc(100% + var(--size) + 60px);
-    width: 100%;
-  }
   body[data-state='run'] main {
-    padding: 24px 0 98px;
+    padding: 16px 0 32px;
     gap: 20px;
   }
   #stage > .spark {
@@ -915,11 +918,8 @@ summary {
     padding-bottom: 10px;
   }
   body[data-state='run'] main {
-    padding: 10px 0 80px;
+    padding: 10px 0 23px;
     gap: 10px;
-  }
-  #run .actions {
-    top: calc(100% + var(--size) + 34px);
   }
 }
 @media (max-width: 360px) {
@@ -938,9 +938,6 @@ summary {
   #total {
     font-size: 22cqw;
     margin: 6cqw auto;
-  }
-  body[data-state='finish'] #stage {
-    display: none;
   }
   body[data-state='run'] main {
     padding-top: 5px;
@@ -965,6 +962,12 @@ summary {
   }
 }
 @media (max-width: 800px) and (orientation: portrait) {
+  body[data-state='run'] {
+    --size: min(91vw, 52svh, 480px);
+  }
+  body[data-state='finish'] #stage {
+    display: none;
+  }
   /* Keep the controls full size and fit the illustration in the space below. */
   body[data-state='home']:has(#verification:not([hidden])) {
     height: 100svh;
@@ -1020,15 +1023,15 @@ summary {
   filter: drop-shadow(0 2cqw #35236239);
 }
 @media (max-width: 800px) and (orientation: landscape) and (min-height: 511px) {
-  body[data-state='home'] main {
+  body[data-state] main {
     flex-direction: row;
     gap: 5vw;
     padding: 20px 0;
   }
-  body[data-state='home'] #panel {
+  body[data-state] #panel {
     width: 42vw;
   }
-  body[data-state='home'] #stage {
+  body[data-state] #stage {
     --size: 44vw;
   }
 }
@@ -1127,13 +1130,6 @@ summary {
     font-size: 4.5cqw;
     min-height: 2em;
   }
-  #run .actions {
-    position: static;
-  }
-  #run .actions button {
-    height: 13cqw;
-    font-size: 5cqw;
-  }
   #total {
     font-size: 18cqw;
     margin: 3cqw auto;
@@ -1144,6 +1140,58 @@ summary {
   .stats {
     margin: 3cqw 1cqw 5cqw;
     padding: 2cqw 0;
+  }
+}
+
+@media (max-height: 540px) and (orientation: portrait) {
+  #run h2 {
+    display: none;
+  }
+  body[data-state='finish'] main {
+    padding: 6px 0;
+  }
+  #total {
+    margin: 3cqw auto;
+  }
+}
+
+@media (min-width: 801px) and (min-height: 701px) {
+  body[data-state='finish'] main {
+    padding: 12px 0 24px;
+  }
+  body[data-state='finish'] #panel {
+    width: min(41%, 56svh);
+  }
+}
+
+/* On short screens the results and replay controls share the space used by the board. */
+@media (orientation: landscape) and (max-height: 700px) {
+  body[data-state='finish'] {
+    #stage {
+      display: none;
+    }
+    main {
+      width: 96%;
+      padding: 12px 0 22px;
+    }
+    #panel {
+      width: min(94vw, 176svh, 900px);
+    }
+    #finish {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4vw;
+      align-items: center;
+    }
+    #finish > div {
+      container-type: inline-size;
+    }
+    #again {
+      min-height: 44px;
+    }
+    .stats dt {
+      font-size: max(11px, 4cqw);
+    }
   }
 }
 

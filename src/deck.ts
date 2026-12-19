@@ -1,7 +1,7 @@
 import { catalog, puzzles } from './puzzles.ts'
 import { drawFrom } from './draw.ts'
 
-export type Draw = (kings: number) => string
+export type Draw = (attempts: number) => string
 
 export function createDraw(recent: readonly string[], random = Math.random): Draw {
   return drawFrom(catalog, recent, random)
@@ -33,8 +33,8 @@ export function startDeck(): Draw {
 
   history.push([])
   if (history.length > memory) history.shift()
-  return (kings) => {
-    const puzzle = draw(kings)
+  return (attempts) => {
+    const puzzle = draw(attempts)
     if (seen.has(puzzle)) return puzzle
     seen.add(puzzle)
     history[history.length - 1] = [...seen]

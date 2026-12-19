@@ -22,7 +22,7 @@ test('one tap starts play and the buzzer sends actions, verifies a retry and sha
       return route.fulfill({ status: 201, json: { ...session, version: data.version } })
     if (path === '/api/sessions/finish') {
       if (events.length === 2) return route.abort()
-      return route.fulfill({ json: { score: 3, kings: 1, perfect: 1, skipped: 0 } })
+      return route.fulfill({ json: { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 1 } })
     }
     return route.fulfill({ status: 201, json: { id: link } })
   })
@@ -32,17 +32,18 @@ test('one tap starts play and the buzzer sends actions, verifies a retry and sha
   await expect(page.locator('#privacy')).toContainText('privately')
   expect(events).toHaveLength(0)
   await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await page.locator('#retry').click()
-  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
+  for (const sq of ['f3', 'f4', 'b3', 'b4', 'c2', 'a1', 'd6', 'e6'])
+    await page.locator('[data-square=' + sq + ']').click()
   expect(events).toEqual(['/api/sessions'])
   await page.clock.fastForward(60100)
   await expect(page.locator('#summary')).toHaveText('Verified · Rook-12345678')
+  await expect(page.locator('#accuracy')).toHaveText('50%')
   await expect(page.locator('#summary')).toHaveAttribute('aria-live', 'polite')
   await expect(page.locator('#again')).toBeFocused()
   expect(events).toEqual(['/api/sessions', '/api/sessions/finish', '/api/sessions/finish'])
   expect(bodies[1]).toEqual({
     id,
-    events: ['reset', 'f3f7'].map((move) => [expect.any(Number), move]),
+    events: ['f3f4', 'b3b4', 'c2a1', 'd6e6'].map((move) => [expect.any(Number), move]),
   })
   expect(bodies[2]).toEqual(bodies[1])
   await page.locator('#share').click()
@@ -55,6 +56,46 @@ test('one tap starts play and the buzzer sends actions, verifies a retry and sha
   await page.locator('#again').click()
   await expect(page.locator('#run')).toBeVisible()
   expect(headers).toEqual([undefined, ...Array(4).fill('Bearer ' + token)])
+})
+
+test('the whole board and verified results fit small phones in both orientations', async ({
+  page,
+}) => {
+  await page.route('**/api/sessions', (route) =>
+    route.fulfill({
+      status: 201,
+      json: { ...session, version: route.request().postDataJSON().version },
+    }),
+  )
+  await page.route('**/api/sessions/finish', (route) =>
+    route.fulfill({
+      json: { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 0 },
+    }),
+  )
+  await page.clock.install()
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  await page.locator('#start').click()
+  const sizes = [
+    [320, 568],
+    [568, 320],
+    [390, 844],
+    [800, 600],
+  ]
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    await expect(page.locator('#stage')).toBeInViewport({ ratio: 0.99 })
+    await expect(page.locator('#clock')).toBeInViewport({ ratio: 0.99 })
+  }
+  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
+  await page.clock.fastForward(60100)
+  await expect(page.locator('#rankScore')).toBeVisible()
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    await expect(page.locator('#finish')).toBeInViewport({ ratio: 0.99 })
+    await expect(page.locator('#accuracy')).toHaveText('100%')
+    await expect(page.locator('#missed')).toHaveText('0')
+  }
 })
 
 test('an old client or a rejected journal never blocks local play or claims verification', async ({
@@ -110,8 +151,7 @@ test('slow start falls back once, ignores late credentials and leaves a full min
   await expect(page.locator('#run')).toBeVisible({ timeout: 3000 })
   release()
   await expect(page.locator('#clock')).toHaveText('1:00')
-  await page.locator('#retry').click()
-  await expect(page.locator('#hint')).toContainText('Position reset')
+  await expect(page.locator('#retry')).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('fortemate.blitz.player-1'))).toBeNull()
   expect(requests).toEqual(['/api/sessions'])
 })

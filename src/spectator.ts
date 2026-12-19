@@ -1,3 +1,4 @@
+import { accuracy } from './score.ts'
 import { icon } from './art.ts'
 import type { Standing } from './booth.ts'
 import type { Game } from './game.ts'
@@ -132,5 +133,9 @@ export class Spectator {
       ' · ' +
       game.perfect +
       ' perfect'
+    if (game.result) {
+      get('.details').textContent +=
+        ' · ' + game.missed + ' missed · ' + accuracy(game.kings, game.missed) + '% accuracy'
+    }
   }
 }

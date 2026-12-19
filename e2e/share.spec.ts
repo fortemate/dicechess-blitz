@@ -27,7 +27,7 @@ test('only explicit sharing publishes a solo result and reuses its link', async 
   await page.locator('#createLink').click()
   const url = page.locator('#resultUrl')
   await expect(url).toHaveValue('https://blitz.fortemate.com/r/' + id)
-  const expected = { score: 3, kings: 1, perfect: 1, skipped: 0 }
+  const expected = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 0 }
   expect(posts).toEqual([expected, expected])
   await page.locator('#closeShare').click()
   await page.locator('#share').click()

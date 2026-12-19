@@ -50,17 +50,16 @@ test('replays a browser journal, retains the profile and shares only by explicit
   assert.equal(player.credential_hash.length, 64)
   assert.ok(!JSON.stringify(player).includes(run.token))
   const { game, actions } = recordedGame(0, run.seed)
-  game.retry(1)
   for (let i = 1; i <= 38; i++) {
     const line = winningLines(game.turn.dfen)[0]
     for (const move of line) game.play(move, i * 1000)
   }
-  const { score, kings, perfect, skipped } = game
+  const { score, kings, perfect, skipped, missed } = game
   assert.equal(kings, 38)
   await age(run.id)
   const response = await finish(run, actions)
   assert.equal(response.status, 200)
-  assert.deepEqual(await response.json(), { score, kings, perfect, skipped })
+  assert.deepEqual(await response.json(), { score, kings, perfect, skipped, missed })
   const row = await db.prepare('SELECT * FROM verified_runs WHERE id=?').bind(run.id).first()
   assert.equal(row.link, null)
   assert.equal(row.journal_hash.length, 64)
@@ -72,6 +71,8 @@ test('replays a browser journal, retains the profile and shares only by explicit
   const html = await (await mf.dispatchFetch(url)).text()
   assert.match(html, /Moves and score verified/)
   assert.doesNotMatch(html, /skipped/)
+  assert.match(html, /Missed<\/dt><dd>0</)
+  assert.match(html, /Accuracy<\/dt><dd>100%</)
   assert.ok(html.includes(score + ' points'))
   for (const secret of [run.token, run.id, run.alias, player.id, player.credential_hash])
     assert.ok(!html.includes(secret))
@@ -80,6 +81,21 @@ test('replays a browser journal, retains the profile and shares only by explicit
     .bind(run.id)
     .run()
   assert.equal((await mf.dispatchFetch(url)).status, 404)
+})
+
+test('the verified card and retry use the misses replayed by the server', async (t) => {
+  const { mf, db, begin, age, finish, publish } = await sessions(t)
+  const run = await begin()
+  await db.prepare('UPDATE verified_runs SET seed=781 WHERE id=?').bind(run.id).run()
+  await age(run.id)
+  const events = ['f3f4', 'b3b4', 'c2a1', 'd6e6'].map((move, i) => [i * 100, move])
+  const result = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 1 }
+  for (let i = 0; i < 2; i++) assert.deepEqual(await (await finish(run, events)).json(), result)
+  const { id } = await (await publish(run)).json()
+  const html = await (await mf.dispatchFetch(site + '/r/' + id)).text()
+  assert.match(html, /Missed<\/dt><dd>1</)
+  assert.match(html, /Accuracy<\/dt><dd>50%</)
+  assert.match(html, /Efficiency<\/dt><dd>100%</)
 })
 
 test('rejects early, late, stale, forged and cross-profile requests', async (t) => {
@@ -104,6 +120,7 @@ test('rejects early, late, stale, forged and cross-profile requests', async (t) 
   for (const log of [
     [[1, 'a1a1']],
     [[1, 'skip']],
+    [[1, 'reset']],
     [[60000, 'reset']],
     [
       [3, 'reset'],
