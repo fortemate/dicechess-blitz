@@ -8,6 +8,7 @@ for (const path of [
   'src/puzzles.ts',
   'src/positions.json',
   'src/draw.ts',
+  'src/daily.ts',
   'src/rules.ts',
   'src/score.ts',
   'src/game.ts',
