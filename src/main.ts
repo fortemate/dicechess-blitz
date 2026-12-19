@@ -413,6 +413,7 @@ function updatePlaces(data: Standings) {
 }
 
 $('#rankScore').onclick = () => {
+  if (daily) return showScores(false, undefined, daily.set.day)
   const current = entry
   if (!current) return
   if (current.posted) return showScores(true)
@@ -434,6 +435,7 @@ function resultActions(result: Result) {
   if (daily) {
     const run = daily
     $('#again').innerHTML = icon('retry') + 'Practice'
+    $('#rankScore').innerHTML = icon('trophy') + 'Daily leaderboard'
     void checkDaily(run, () => state === 'finish' && daily === run)
   } else if (online) void verifyScore(online, result)
   else {
@@ -506,7 +508,7 @@ function shortDate(date: number) {
   return new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }
 $('#best').onclick = $('#scores').onclick = () => showScores()
-function showScores(global = false, data?: Standings) {
+function showScores(global = false, data?: Standings, day?: string) {
   if (booth.active) return booth.scores()
   const records = getRecords()
   const current = records.length
@@ -530,7 +532,7 @@ function showScores(global = false, data?: Standings) {
         .join('')}</ol></details>`
     : ''
   modal('Leaderboard', '<div id="personal">' + current + previous + '</div>')
-  addBoards($('#personal'), updatePlaces, global, data)
+  addBoards($('#personal'), updatePlaces, global, data, day)
 }
 async function play() {
   const main = $('main')
@@ -558,4 +560,4 @@ $('#start').onclick = play
 $('#again').onclick = () => (daily ? startDaily(dailyRound(daily.set)) : play())
 $('#back').onclick = home
 home()
-setupDaily(startDaily, verify)
+setupDaily(startDaily, verify, (day) => showScores(false, undefined, day))

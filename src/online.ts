@@ -1,5 +1,5 @@
 import { recordedGame } from './recorded.ts'
-import type { Standings } from './standings.ts'
+import type { DailyStandings, Standings } from './standings.ts'
 import type { Score } from './score.ts'
 
 declare const REPLAY_VERSION: string
@@ -57,6 +57,19 @@ export async function standings(change?: {
     throw new Error('Try a different nickname or play another verified round.')
   if (response.status === 429) throw new Error('Too many requests. Try again in a minute.')
   if (!response.ok) throw new Error('Leaderboard unavailable. Please try again.')
+  return response.json()
+}
+
+export async function dailyStandings(
+  day?: string,
+  entry?: { id: string; name: string },
+): Promise<DailyStandings> {
+  const token = location.origin === 'https://fortemate.github.io' ? '' : credential()
+  const response = await post(entry ? 'daily/post' : 'leaderboard/daily', { day, ...entry }, token)
+  if (response.status === 409)
+    throw new Error('Try a different nickname or check your Daily result.')
+  if (response.status === 429) throw new Error('Too many requests. Try again in a minute.')
+  if (!response.ok) throw new Error('Daily leaderboard unavailable. Please try again.')
   return response.json()
 }
 

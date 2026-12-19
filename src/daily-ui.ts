@@ -13,6 +13,7 @@ import { utcDayKey } from './daily.ts'
 const dialog = document.querySelector<HTMLDialogElement>('#dailyDialog')!
 const close = dialog.querySelector<HTMLButtonElement>('#dailyClose')!
 const action = dialog.querySelector<HTMLButtonElement>('#dailyAction')!
+const scores = dialog.querySelector<HTMLButtonElement>('#dailyBoard')!
 const date = dialog.querySelector('#dailyDate')!
 const info = dialog.querySelector('#dailyInfo')!
 const note = dialog.querySelector('#dailyNote')!
@@ -39,6 +40,7 @@ function refresh() {
 }
 
 function show(message: string, detail = '', label = 'Got it', click = () => dialog.close()) {
+  scores.hidden = true
   info.textContent = message
   note.textContent = detail
   action.textContent = label
@@ -80,7 +82,7 @@ function describe(start: Start, status: Preview) {
   if (status.state === 'ready') {
     show(
       'Same puzzles for everyone. Capture as many kings as you can in 60 seconds.',
-      'Only your first try counts. Leaving uses your attempt. Moves are verified online and your score stays private.',
+      'Only your first try counts. Leaving uses your attempt. Moves are verified online. Your score stays private until you post it.',
       'Start challenge',
       () => claim(start, status),
     )
@@ -135,7 +137,10 @@ async function openDaily(start: Start) {
   dialog.addEventListener('close', cancel)
   try {
     const status = await dailyPreview(controller.signal)
-    if (dialog.open && revision === request) describe(start, status)
+    if (dialog.open && revision === request) {
+      describe(start, status)
+      scores.hidden = status.state !== 'finished'
+    }
   } catch {
     if (dialog.open && revision === request) unavailable(start, 'Could not load today’s challenge.')
   } finally {
@@ -143,7 +148,12 @@ async function openDaily(start: Start) {
   }
 }
 
-export function setupDaily(start: Start, verify: HTMLInputElement) {
+export function setupDaily(start: Start, verify: HTMLInputElement, board: (day: string) => void) {
+  scores.onclick = () => {
+    if (!completed) return
+    dialog.close()
+    board(completed.day)
+  }
   close.onclick = () => dialog.close()
   button.onclick = () => {
     revision++
@@ -191,6 +201,7 @@ export async function checkDaily(run: DailyRound, current: () => boolean) {
     return
   }
   summary.textContent = 'Verified · ' + displayDay(run.set.day)
+  document.querySelector<HTMLButtonElement>('#rankScore')!.hidden = false
   share.hidden = false
   share.onclick = () => {
     const request = ++revision

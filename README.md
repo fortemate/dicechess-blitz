@@ -35,9 +35,16 @@ The next challenge opens at midnight UTC.
 **Practice** replays the same puzzles locally and leaves your first score
 untouched. This browser keeps the latest puzzle set for practice. If storage is
 unavailable, practice lasts for this page session. Daily and practice scores
-stay separate from personal records, the global boards and Booth Mode.
+stay separate from personal records, regular Play boards and Booth Mode.
 
-After verification, **Share result** lets you copy a spoiler-free summary.
+After verification, **Daily leaderboard** shows the competition for the UTC
+day you started. To enter, choose **Post … to Daily**, review your nickname
+and confirm **Post score**. You can also post later that day from the trophy’s
+**Daily** tab on the main site. Only a verified first attempt worth at least
+one point qualifies. Practice never replaces it. The Pages mirror shows the
+same public table without access to the profile on the main site.
+
+**Share result** lets you copy a spoiler-free summary.
 Each square represents one puzzle. 🟩 earns three points, 🟨 two, 🟧 one and
 ⬜ zero. The link opens the challenge for the current UTC day. The text
 contains no moves, puzzle seed, profile credentials or link to a saved score.
@@ -84,10 +91,10 @@ card while the profile and score remain saved.
 ### Global leaderboards
 
 Open the trophy to see **Personal** records on this device. Choose **Today**
-or **All time** to load public standings. Both web editions use the same
-boards. Booth Mode and the standalone file keep their local tables.
+or **All time** for regular Play, or **Daily** for the Daily Challenge.
+Both web editions use the same public boards. Booth Mode and the standalone file keep their local tables.
 
-After a verified round with at least one point, choose **Post to leaderboard**.
+After a verified Play round with at least one point, choose **Post to leaderboard**.
 Keep the suggested nickname or choose a unique one of up to 16 characters.
 Start with a letter or number. Spaces, hyphens and underscores are also
 allowed. Names are normalized and compared in lowercase. Confirm **Post score**
@@ -105,16 +112,29 @@ next tenth. Tied players see the same percentage.
 Today resets at midnight UTC using the server finish time. A late submission
 from a previous day can still improve your all-time score.
 
-**Edit nickname** updates both public tables. Choose **Leave leaderboard**
+**Edit nickname** updates all public tables. Choose **Leave leaderboard**
 and confirm to remove your name and all public entries. This keeps private
 scores, local records and anonymous share links. Use the same browser and site
 to manage your entries. Clearing site data loses the profile key.
 
-The Worker reads both boards at `POST /api/leaderboard`. A post to
+The Worker reads both Play boards at `POST /api/leaderboard`. A post to
 `/api/leaderboard/post` supplies the run ID and name with the profile key in
 the Authorization header. D1 reads the verified counters from the owned run
 and updates the two bests in one batch. `POST /api/leaderboard/profile`
 accepts a new name or `null` to leave. Public rows omit IDs and credentials.
+
+Daily loads separately at `POST /api/leaderboard/daily`. Send an empty object
+for today or a UTC `day` for today or yesterday. This allows a round to finish
+after midnight without changing its competition. Only the authenticated owner
+on the main site can see a pending private score and attempt ID, outside the
+public rows. `POST /api/daily/post` accepts only `day`, `id` and `name`.
+The Worker checks the owner and start day against the finished attempt and
+copies its counters into the Daily board in one D1 batch.
+
+All three boards share the existing index and score distribution. Period zero
+represents all-time Play. A positive UTC epoch day represents Play on that date
+and its negative represents the Daily Challenge for that date. Daily posts
+prune up to 50 entries older than yesterday. This leaves private receipts intact.
 
 D1 triggers maintain one count per period and point value when a public
 best changes, expires or is withdrawn. The Worker assigns places to the
@@ -222,8 +242,8 @@ page. Verified games follow the server seed independently of local history.
 The [generator](src/daily.ts) and [Worker](worker/daily.ts) support one private
 attempt per anonymous profile and UTC start date. The [browser client](src/daily-run.ts)
 uses a separate journal for that attempt. [The menu](src/daily-ui.ts) reads
-the private receipt after a reload. Public Daily standings are still to come.
-Daily uses the profile on `https://blitz.fortemate.com`. It accepts only that
+the private receipt after a reload. Public posting requires separate confirmation.
+Scored Daily attempts use the profile on `https://blitz.fortemate.com`. The Worker accepts attempts only from that
 browser origin. A different browser or cleared storage creates a new profile.
 
 1. When the player opens the confirmation screen, POST `{}` to `/api/daily/status`.
@@ -245,7 +265,7 @@ browser origin. A different browser or cleared storage creates a new profile.
    does not change the start day. Repeating an accepted journal returns the
    original score. Another journal cannot replace it.
 
-Daily attempts never enter the regular leaderboards or share links. A replay
+Daily attempts never enter regular Play leaderboards or shared result cards. A replay
 version change during a pinned day prevents new starts and unfinished replays
 on that version. Schedule incompatible changes at a UTC day boundary and
 allow for sessions still in flight. Run `node --test tests/daily.test.ts`

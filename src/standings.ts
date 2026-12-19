@@ -3,6 +3,13 @@ import type { Score } from './score.ts'
 export type Place = Score & { rank: number; total?: number; name: string; mine: boolean }
 export type Standings = { today: Place[]; all: Place[]; name: string | null }
 
+export type DailyStandings = {
+  day: string
+  name: string | null
+  rows: Place[]
+  pending?: { id: string; score: number }
+}
+
 export function publicName(input: unknown) {
   if (typeof input !== 'string') return ''
   const value = input.normalize('NFKC').trim().replaceAll(/ +/g, ' ')

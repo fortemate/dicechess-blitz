@@ -194,3 +194,23 @@
 #withdraw:not([hidden]) + #cancelName {
   margin-top: 0;
 }
+#dailyBoard {
+  margin: 20px auto 0;
+}
+.postDaily {
+  margin: 2px auto 14px;
+  background: var(--yellow);
+  border: 2px solid;
+  box-shadow: 0 3px var(--ink);
+  height: 44px;
+  width: 100%;
+  border-radius: 14px;
+}
+.postDaily:hover {
+  background: #ffe982;
+}
+@media (max-width: 390px) {
+  .periods button {
+    font-size: 13px;
+  }
+}

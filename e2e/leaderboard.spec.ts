@@ -114,3 +114,68 @@ test('personal records stay local and the public board retries with a separate v
   await expect(page.locator('#personal')).toBeVisible()
   expect(reads).toBe(2)
 })
+
+test('Daily results stay private until confirmed, with independent ranks and a shared nickname', async ({
+  page,
+}) => {
+  const day = '2026-12-19'
+  const calls: string[] = []
+  let name: string | null = 'Blitz'
+  let published = false
+  const rows = () => (published ? [{ ...score, mine: true, name, rank: 7, total: 80 }] : [])
+  const daily = () => ({
+    day,
+    name,
+    rows: rows(),
+    pending: published ? undefined : { id, score: 3 },
+  })
+  await page.route('**/api/**', (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const body = req.postDataJSON()
+    calls.push(path)
+    expect(req.headers().authorization).toBe('Bearer ' + token)
+    if (path === '/api/leaderboard/daily') return route.fulfill({ json: daily() })
+    if (path === '/api/daily/post') {
+      expect(body).toEqual({ day, id, name: 'Blitz' })
+      published = true
+      return route.fulfill({ json: daily() })
+    }
+    if (path === '/api/leaderboard/profile') {
+      name = body.name
+      if (name === null) published = false
+    }
+    return route.fulfill({ json: { today: [], all: [], name } })
+  })
+  await page.goto('/')
+  await page.evaluate((key) => localStorage.setItem('fortemate.blitz.player-1', key), token)
+  await page.locator('#scores').click()
+  expect(calls).toEqual([])
+  const dailyTab = page.getByRole('button', { name: 'Daily', exact: true })
+  await dailyTab.click()
+  await expect(page.locator('.boardNote span')).toContainText('19 Dec 2026')
+  await page.locator('.postDaily').click()
+  await expect(page.locator('#publicName')).toHaveValue('Blitz')
+  await expect(page.locator('#nameInfo')).toContainText(day)
+  await page.locator('#cancelName').click()
+  expect(calls).toEqual(['/api/leaderboard/daily'])
+  await page.locator('.postDaily').click()
+  await page.locator('#saveName').click()
+  await expect(page.locator('.standing')).toContainText('#7 of 80')
+  await expect(page.locator('.standing strong')).toHaveText('Top 8.8%')
+  await expect(page.locator('.mine bdi')).toHaveText('Blitz')
+  await expect(page.locator('.postDaily')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+  await expect(page.locator('#world')).toContainText('No scores yet')
+  await dailyTab.click()
+  await page.locator('.boardNote button').click()
+  await page.locator('#publicName').fill('Knight')
+  await page.locator('#saveName').click()
+  await expect(page.locator('.mine bdi')).toHaveText('Knight')
+  await page.locator('.boardNote button').click()
+  await page.locator('#withdraw').click()
+  await page.locator('#saveName').click()
+  await expect(page.locator('.postDaily')).toBeVisible()
+  await expect(page.locator('.mine')).toHaveCount(0)
+  expect(calls.filter((c) => c === '/api/daily/post')).toHaveLength(1)
+})
