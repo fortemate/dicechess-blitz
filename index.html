@@ -77,33 +77,42 @@
           <h2>Capture the king!</h2>
           <div id="dice" aria-label="Dice"></div>
           <output id="hint"></output>
-          <div class="actions">
-            <button id="retry" class="tool">Reset</button>
-          </div>
         </div>
         <div id="finish" hidden>
-          <h2>Time’s up!</h2>
-          <div id="total"><span id="finalScore"></span> <span id="unit"></span></div>
-          <p id="summary" aria-live="polite" aria-atomic="true"></p>
-          <dl class="stats">
-            <div>
-              <dt>Kings</dt>
-              <dd id="captured"></dd>
+          <div>
+            <h2>Time’s up!</h2>
+            <div id="total"><span id="finalScore"></span> <span id="unit"></span></div>
+            <p id="summary" aria-live="polite" aria-atomic="true"></p>
+            <dl class="stats">
+              <div>
+                <dt>Kings</dt>
+                <dd id="captured"></dd>
+              </div>
+              <div>
+                <dt>Perfect</dt>
+                <dd id="perfect"></dd>
+              </div>
+              <div>
+                <dt>Missed</dt>
+                <dd id="missed"></dd>
+              </div>
+              <div>
+                <dt>Accuracy</dt>
+                <dd id="accuracy"></dd>
+              </div>
+              <div>
+                <dt>Efficiency</dt>
+                <dd id="efficiency"></dd>
+              </div>
+            </dl>
+          </div>
+          <div>
+            <button id="rankScore" hidden>Post to leaderboard</button>
+            <button id="again" class="primary">Play again</button>
+            <div class="resultActions">
+              <button id="share" hidden>Share result</button>
+              <button id="back">Back to home</button>
             </div>
-            <div>
-              <dt>Perfect</dt>
-              <dd id="perfect"></dd>
-            </div>
-            <div>
-              <dt>Efficiency</dt>
-              <dd id="efficiency"></dd>
-            </div>
-          </dl>
-          <button id="rankScore" hidden>Post to leaderboard</button>
-          <button id="again" class="primary">Play again</button>
-          <div class="resultActions">
-            <button id="share" hidden>Share result</button>
-            <button id="back">Back to home</button>
           </div>
         </div>
       </section>
@@ -142,8 +151,8 @@
         <button class="tool" aria-label="Close sharing" id="closeShare"></button>
       </form>
       <p>
-        Anyone with the link can see your points, kings and perfect captures for 30 days. No name or
-        move history.
+        Anyone with the link can see your points, kings, perfect captures and misses for 30 days. No
+        name or move history.
       </p>
       <input id="resultUrl" readonly hidden aria-label="Result link" />
       <output id="shareStatus"></output>

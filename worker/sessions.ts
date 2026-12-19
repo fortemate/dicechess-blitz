@@ -70,8 +70,8 @@ type Run = {
 } & Score
 function receipt(row: Run, hash: string) {
   if (row.journal_hash !== hash) return reject(409)
-  const { score, kings, perfect, skipped } = row
-  return Response.json({ score, kings, perfect, skipped })
+  const { score, kings, perfect, skipped, missed } = row
+  return Response.json({ score, kings, perfect, skipped, missed })
 }
 
 async function finish(
@@ -83,7 +83,7 @@ async function finish(
 ) {
   const find = db
     .prepare(
-      `SELECT seed,version,started_ms,journal_hash,score,kings,perfect,skipped
+      `SELECT seed,version,started_ms,journal_hash,score,kings,perfect,skipped,missed
     FROM verified_runs WHERE id=? AND player_id=(SELECT id FROM players WHERE credential_hash=?)`,
     )
     .bind(id, owner)
@@ -101,14 +101,14 @@ async function finish(
   } catch {
     return reject(422)
   }
-  const { score, kings, perfect, skipped } = result
+  const { score, kings, perfect, skipped, missed } = result
   // Only one request can transition the row. A racing retry sees the winner.
   const write = db
     .prepare(
-      `UPDATE verified_runs SET finished_ms=?,journal_hash=?,score=?,kings=?,perfect=?,skipped=?
+      `UPDATE verified_runs SET finished_ms=?,journal_hash=?,score=?,kings=?,perfect=?,skipped=?,missed=?
     WHERE id=? AND finished_ms IS NULL AND player_id=(SELECT id FROM players WHERE credential_hash=?)`,
     )
-    .bind(received, hash, score, kings, perfect, skipped, id, owner)
+    .bind(received, hash, score, kings, perfect, skipped, missed, id, owner)
   const keepProfile = db
     .prepare(
       `UPDATE players SET expires_at=NULL

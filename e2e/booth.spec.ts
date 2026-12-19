@@ -44,15 +44,24 @@ for (const offline of [false, true]) {
       await page.locator('[data-square=f4]').click()
       await expect(screen.locator('.roll .used')).toHaveCount(1)
       await expect(screen.locator('[data-square=f4]')).toHaveAttribute('data-piece', 'R')
-      await page.locator('#retry').click()
-      await takeKing(page)
+      for (const sq of ['b3', 'b4', 'c2', 'a1', 'g3', 'c7'])
+        await page.locator('[data-square=' + sq + ']').click()
       await page.clock.fastForward(11000)
-      await expect(screen.locator('.timer')).toHaveText(await page.locator('#clock').innerText())
+      await expect
+        .poll(
+          async () =>
+            (await screen.locator('.timer').innerText()) ===
+            (await page.locator('#clock').innerText()),
+        )
+        .toBe(true)
       await expect(screen.locator('.timer')).not.toHaveText('1:00')
       await expect(screen.locator('.details')).toContainText('3 pts')
       await page.clock.fastForward(50000)
       await expect(screen.locator('.places li').first()).toContainText('Blitz')
       await expect(page.locator('#summary')).toContainText('#1 today')
+      await expect(page.locator('#missed')).toHaveText('1')
+      await expect(page.locator('#accuracy')).toHaveText('50%')
+      await expect(screen.locator('.details')).toContainText('1 missed · 50% accuracy')
       await page.locator('#again').click()
       await expect(page.locator('#nickname')).toHaveValue('')
       await page.locator('#accept').click()

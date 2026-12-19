@@ -11,6 +11,7 @@ import {
   previousRecords,
   record,
   duration,
+  accuracy,
   efficiency,
   perfectPoints,
 } from './game.ts'
@@ -54,7 +55,6 @@ const icons: Record<string, string> = {
   again: 'retry',
   scores: 'trophy',
   help: 'help',
-  retry: 'retry',
   exit: 'flag',
   close: 'close',
   closeShare: 'close',
@@ -291,7 +291,8 @@ function playMove(round: Game, uci: string, t: number) {
     hint(extra === 0 ? 'Perfect! +3 points' : `+${points} · ${extra} extra ${unit}`)
   } else if (outcome === 'miss') {
     chime(230, 185)
-    hint('Out of dice. Try again!')
+    flash('+0')
+    hint('Miss! +0 points')
   } else {
     chime(415)
     hint()
@@ -352,18 +353,6 @@ board.onkeydown = (e) => {
   cursor = next
   tiles[cursor].tabIndex = 0
   tiles[cursor].focus()
-}
-function resetPosition() {
-  if (!game || state !== 'run') return
-  game.retry(now())
-  if (game.result) {
-    finish()
-    return
-  }
-  selected = ''
-  render()
-  hint('Position reset.')
-  chime(295)
 }
 function personalResult(result: Result) {
   const high = result.score > best()
@@ -435,6 +424,8 @@ function finish() {
   $('#unit').textContent = result.score === 1 ? 'point' : 'points'
   $('#captured').textContent = String(result.kings)
   $('#perfect').textContent = String(result.perfect)
+  $('#missed').textContent = String(result.missed)
+  $('#accuracy').textContent = accuracy(result.kings, result.missed) + '%'
   $('#efficiency').textContent = efficiency(result) + '%'
   $('#summary').textContent = summary
   if (online) void verifyScore(online, result)
@@ -475,8 +466,8 @@ $('#help').onclick = () =>
     `
  <p><b>1. Follow the dice.</b> Each die lets you move one matching white piece once. Use them in any order.</p>
  <p><b>2. Take the black king.</b> Tap a white piece, then a marked square. The shortest capture earns <b>3 points</b>, even if it takes all three dice. Each extra move costs one point, down to 1.</p>
- <p><b>3. Beat the clock.</b> You have 60 seconds. Each capture unlocks the next puzzle. Reset restores the same position and dice while the clock keeps running.</p>
- <small>Perfect counts shortest captures. Efficiency compares your points with 3 per captured king.</small>
+ <p><b>3. Beat the clock.</b> You have 60 seconds. One attempt per puzzle. Run out of moves without taking the king and you score zero. The next puzzle starts immediately.</p>
+ <small>Perfect counts shortest captures. Accuracy is the share of completed puzzles you solved. Efficiency compares your points with 3 per captured king.</small>
  <small>Keyboard: arrows to move, Enter to select, Esc to deselect.</small>
  <small><a target="_blank" rel="noopener" href="https://github.com/fortemate/dicechess-blitz">Source code</a> · AGPL-3.0-only · <a target="_blank" rel="noopener" href="./notices.txt">Licenses</a></small>`,
   )
@@ -535,5 +526,4 @@ async function play() {
 $('#start').onclick = play
 $('#again').onclick = play
 $('#back').onclick = home
-$('#retry').onclick = resetPosition
 home()

@@ -36,7 +36,7 @@ async function play(page: Page, screen: Page, kings: number) {
   await expect(screen.locator('.phase')).toHaveText('Now playing')
   await expect(screen.locator('.timer')).toHaveText('1:00')
   await expect(screen.locator('.roll .die')).toHaveCount(3)
-  await page.locator('#retry').click()
+  await expect(page.locator('#retry')).toHaveCount(0)
   for (let i = 0; i < kings; i++) {
     if (realTime && i > 0) await waitForClock(page, 60 - Math.floor((50 * i) / (kings - 1)))
     await solve(page)

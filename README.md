@@ -18,7 +18,9 @@ device. Your browser remembers the setting when storage is available.
 
 Each of the three dice lets you move one matching white piece once.
 Tap a white piece or its die, then a marked square. The same piece can move twice if you have
-two matching dice. Capture the black king to score and advance immediately.
+two matching dice. Each position gives you one attempt. Capture the black king
+to score. If you run out of legal moves first, you score zero. Both outcomes
+immediately draw the next position.
 The home illustration always shows the white rook on f3 capturing the black king on f7.
 Each run draws its first puzzle when the round starts.
 
@@ -29,9 +31,9 @@ link or use your device’s share sheet. Anyone with the link can see the score
 for 30 days. Creating a link does not send it to anyone. Booth Mode and the
 standalone HTML keep sharing disabled. The game works without the API.
 
-For a local round, creating a link sends points, kings and perfect captures.
+For a local round, creating a link sends points, kings, perfect captures and misses.
 The legacy `skipped` counter is always zero in new rounds. Older cards still
-show any recorded skips. Local cards are marked unverified. For a
+show any recorded skips and omit the two new statistics. Local cards are marked unverified. For a
 verified round, the server creates the card from the saved result. Either kind
 of card is unlisted, omits the profile and returns 404 after 30 days.
 
@@ -42,7 +44,7 @@ browser gives the server up to 800 ms to supply a compatible session, including
 any retry for an expired profile. The clock starts once the board is ready.
 Offline browsers, Booth Mode and the standalone HTML skip the request entirely.
 
-During a server-backed round, the browser records moves, resets and times
+During a server-backed round, the browser records moves and times
 in memory. It sends this journal automatically at the buzzer. The server checks
 the moves and saves the score privately. Posting to the leaderboard is always
 a separate choice. Local rounds never record a journal. Personal records still
@@ -141,9 +143,9 @@ client timestamps. A rules change requires a reload before the next start.
 
 For a reproducible round, `recordedGame(start, seed)` draws from the same
 difficulty pools using a 32-bit seed and no browser history. The journal stores
-pairs of elapsed milliseconds and an action (a UCI move or `reset`).
-A failed turn resets automatically in both implementations. The verifier
-rejects journals that try to skip a position.
+pairs of elapsed milliseconds and a UCI move. The verifier derives captures
+and misses from the tree and rejects reset and skip commands. Both sides
+use the number of completed attempts to select the next difficulty.
 
 `npm run build:trees` compiles the ordered catalog into
 `.cloudflare/replay/trees.json` outside the public build. The Cloudflare build
@@ -155,8 +157,7 @@ branch with the browser engine and replay a full journal.
 
 ## Difficulty waves
 
-The clock is the only finish line. Each capture earns up to three points and
-immediately reveals another position. Solo and Booth Mode use the same progression.
+The clock is the only finish line. Each capture earns up to three points. Solo and Booth Mode use the same progression.
 
 | Puzzle numbers          | One move | Regular two moves | Narrow two moves | Three moves |
 | ----------------------- | -------: | ----------------: | ---------------: | ----------: |
@@ -164,11 +165,11 @@ immediately reveals another position. Solo and Booth Mode use the same progressi
 | 11–20                   |        3 |                 4 |                1 |           2 |
 | Each ten from 21 onward |        3 |                 3 |                1 |           3 |
 
-The first three-move captures come at puzzles 8, 13 and 18. From puzzle 21
+The first three-move puzzles appear at positions 8, 13 and 18. From puzzle 21
 onward, each group of ten has three-move captures in slots 3, 7 and 10.
 A direct capture follows every three-move puzzle, including across waves.
-Only capturing the king advances the draw. Reset restores the same board
-and dice while the clock keeps running.
+A miss advances the wave just like a capture. Play continues as long as
+a legal move remains, even if capturing the king has become impossible.
 
 The 2,000 puzzles include 30 [compositions](src/puzzles.ts) and 1,970
 [positions from games between human players](src/positions.json). Only
@@ -260,15 +261,20 @@ works without a second monitor. To leave, choose **Booth on → Exit booth mode*
 The shortest legal capture from the starting position earns **3 points**, whether
 it takes one, two or three moves. One extra move earns **2 points** and two extra
 moves earn **1 point**. In the screenshot, moving the b3 pawn to b4 before the winning
-rook move earns 2 points. Only moves in the successful attempt count.
+rook move earns 2 points.
 
-**Perfect** counts shortest captures. **Efficiency** is the percentage of available
-points earned for captured kings, rounded to the nearest whole percent. A run with
-no captures shows 0%.
+**Perfect** counts shortest captures. **Missed** counts attempts that ended
+without a capture. A position still in play at the buzzer counts toward neither.
+**Accuracy** is the percentage of completed attempts that resulted in captures.
+**Efficiency** measures points earned out of three per captured king.
+Both percentages round to the nearest integer and show 0% for an empty denominator.
+
+For example, two shortest captures and one miss earn six points, 67% accuracy
+and 100% efficiency. Leaderboard rank still depends only on points.
 
 - Use the arrow keys to navigate, Enter or Space to select and Escape to deselect.
-- **Reset** restores the current puzzle and dice without stopping the clock.
-- Running out of moves automatically resets that position. The result screen appears at
+- Each position ends at capture or when no legal moves remain. There is no reset or skip.
+- The result screen appears at
   the end of the minute. Local and Booth Mode results return home after 10 seconds.
   Server-backed results stay on screen until you leave or choose **Play again**.
 - The top five scoring runs are kept in the current
@@ -366,11 +372,13 @@ with Miniflare. No Cloudflare login or remote writes are required.
 For production, provision a dedicated D1 database and apply
 [the share schema](migrations/0001_shared_results.sql) followed by
 [the session schema](migrations/0002_verified_runs.sql),
-[the leaderboard schema](migrations/0003_leaderboards.sql) and
-[the score distribution](migrations/0004_score_distribution.sql) before deploying.
+[the leaderboard schema](migrations/0003_leaderboards.sql),
+[the score distribution](migrations/0004_score_distribution.sql) and
+[missed attempts](migrations/0005_missed.sql) before deploying.
 Apply each file as a batch, keeping trigger bodies intact. Migration 0004
 backfills existing bests and preserves the previous index for rollback.
-All four migrations can be reapplied without dropping existing data.
+Apply 0005 once. It adds a nullable `missed` column to `shared_results`
+and `verified_runs`. Existing rows keep NULL because old rounds did not track misses.
 Set its ID in the Actions variable `BLITZ_RESULTS_DATABASE_ID`. Only the
 Cloudflare publish step receives the Actions secrets `CLOUDFLARE_ACCOUNT_ID`
 and `CLOUDFLARE_API_TOKEN`. It deploys the prebuilt files and CI verifies

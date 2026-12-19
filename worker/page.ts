@@ -1,4 +1,4 @@
-import { type Score, efficiency } from '../src/score.ts'
+import { type Score, accuracy, efficiency } from '../src/score.ts'
 import { icon } from '../src/art.ts'
 
 declare const GAME_CSS: string
@@ -12,8 +12,11 @@ function stats(r: Score) {
   const items = [
     [r.kings, 'Kings'],
     [r.perfect, 'Perfect'],
-    [efficiency(r) + '%', 'Efficiency'],
   ]
+  if (typeof r.missed === 'number') {
+    items.push([r.missed, 'Missed'], [accuracy(r.kings, r.missed) + '%', 'Accuracy'])
+  }
+  items.push([efficiency(r) + '%', 'Efficiency'])
   const details = items
     .map(([value, label]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
     .join('')
@@ -28,8 +31,12 @@ export function resultPage(id: string, r: (Score & { verified: number }) | null)
   const title = r
     ? `${r.score} ${unit(r.score)} · Dice Chess Blitz`
     : 'Result unavailable · Dice Chess Blitz'
+  const attempts =
+    typeof r?.missed === 'number'
+      ? ` · ${r.missed} missed · ${accuracy(r.kings, r.missed)}% accuracy`
+      : ''
   const description = r
-    ? `${r.kings} kings · ${r.perfect} perfect · ${efficiency(r)}% efficiency. Can you beat this in 60 seconds?`
+    ? `${r.kings} kings · ${r.perfect} perfect${attempts} · ${efficiency(r)}% efficiency. Can you beat this in 60 seconds?`
     : 'This link has expired or does not exist.'
   const content = r ? stats(r) : `<h1>Result unavailable</h1><p>${description}</p>`
   return new Response(

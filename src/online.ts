@@ -62,10 +62,10 @@ export async function standings(change?: {
 
 export type Proof = { id: string; token: string }
 
-export async function publish({ score, kings, perfect, skipped }: Score, proof?: Proof) {
+export async function publish({ score, kings, perfect, skipped, missed }: Score, proof?: Proof) {
   const response = proof
     ? await post('sessions/share', { id: proof.id }, proof.token)
-    : await post('results', { score, kings, perfect, skipped })
+    : await post('results', { score, kings, perfect, skipped, missed })
   if (!response.ok) throw new Error('Could not create link')
   const { id } = await response.json()
   if (typeof id !== 'string' || !uuid.test(id)) throw new Error('Invalid link')
@@ -82,7 +82,8 @@ async function submit({ id, token }: Proof, events: unknown, expected: Score) {
     result.score === expected.score &&
     result.kings === expected.kings &&
     result.perfect === expected.perfect &&
-    result.skipped === expected.skipped
+    result.skipped === expected.skipped &&
+    result.missed === expected.missed
   )
 }
 

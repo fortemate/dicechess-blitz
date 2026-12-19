@@ -11,7 +11,7 @@ const cutoff = "unixepoch('now', '-30 days')"
 function isScore(value: unknown): value is Score {
   if (!value || typeof value !== 'object') return false
   return (
-    Object.keys(value).length === 4 &&
+    Object.keys(value).length === (Object.hasOwn(value, 'missed') ? 5 : 4) &&
     validScore(value as Score) &&
     Object.values(value).every((n) => n <= 999999)
   )
@@ -63,15 +63,15 @@ async function api(request: Request, env: Env, path: string) {
 }
 
 async function publish(body: Score, env: Env) {
-  const { score, kings, perfect, skipped } = body
+  const { score, kings, perfect, skipped, missed } = body
   const id = crypto.randomUUID()
   await env.RESULTS.batch([
     env.RESULTS.prepare(
       `DELETE FROM shared_results WHERE id IN (SELECT id FROM shared_results WHERE created_at <= ${cutoff} LIMIT 50)`,
     ),
     env.RESULTS.prepare(
-      'INSERT INTO shared_results(id, score, kings, perfect, skipped) VALUES (?, ?, ?, ?, ?)',
-    ).bind(id, score, kings, perfect, skipped),
+      'INSERT INTO shared_results(id, score, kings, perfect, skipped, missed) VALUES (?, ?, ?, ?, ?, ?)',
+    ).bind(id, score, kings, perfect, skipped, missed ?? null),
   ])
   return Response.json({ id }, { status: 201 })
 }
@@ -85,8 +85,8 @@ async function handle(request: Request, env: Env) {
   if (!id) return new Response('Not found', { status: 404 })
   if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 })
   const row = await env.RESULTS.prepare(
-    `SELECT score,kings,perfect,skipped,0 AS verified FROM shared_results WHERE id = ?1 AND created_at > ${cutoff}
-    UNION ALL SELECT score,kings,perfect,skipped,1 AS verified FROM verified_runs WHERE link = ?1 AND linked_at > ${cutoff}`,
+    `SELECT score,kings,perfect,skipped,missed,0 AS verified FROM shared_results WHERE id = ?1 AND created_at > ${cutoff}
+    UNION ALL SELECT score,kings,perfect,skipped,missed,1 AS verified FROM verified_runs WHERE link = ?1 AND linked_at > ${cutoff}`,
   )
     .bind(id)
     .first<Score & { verified: number }>()

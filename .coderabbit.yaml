@@ -24,7 +24,7 @@ reviews:
       instructions: |
         Check move legality against the original turn tree and stop at king capture.
         Verify each puzzle is solvable in one roll. Score 3 for the shortest solution
-        and deduct one per extra move. Only a capture advances the puzzle. Reset must not extend the clock.
+        and deduct one per extra move. A capture or dead end advances the wave once. A miss scores zero.
     - path: 'src/{booth,booth-ui,spectator}.ts'
       instructions: |
         Check local midnight rollover, one best score per nickname and separation
