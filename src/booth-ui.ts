@@ -147,7 +147,9 @@ export class Booth {
         $('#start').focus({ preventScroll: true })
       }, delayMs)
     }
-    for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll']) {
+    // When focus leaves the dialog, the next Tab can target the document body.
+    document.addEventListener('keydown', reset, options)
+    for (const type of ['pointerdown', 'touchstart', 'wheel', 'scroll']) {
       dialog.addEventListener(type, reset, options)
     }
     dialog.addEventListener(

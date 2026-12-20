@@ -253,3 +253,15 @@ test('closing help manually gives the result screen its normal ten seconds', asy
   await page.clock.fastForward(1)
   await expect(page.locator('#home')).toBeVisible()
 })
+
+test('repeated Tab keeps the leaderboard open across focus changes', async ({ page }) => {
+  await openStation(page)
+  await page.locator('#best').click()
+  // Cycle beyond both buttons without assuming where each browser sends focus.
+  for (let i = 0; i < 5; i++) {
+    await page.clock.fastForward(20000)
+    await expect(page.locator('#daily')).toBeVisible()
+    await page.keyboard.press('Tab')
+  }
+  await expectIdleReturn(page, 30000)
+})
