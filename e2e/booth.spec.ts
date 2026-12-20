@@ -84,7 +84,8 @@ for (const offline of [false, true]) {
 }
 
 test('one screen, named player, reload and daily rollover', async ({ page }) => {
-  await page.clock.install({ time: new Date(2027, 0, 3, 23, 58, 45) })
+  await page.clock.install({ time: new Date(2027, 0, 3, 23, 58, 35) })
+  await page.clock.pauseAt(new Date(2027, 0, 3, 23, 58, 45))
   await page.goto('/')
   await page.locator('#booth').click()
   await page.locator('#accept').click()
@@ -102,7 +103,8 @@ test('one screen, named player, reload and daily rollover', async ({ page }) => 
   await page.clock.fastForward(20000)
   await expect(page.locator('#daily')).toBeVisible()
   await expect(page.locator('#daily .vacant')).toHaveCount(5)
-  await page.locator('#accept').click()
+  // Refreshing standings must neither cancel nor restart the visitor's countdown.
+  await expectIdleReturn(page, 10000)
   await expect(page.locator('#best')).toContainText('0 pts')
 })
 
