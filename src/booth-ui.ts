@@ -127,6 +127,46 @@ export class Booth {
       '<ol class="places" id="daily"></ol><small>One best run per nickname. Resets at local midnight.</small>',
     )
     $('#daily').replaceChildren(...places(this.board.today()))
+    this.returnOnIdle(30000)
+  }
+
+  returnOnIdle(delayMs: number) {
+    const dialog = $<HTMLDialogElement>('dialog[aria-labelledby="modalTitle"]')
+    // A queued close event can arrive after the shared dialog has reopened.
+    const view = $('#content > :first-child')
+    const current = () => dialog.open && view.isConnected
+    const events = new AbortController()
+    const options = { signal: events.signal, passive: true, capture: true }
+    let timer = 0
+    const reset = () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        if (!current()) return
+        dialog.close()
+        this.home()
+        $('#start').focus({ preventScroll: true })
+      }, delayMs)
+    }
+    for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll']) {
+      dialog.addEventListener(type, reset, options)
+    }
+    dialog.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.movementX || event.movementY) reset()
+      },
+      options,
+    )
+    dialog.addEventListener(
+      'close',
+      () => {
+        if (current()) return
+        clearTimeout(timer)
+        events.abort()
+      },
+      options,
+    )
+    reset()
   }
 
   result(result: Result) {
