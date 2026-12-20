@@ -84,7 +84,7 @@ for (const offline of [false, true]) {
 }
 
 test('one screen, named player, reload and daily rollover', async ({ page }) => {
-  await page.clock.install({ time: new Date(2027, 0, 3, 23, 55) })
+  await page.clock.install({ time: new Date(2027, 0, 3, 23, 58, 45) })
   await page.goto('/')
   await page.locator('#booth').click()
   await page.locator('#accept').click()
@@ -98,7 +98,9 @@ test('one screen, named player, reload and daily rollover', async ({ page }) => 
   await page.locator('#accept').click()
   await page.locator('#best').click()
   await expect(page.locator('#daily li').first()).toContainText('Anna')
-  await page.clock.fastForward(300000)
+  // Cross midnight while the visitor still has the leaderboard open.
+  await page.clock.fastForward(20000)
+  await expect(page.locator('#daily')).toBeVisible()
   await expect(page.locator('#daily .vacant')).toHaveCount(5)
   await page.locator('#accept').click()
   await expect(page.locator('#best')).toContainText('0 pts')
@@ -143,4 +145,109 @@ test('closing the display mid-game does not interrupt the game or block reopenin
   const restored = await openScreen(page)
   await expect(restored.locator('.phase')).toHaveText('Up next')
   await expect(restored.locator('.entrant')).toHaveText('Beat the clock!')
+})
+
+async function pauseClock(page: Page) {
+  await page.clock.install({ time: new Date(2027, 0, 3, 12) })
+  await page.clock.pauseAt(new Date(2027, 0, 3, 12, 1))
+}
+
+async function openStation(page: Page) {
+  await pauseClock(page)
+  await page.goto('/')
+  await page.locator('#booth').click()
+  await page.locator('#accept').click()
+}
+
+async function expectIdleReturn(page: Page, timeout: number) {
+  await page.clock.fastForward(timeout - 1)
+  await expect(page.locator('#modalTitle')).toBeVisible()
+  await page.clock.fastForward(1)
+  await expect(page.locator('#modalTitle')).toBeHidden()
+  await expect(page.locator('#home')).toBeVisible()
+  await expect(page.locator('#start')).toHaveText('Start game')
+  await expect(page.locator('#start')).toBeFocused()
+}
+
+test('abandoned scores return directly from results and keep the spectator and standings', async ({
+  page,
+}) => {
+  await pauseClock(page)
+  await page.context().setOffline(true)
+  await page.goto(pathToFileURL('dist/Dice-Chess-Blitz.html').href)
+  const screen = await openScreen(page)
+  await page.locator('#start').click()
+  await page.locator('#accept').click()
+  await takeKing(page)
+  await page.clock.fastForward(61000)
+  await expect(page.locator('#finish')).toBeVisible()
+  await page.locator('#scores').click()
+  await expectIdleReturn(page, 30000)
+  await expect(screen.locator('.phase')).toHaveText('Up next')
+  await expect(screen.locator('.places li').first()).toContainText('Guest #1')
+  await expect(page.locator('#best')).toContainText('3 pts')
+  await page.locator('#start').click()
+  await expect(page.locator('#nickname')).toHaveAttribute('placeholder', 'Guest #2')
+})
+
+test('activity renews the leaderboard timeout, including scrolling inside the dialog', async ({
+  page,
+  isMobile,
+}) => {
+  await openStation(page)
+  await page.locator('#best').click()
+  const title = page.locator('#modalTitle')
+  await page.clock.fastForward(20000)
+  if (isMobile) await title.tap()
+  else await title.click()
+  await page.clock.fastForward(20000)
+  await expect(title).toBeVisible()
+  await page.keyboard.press('Tab')
+  await page.clock.fastForward(20000)
+  await expect(title).toBeVisible()
+  await title.dispatchEvent('pointermove', { movementX: 4 })
+  await page.clock.fastForward(20000)
+  await expect(title).toBeVisible()
+  await page.locator('#daily').dispatchEvent('wheel', { deltaY: 10 })
+  await page.clock.fastForward(20000)
+  await expect(title).toBeVisible()
+  await page.locator('#daily').dispatchEvent('scroll', { bubbles: false })
+  await expectIdleReturn(page, 30000)
+})
+
+test('help owns its full minute after closing scores and solo help never expires', async ({
+  page,
+}) => {
+  await openStation(page)
+  await page.locator('#scores').click()
+  await page.clock.fastForward(29000)
+  await page.keyboard.press('Escape')
+  await page.locator('#help').click()
+  await expectIdleReturn(page, 60000)
+  await page.locator('#booth').click()
+  await page.locator('#accept').click()
+  await page.locator('#help').click()
+  await page.clock.fastForward(61000)
+  await expect(page.locator('#modalTitle')).toBeVisible()
+})
+
+test('closing help manually gives the result screen its normal ten seconds', async ({ page }) => {
+  await openStation(page)
+  await page.locator('#start').click()
+  await page.locator('#accept').click()
+  await page.clock.fastForward(61000)
+  await page.locator('#help').click()
+  await page.clock.fastForward(59000)
+  // Wait for the browser's queued close event before advancing the result clock.
+  await page.locator('#close').evaluate(
+    (button: HTMLButtonElement) =>
+      new Promise<void>((resolve) => {
+        button.closest('dialog')!.addEventListener('close', () => resolve(), { once: true })
+        button.click()
+      }),
+  )
+  await page.clock.fastForward(9999)
+  await expect(page.locator('#finish')).toBeVisible()
+  await page.clock.fastForward(1)
+  await expect(page.locator('#home')).toBeVisible()
 })

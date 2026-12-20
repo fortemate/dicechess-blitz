@@ -337,6 +337,11 @@ works without a second monitor. To leave, choose **Booth on → Exit booth mode*
 - Each visitor enters a public nickname (up to 12 characters) or skips it for
   a guest name. The timer only starts after confirmation. The result screen
   offers **Next player** and returns home automatically after 10 seconds.
+- If a visitor walks away, **Today’s top 5** returns to the start screen after
+  30 seconds of inactivity and **How to play** after 60 seconds. Moving the pointer,
+  tapping, pressing a key or scrolling restarts the full countdown. Closing either
+  dialog manually from the results screen gives the visitor another 10 seconds.
+  Standings and the spectator window stay in place.
 - The daily top five keep the best completed, nonzero score per nickname
   (case-insensitive). Use distinct nicknames for different people. Guest numbers
   are reused once they leave the top five. The day changes at local midnight,

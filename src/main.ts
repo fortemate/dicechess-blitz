@@ -506,7 +506,8 @@ $('#help').onclick = () => {
  <small>Keyboard: arrows to move, Enter to select, Esc to deselect.</small>
  <small><a target="_blank" rel="noopener" href="https://github.com/fortemate/dicechess-blitz">Source code</a> · AGPL-3.0-only · <a target="_blank" rel="noopener" href="./notices.txt">Licenses</a></small>`,
   )
-  if (!booth.active) addInstallGuide($('#content'))
+  if (booth.active) booth.returnOnIdle(60000)
+  else addInstallGuide($('#content'))
 }
 function shortDate(date: number) {
   return new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
