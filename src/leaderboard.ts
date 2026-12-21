@@ -1,4 +1,5 @@
 import './leaderboard.css'
+import { utcDayKey } from './daily.ts'
 import { efficiency } from './score.ts'
 import { DailyBoardClosed, dailyStandings, standings, standalone, type Proof } from './online.ts'
 import {
@@ -279,6 +280,7 @@ export function addBoards(
   let request = 0
   personal.closest('dialog')?.addEventListener('close', () => request++, { once: true })
   let snapshot = initial
+  let snapshotDay = utcDayKey(Date.now())
   async function select(period: PlayPeriod) {
     const revision = ++request
     for (const option of buttons)
@@ -288,9 +290,12 @@ export function addBoards(
     if (period === 'personal') return
     panel.textContent = 'Loading scores…'
     try {
-      const data = snapshot ?? (await standings())
+      // One response contains both Play periods. Reuse it only within the same UTC day.
+      const day = utcDayKey(Date.now())
+      const data = snapshot && snapshotDay === day ? snapshot : await standings()
       if (revision !== request) return
       snapshot = data
+      snapshotDay = day
       render(panel, data[period], data.name, period, (updated) => {
         snapshot = updated
         changed(updated)

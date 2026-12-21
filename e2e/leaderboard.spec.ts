@@ -130,6 +130,32 @@ test('personal records stay local and the public board retries with a separate v
   expect(reads).toBe(2)
 })
 
+test('switching back to Today refreshes Play scores once after midnight UTC', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-19T23:59:30Z') })
+  let reads = 0
+  await page.route('**/api/leaderboard', (route) => {
+    const name = ++reads === 1 ? 'Saturday' : 'Sunday'
+    const row = { ...score, name, rank: 1, mine: false }
+    return route.fulfill({ json: { name: null, today: [row], all: [row] } })
+  })
+  await page.goto('/')
+  await page.locator('#scores').click()
+  const today = page.getByRole('button', { name: 'Today', exact: true })
+  const all = page.getByRole('button', { name: 'All time', exact: true })
+  const player = page.locator('#world bdi')
+  await today.click()
+  await expect(player).toHaveText('Saturday')
+  await all.click()
+  expect(reads).toBe(1)
+  await page.clock.fastForward(31000)
+  await today.click()
+  await expect(player).toHaveText('Sunday')
+  await all.click()
+  await today.click()
+  await expect(player).toHaveText('Sunday')
+  expect(reads).toBe(2)
+})
+
 test('Daily results stay private until confirmed, with independent ranks and a shared nickname', async ({
   page,
 }) => {
