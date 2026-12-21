@@ -90,29 +90,16 @@ body[data-example] {
 [data-example='still'] .origin {
   background: #ffec96;
 }
-[data-example='rook'] {
-  .route {
-    opacity: 0;
-  }
-  :is(#exampleDice, .roll) .die:first-child {
-    animation: dieLift 0.48s 0.22s;
-  }
-  #exampleRook:after {
-    animation: exampleTap 0.55s 1.27s;
-  }
+[data-example='rook'] .route {
+  opacity: 0;
 }
-[data-example='king'] {
-  .origin:before {
-    content: '';
-    position: absolute;
-    inset: 4%;
-    border: 2px solid var(--ink);
-    border-radius: 16%;
-    background: #76e6b2;
-  }
-  #exampleKing:after {
-    animation: exampleTap 0.55s 1.62s;
-  }
+[data-example='king'] .origin:before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border: 2px solid var(--ink);
+  border-radius: 16%;
+  background: #76e6b2;
 }
 .exampleTarget:after {
   content: '';
@@ -124,6 +111,26 @@ body[data-example] {
   background: #ffde5440;
   border-radius: 50%;
   opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-example='rook'] :is(#exampleDice, .roll) .die:first-child {
+    animation: dieLift 0.48s 0.22s;
+  }
+  [data-example='rook'] #exampleRook:after {
+    animation: exampleTap 0.55s 1.27s;
+  }
+  [data-example='king'] #exampleKing:after {
+    animation: exampleTap 0.55s 1.62s;
+  }
+  [data-example='capture'] .origin .piece {
+    animation: rookCapture 0.38s ease-in-out;
+  }
+  [data-example='capture'] .king .piece {
+    animation: kingTaken 0.38s;
+  }
+  [data-example='score'] .examplePoints {
+    animation: exampleAward 0.23s ease-out;
+  }
 }
 @keyframes dieLift {
   50% {
@@ -168,14 +175,6 @@ body[data-example] {
     z-index: 2;
   }
 }
-[data-example='capture'] {
-  .origin .piece {
-    animation: rookCapture 0.38s ease-in-out;
-  }
-  .king .piece {
-    animation: kingTaken 0.38s;
-  }
-}
 @keyframes rookCapture {
   from {
     top: 6%;
@@ -201,7 +200,6 @@ body[data-example] {
   -webkit-text-stroke: 1.4cqw var(--ink);
   paint-order: stroke;
   filter: drop-shadow(0 1cqw var(--ink));
-  animation: exampleAward 0.23s ease-out;
   pointer-events: none;
 }
 @keyframes exampleAward {

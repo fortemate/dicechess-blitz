@@ -90,10 +90,14 @@ test('reduced motion keeps the arrow and allows the example by keyboard', async 
   await expect(page.locator('.route')).toHaveCSS('opacity', '1')
   await expect(page.locator('#exampleHint')).toHaveText('Tap the white rook.')
   await page.locator('#exampleRook').press('Enter')
-  await expect(page.locator('#exampleKing')).toBeFocused()
+  const target = page.locator('#exampleKing')
+  await expect(target).toBeFocused()
+  expect(await target.evaluate((el) => getComputedStyle(el, '::after').animationName)).toBe('none')
   await page.keyboard.press('Enter')
+  await expect(page.locator('.origin .piece')).toHaveCSS('animation-name', 'none')
   await page.clock.runFor(380)
   await expectCapture(page)
+  await expect(page.locator('.examplePoints')).toHaveCSS('animation-name', 'none')
 })
 
 test('the offline spectator follows the station without running its own game', async ({ page }) => {
