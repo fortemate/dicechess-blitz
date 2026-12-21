@@ -61,10 +61,9 @@ stay separate from personal records, regular Play boards and Booth Mode.
 
 After verification, **Daily leaderboard** shows the competition for the UTC
 day you started. To enter, choose **Post … to Daily**, review your nickname
-and confirm **Post score**. You can also post later that day from the trophy’s
-**Daily** tab on the main site. Only a verified first attempt worth at least
-one point qualifies. Practice never replaces it. The Pages mirror shows the
-same public table without access to the profile on the main site.
+and confirm **Post score**. To post later that day, reopen the challenge link
+in the same browser and choose **Daily leaderboard**. Only a verified first
+attempt worth at least one point qualifies. Practice never replaces it.
 
 **Share result** lets you copy a spoiler-free summary.
 Each square represents one puzzle. 🟩 earns three points, 🟨 two, 🟧 one and
@@ -115,8 +114,9 @@ card while the profile and score remain saved.
 ### Global leaderboards
 
 Open the trophy to see **Personal** records on this device. Choose **Today**
-or **All time** for regular Play, or **Daily** for the Daily Challenge.
-Both web editions use the same public boards. Booth Mode and the standalone file keep their local tables.
+or **All time** to compare regular Play scores across both web editions.
+The [Daily Challenge](#daily-challenge) has its own leaderboard. Booth Mode
+and the standalone file keep their local tables.
 
 After a verified Play round with at least one point, choose **Post to leaderboard**.
 Keep the suggested nickname or choose a unique one of up to 16 characters.

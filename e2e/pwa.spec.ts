@@ -48,6 +48,7 @@ test('installation help works with and without a native prompt', async ({ page }
   const guide = page.locator('#installation')
   await guide.locator('summary').click()
   await expect(guide).toContainText('Your existing records stay in Safari')
+  await expect(guide).not.toContainText('Daily')
   await page.evaluate(() => {
     const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
       async prompt() {

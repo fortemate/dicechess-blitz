@@ -1,12 +1,16 @@
 import { test, expect, type Page } from '@playwright/test'
+import { replayVersion as version } from '../scripts/version.ts'
 
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
 const score = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 0 }
 
+async function expectPlayPeriods(page: Page) {
+  await expect(page.locator('.periods button')).toHaveText(['Personal', 'Today', 'All time'])
+  await expect(page.locator('#content')).not.toContainText('Daily')
+}
+
 async function finishPlay(page: Page) {
-  await page.clock.install()
-  await page.goto('/')
   await page.locator('#start').click()
   for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
   await page.clock.fastForward(60100)
@@ -39,6 +43,8 @@ test('a verified score stays private until posting, with rename and confirmed wi
       },
     })
   })
+  await page.clock.install()
+  await page.goto('/')
   await finishPlay(page)
   await page.clock.fastForward(15000)
   await page.locator('#rankScore').click()
@@ -55,6 +61,7 @@ test('a verified score stays private until posting, with rename and confirmed wi
   await input.fill(' Конь   7 ')
   await save.click()
   await expect(page.locator('.mine bdi')).toHaveText('Конь 7')
+  await expectPlayPeriods(page)
   await expect(page.locator('.standing')).toHaveText('#1 of 9')
   await expect(page.locator('.standing strong')).toHaveCount(0)
   await page.getByRole('button', { name: 'All time', exact: true }).click()
@@ -105,6 +112,7 @@ test('personal records stay local and the public board retries with a separate v
   })
   await page.goto('/')
   await page.locator('#scores').click()
+  await expectPlayPeriods(page)
   expect(reads).toBe(0)
   await page.getByRole('button', { name: 'Today', exact: true }).click()
   await page.locator('.reloadScores').click()
@@ -126,6 +134,7 @@ test('Daily results stay private until confirmed, with independent ranks and a s
   page,
 }) => {
   const day = '2026-12-19'
+  await page.clock.install({ time: new Date(day + 'T12:00Z') })
   const calls: string[] = []
   let name: string | null = 'Blitz'
   let published = false
@@ -141,6 +150,8 @@ test('Daily results stay private until confirmed, with independent ranks and a s
     const req = route.request()
     const path = new URL(req.url()).pathname
     const body = req.postDataJSON()
+    if (path === '/api/daily/status')
+      return route.fulfill({ json: { day, version, token, state: 'finished', id, ...score } })
     if (path === '/api/sessions')
       return route.fulfill({
         status: 201,
@@ -162,11 +173,12 @@ test('Daily results stay private until confirmed, with independent ranks and a s
     }
     return route.fulfill({ json: { today: [], all: [], name } })
   })
-  await finishPlay(page)
-  await page.locator('#scores').click()
+  await page.goto('/#daily')
+  await expect(page.locator('#dailyBoard')).toBeVisible()
   expect(calls).toEqual([])
-  const dailyTab = page.getByRole('button', { name: 'Daily', exact: true })
-  await dailyTab.click()
+  await page.locator('#dailyBoard').click()
+  await expect(page.locator('#modalTitle')).toHaveText('Daily leaderboard')
+  await expect(page.locator('.periods')).toHaveCount(0)
   await expect(page.locator('.boardNote span')).toContainText('19 Dec 2026')
   await page.locator('.postDaily').click()
   await expect(page.locator('#publicName')).toHaveValue('Blitz')
@@ -180,16 +192,30 @@ test('Daily results stay private until confirmed, with independent ranks and a s
   await expect(page.locator('.standing strong')).toHaveCount(0)
   await expect(page.locator('.mine bdi')).toHaveText('Bishop')
   await expect(page.locator('.postDaily')).toHaveCount(0)
+  await page.locator('#close').click()
+  await page.locator('#best').click()
+  await expectPlayPeriods(page)
   await page.getByRole('button', { name: 'Today', exact: true }).click()
   await expect(page.locator('#world')).toContainText('No scores yet')
   await page.locator('#close').click()
+  await finishPlay(page)
   await expect(page.locator('#summary')).toContainText('Verified · Bishop')
   await page.locator('#rankScore').click()
   await expect(page.locator('#publicName')).toHaveValue('Bishop')
   await page.locator('#cancelName').click()
   await page.locator('#scores').click()
+  await expectPlayPeriods(page)
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+  await page.locator('.boardNote button').click()
+  await page.locator('#publicName').fill('Rook')
+  await page.locator('#saveName').click()
+  await expect(page.locator('#summary')).toContainText('Verified · Rook')
+  await page.locator('#close').click()
+  await page.locator('#back').click()
   total = 10
-  await dailyTab.click()
+  await page.goto('/#daily')
+  await page.locator('#dailyBoard').click()
+  await expect(page.locator('.mine bdi')).toHaveText('Rook')
   await expect(page.locator('.standing')).toContainText('#7 of 10')
   await expect(page.locator('.standing strong')).toHaveText('Top 70%')
   await page.locator('.boardNote button').click()

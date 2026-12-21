@@ -1,4 +1,4 @@
-import { site, standalone } from './online.ts'
+import { standalone } from './online.ts'
 
 type InstallPrompt = Event & { prompt(): Promise<unknown> }
 const hosted = !standalone && !!document.querySelector('link[rel=manifest]')
@@ -14,7 +14,7 @@ guide.innerHTML = `
   <div role="status">Preparing offline play…</div>
   <div id="installSteps"></div>
   <button type="button" hidden>Install Blitz</button>
-  <div>Open the app online once. Daily Challenge and public scores need a connection.</div>`
+  <div>Open the app online once. Score verification and public leaderboards need a connection.</div>`
 const status = guide.querySelector<HTMLElement>('[role=status]')!
 const steps = guide.querySelector<HTMLElement>('#installSteps')!
 const install = guide.querySelector('button')!
@@ -27,7 +27,7 @@ function refresh() {
   const mirror = location.origin === 'https://fortemate.github.io'
   steps.hidden = installed || (!!prompt && !mirror)
   steps.innerHTML = mirror
-    ? `Open <a href="${site}/#daily">Daily Challenge on blitz.fortemate.com</a>. Each site has its own profile.`
+    ? 'This site and blitz.fortemate.com keep separate profiles and personal records.'
     : 'On iPhone, use <b>Share → Add to Home Screen</b> in Safari. Your existing records stay in Safari. The app can start with a new profile and settings. On Android, choose <b>Install app</b> in the browser menu.'
 }
 
