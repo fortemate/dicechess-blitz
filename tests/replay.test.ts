@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { replay } from '../worker/replay.ts'
 import { compileTree } from '../scripts/compile-tree.ts'
-import { catalog, homeExample } from '../src/puzzles.ts'
+import { homeExample } from '../src/puzzles.ts'
+import { opening } from './draw-fixtures.ts'
 
 const tree = compileTree(homeExample)
 
@@ -23,13 +24,13 @@ test('replay scores a 3-move solution with two penalties', () => {
 
 test('a miss and a capture each advance the draw exactly once', () => {
   const calls: number[] = []
-  const second = compileTree(catalog.direct[1])
+  const second = compileTree(opening.board)
   const score = replay(
     (attempts) => {
       calls.push(attempts)
       return attempts === 1 ? second : tree
     },
-    ['f3f4', 'b3b4', 'c2a1', 'g3c7'],
+    ['f3f4', 'b3b4', 'c2a1', opening.capture],
   )
   assert.deepEqual(score, { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 1 })
   assert.deepEqual(calls, [0, 1, 2])

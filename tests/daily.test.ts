@@ -4,7 +4,8 @@ import { utcDayKey, createDailySequence, type DailyDescriptor } from '../src/dai
 import { seededDraw, type Pools } from '../src/draw.ts'
 import { Game } from '../src/game.ts'
 import { position } from '../src/rules.ts'
-import { catalog, puzzles, homeExample } from '../src/puzzles.ts'
+import { catalog, puzzles } from '../src/puzzles.ts'
+import { opening, checkpoints, seed42Indices } from './draw-fixtures.ts'
 
 // Small synthetic pool for efficient tests across many days.
 const tinyPool: Pools<number> = {
@@ -81,32 +82,30 @@ test('the supplied seed determines the order independently of the date', () => {
 test('real catalog fixed vector for seed 42', () => {
   const seq = createDailySequence(challenge, catalog, version)
 
-  const checkpoints = [0, 1, 2, 7, 12, 15, 17, 19, 20, 24, 29, 30]
   const draws = Array.from({ length: 31 }, () => seq.next())
   const indices = checkpoints.map((i) => puzzles.indexOf(draws[i]))
-  // Matches the known vector from recorded.test.ts for seed 42
-  assert.deepEqual(indices, [300, 223, 1011, 1737, 1822, 1200, 1726, 782, 418, 1153, 1318, 86])
+  assert.deepEqual(indices, seed42Indices)
 })
 
 test('a capture and a missed roll lead to the same next board and dice', () => {
   function start() {
-    const seq = createDailySequence({ ...challenge, seed: 781 }, catalog, version)
+    const seq = createDailySequence({ ...challenge, seed: opening.seed }, catalog, version)
     return new Game(0, position(seq.next()), seq.next)
   }
   const a = start()
   const b = start()
-  assert.equal(a.turn.dfen, homeExample)
-  assert.equal(a.play('f3f7', 100), 'capture')
+  assert.equal(a.turn.dfen, opening.board)
+  assert.equal(a.play(opening.capture, 100), 'capture')
   assert.equal(a.score, 3)
-  assert.equal(b.turn.dfen, homeExample)
-  assert.equal(b.play('f3f4', 100), 'move')
-  assert.equal(b.play('b3b4', 200), 'move')
-  assert.equal(b.play('c2a1', 300), 'miss')
+  assert.equal(b.turn.dfen, opening.board)
+  assert.equal(b.play(opening.miss[0], 100), 'move')
+  assert.equal(b.play(opening.miss[1], 200), 'move')
+  assert.equal(b.play(opening.miss[2], 300), 'miss')
   assert.equal(b.score, 0)
-  assert.notEqual(a.turn.dfen, homeExample)
+  assert.notEqual(a.turn.dfen, opening.board)
   assert.equal(a.turn.dfen, b.turn.dfen)
-  assert.equal(a.play('d6e6', 400), 'capture')
-  assert.equal(b.play('d6e6', 400), 'capture')
+  assert.equal(a.play(opening.nextCapture, 400), 'capture')
+  assert.equal(b.play(opening.nextCapture, 400), 'capture')
   assert.equal(a.turn.dfen, b.turn.dfen)
 })
 

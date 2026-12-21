@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test'
+import { opening } from '../tests/draw-fixtures.ts'
+import { playMoves } from './solve.ts'
 
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
 const link = '7df5bf0b-285f-4be4-a181-96bc9b394972'
-const session = { id, token, seed: 781, alias: 'Rook-12345678' }
+const session = { id, token, seed: opening.seed, alias: 'Rook-12345678' }
 
 test('one tap starts play and the buzzer sends actions, verifies a retry and shares only on request', async ({
   page,
@@ -32,8 +34,7 @@ test('one tap starts play and the buzzer sends actions, verifies a retry and sha
   await expect(page.locator('#privacy')).toContainText('privately')
   expect(events).toHaveLength(0)
   await page.getByRole('button', { name: 'Play', exact: true }).click()
-  for (const sq of ['f3', 'f4', 'b3', 'b4', 'c2', 'a1', 'd6', 'e6'])
-    await page.locator('[data-square=' + sq + ']').click()
+  await playMoves(page, ...opening.miss, opening.nextCapture)
   expect(events).toEqual(['/api/sessions'])
   await page.clock.fastForward(60100)
   await expect(page.locator('#summary')).toHaveText('Verified · Rook-12345678')
@@ -43,7 +44,7 @@ test('one tap starts play and the buzzer sends actions, verifies a retry and sha
   expect(events).toEqual(['/api/sessions', '/api/sessions/finish', '/api/sessions/finish'])
   expect(bodies[1]).toEqual({
     id,
-    events: ['f3f4', 'b3b4', 'c2a1', 'd6e6'].map((move) => [expect.any(Number), move]),
+    events: [...opening.miss, opening.nextCapture].map((move) => [expect.any(Number), move]),
   })
   expect(bodies[2]).toEqual(bodies[1])
   await page.locator('#share').click()
@@ -87,7 +88,7 @@ test('the whole board and verified results fit small phones in both orientations
     await expect(page.locator('#stage')).toBeInViewport({ ratio: 0.99 })
     await expect(page.locator('#clock')).toBeInViewport({ ratio: 0.99 })
   }
-  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
+  await playMoves(page, opening.capture)
   await page.clock.fastForward(60100)
   await expect(page.locator('#rankScore')).toBeVisible()
   for (const [width, height] of sizes) {
@@ -219,18 +220,18 @@ test('a stale profile retries once with a fresh credential', async ({ page }) =>
 })
 
 test('the king die selects the white king for a direct capture', async ({ page }, info) => {
-  // Seed 51 opens with BKP, where only Kf3xg2 wins.
+  // Seed 2 opens with KPP, where only Kg3xg4 wins.
   await page.route('**/api/sessions', (route) =>
     route.fulfill({
       status: 201,
-      json: { ...session, seed: 51, version: route.request().postDataJSON().version },
+      json: { ...session, seed: 2, version: route.request().postDataJSON().version },
     }),
   )
   await page.goto('/')
   await page.locator('#start').click()
   const die = page.locator('[data-face=K]')
   await expect(die).toBeEnabled()
-  const target = page.locator('[data-square=g2]')
+  const target = page.locator('[data-square=g4]')
   if (info.project.use.hasTouch) {
     await die.tap()
     await target.tap()

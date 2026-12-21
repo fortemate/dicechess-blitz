@@ -6,6 +6,7 @@ import { dailyLeaderboard } from '../worker/leaderboard.ts'
 import { dailyStatus, startDaily } from '../worker/daily.ts'
 import { recordedGame } from '../src/recorded.ts'
 import { winningLines } from '../src/rules.ts'
+import { opening } from '../tests/draw-fixtures.ts'
 
 const site = 'https://blitz.fortemate.com'
 async function fixture(t) {
@@ -157,13 +158,13 @@ test('daily replay verifies the journal and keeps the receipt out of regular sta
   const user = await status(token)
   assert.equal(user.token, undefined)
   await db
-    .prepare('INSERT INTO daily_challenges(day,version,seed) VALUES (?,?,781)')
-    .bind(user.day, version)
+    .prepare('INSERT INTO daily_challenges(day,version,seed) VALUES (?,?,?)')
+    .bind(user.day, version, opening.seed)
     .run()
   const daily = await (await claim({ ...user, token })).json()
   const { id } = daily
   const { game, actions } = recordedGame(0, daily.seed)
-  for (const move of ['f3f4', 'b3b4', 'c2a1']) game.play(move, 100)
+  for (const move of opening.miss) game.play(move, 100)
   assert.equal(game.missed, 1)
   for (let i = 1; i <= 35; i++)
     for (const move of winningLines(game.turn.dfen)[0]) game.play(move, 1000 * i)
@@ -174,7 +175,7 @@ test('daily replay verifies the journal and keeps the receipt out of regular sta
   await age(id)
   assert.equal((await finish(actions, (await status()).token)).status, 404)
   assert.equal((await finish([[1, 'skip']])).status, 422)
-  assert.equal((await finish([[60000, 'f3f7']])).status, 422)
+  assert.equal((await finish([[60000, opening.capture]])).status, 422)
   assert.equal((await post('daily/finish', { id, events: actions, score }, token)).status, 400)
   const expected = { score, kings, perfect, skipped, missed }
   assert.deepEqual(await (await finish(actions)).json(), expected)
@@ -268,7 +269,10 @@ test('Daily publication is explicit, private to the owner until posted and isola
   const { db, post, status, claim, age } = await fixture(t)
   const { day, token } = await status()
   const rival = await status()
-  await db.prepare('INSERT INTO daily_challenges VALUES (?,?,781)').bind(day, version).run()
+  await db
+    .prepare('INSERT INTO daily_challenges VALUES (?,?,?)')
+    .bind(day, version, opening.seed)
+    .run()
   const { id } = await (await claim({ day, token })).json()
   const board = async (key) => (await post('leaderboard/daily', {}, key)).json()
   const publish = (key, patch = {}) =>
@@ -279,7 +283,7 @@ test('Daily publication is explicit, private to the owner until posted and isola
   assert.equal((await publish(token)).status, 409)
   assert.deepEqual(await board(token), empty)
   await age(id)
-  const finish = await post('daily/finish', { id, events: [[120, 'f3f7']] }, token)
+  const finish = await post('daily/finish', { id, events: [[120, opening.capture]] }, token)
   assert.equal(finish.status, 200)
   assert.deepEqual(await board(token), { ...empty, pending: { id, score: 3 } })
   assert.deepEqual(await board(rival.token), empty)
@@ -303,7 +307,7 @@ test('Daily publication is explicit, private to the owner until posted and isola
   })
   const other = await (await claim(rival)).json()
   await age(other.id)
-  await post('daily/finish', { id: other.id, events: [[211, 'f3f7']] }, rival.token)
+  await post('daily/finish', { id: other.id, events: [[211, opening.capture]] }, rival.token)
   assert.equal((await publish(rival.token, { id: other.id, name: 'test 1' })).status, 409)
   assert.equal((await publish(rival.token, { id: other.id, name: 'Rival' })).status, 200)
   assert.deepEqual(
@@ -338,7 +342,10 @@ test('Daily honors the UTC start date across midnight and prunes old Daily score
   const list = async (body) =>
     (await dailyLeaderboard(db, '/api/leaderboard/daily', auth, body, after)).json()
   async function run(day, now, events) {
-    await db.prepare('INSERT INTO daily_challenges VALUES (?,?,781)').bind(day, version).run()
+    await db
+      .prepare('INSERT INTO daily_challenges VALUES (?,?,?)')
+      .bind(day, version, opening.seed)
+      .run()
     const { id } = await (
       await startDaily(db, token, { version, day, requestId: crypto.randomUUID() }, now, version)
     ).json()
@@ -346,7 +353,7 @@ test('Daily honors the UTC start date across midnight and prunes old Daily score
     assert.equal((await post('daily/finish', { id, events }, token)).status, 200)
     return id
   }
-  const id = await run(day, before, [[10, 'f3f7']])
+  const id = await run(day, before, [[10, opening.capture]])
   assert.equal((await publish(id, next)).status, 409)
   assert.equal((await list({})).name, null)
   assert.equal((await publish(id, day)).status, 200)
@@ -362,7 +369,7 @@ test('Daily honors the UTC start date across midnight and prunes old Daily score
   const closed = await publish(id, day, later)
   assert.equal(closed.status, 400)
   assert.deepEqual(await closed.json(), { error: 'daily_closed' })
-  const last = await run('2027-01-02', later, [[10, 'f3f7']])
+  const last = await run('2027-01-02', later, [[10, opening.capture]])
   assert.equal((await publish(last, '2027-01-02', later)).status, 200)
   assert.deepEqual(
     await db.prepare('SELECT period,score,players FROM score_distribution ORDER BY period').raw(),
@@ -377,10 +384,13 @@ test('Daily ranks by points alone and includes the viewer across a tie at the cu
   const { db, post, status, claim, age } = await fixture(t)
   const { day, token } = await status()
   const period = -Date.parse(day) / 86400000
-  await db.prepare('INSERT INTO daily_challenges VALUES (?,?,781)').bind(day, version).run()
+  await db
+    .prepare('INSERT INTO daily_challenges VALUES (?,?,?)')
+    .bind(day, version, opening.seed)
+    .run()
   const { id } = await (await claim({ day, token })).json()
   await age(id)
-  await post('daily/finish', { id, events: [[120, 'f3f7']] }, token)
+  await post('daily/finish', { id, events: [[120, opening.capture]] }, token)
   await db.batch([
     db.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<20)
       INSERT INTO players(id,credential_hash) SELECT 'p'||i,'key'||i FROM n`),

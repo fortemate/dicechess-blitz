@@ -6,6 +6,7 @@ import { recordedGame } from '../src/recorded.ts'
 import { catalog } from '../src/puzzles.ts'
 import { position, step, captured, winningLines } from '../src/rules.ts'
 import { verifyRun } from '../worker/verify.ts'
+import { opening } from '../tests/draw-fixtures.ts'
 
 const trees = JSON.parse(await readFile('.cloudflare/replay/trees.json', 'utf8'))
 
@@ -40,9 +41,9 @@ test('every serialized branch and shortest capture agrees with the client engine
 })
 
 test('replay follows an actual journal across a miss and multiple waves', () => {
-  const seed = 781 // Opens with the f3–f7 rook capture.
+  const { seed } = opening
   const { game, actions } = recordedGame(0, seed)
-  for (const move of ['f3f4', 'b3b4', 'c2a1']) game.play(move, 2)
+  for (const move of opening.miss) game.play(move, 2)
   for (let i = 0; i < 50; i++) {
     const wins = winningLines(game.turn.dfen).sort((a, b) => a.length - b.length)
     const line = i % 2 ? wins[0] : wins.at(-1)
@@ -82,25 +83,25 @@ test('replay rejects impossible continuations, malformed journals and out-of-rou
     [[]],
     [[0, 'skip']],
     [[0, 'reset']],
-    [[0, 'f3f7', 1]],
-    [[-1, 'f3f7']],
-    [[0.1, 'f3f7']],
-    [[60000, 'f3f7']],
+    [[0, opening.capture, 1]],
+    [[-1, opening.capture]],
+    [[0.1, opening.capture]],
+    [[60000, opening.capture]],
     [
-      [100, 'f3f7'],
-      [99, 'd6e6'],
+      [100, opening.capture],
+      [99, opening.nextCapture],
     ],
     [[0, {}]],
     [[1, '__proto__']],
     [[1, 'bogus']],
     [
-      [1, 'f3f4'],
-      [2, 'f4f7'],
+      [1, opening.miss[0]],
+      [2, 'h1h6'],
     ],
     Array(2049).fill([0, 'reset']),
   ])
-    assert.throws(() => verifyRun(trees, 781, log))
-  assert.deepEqual(verifyRun(trees, 781, [[1, 'f3f4']]), {
+    assert.throws(() => verifyRun(trees, opening.seed, log))
+  assert.deepEqual(verifyRun(trees, opening.seed, [[1, opening.miss[0]]]), {
     score: 0,
     kings: 0,
     perfect: 0,

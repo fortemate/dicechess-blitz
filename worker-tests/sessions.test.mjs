@@ -4,6 +4,7 @@ import { setup } from './setup.mjs'
 import { replayVersion as version } from '../scripts/version.ts'
 import { recordedGame } from '../src/recorded.ts'
 import { winningLines } from '../src/rules.ts'
+import { opening } from '../tests/draw-fixtures.ts'
 
 const site = 'https://blitz.fortemate.com'
 const mirror = 'https://fortemate.github.io'
@@ -86,9 +87,9 @@ test('replays a browser journal, retains the profile and shares only by explicit
 test('the verified card and retry use the misses replayed by the server', async (t) => {
   const { mf, db, begin, age, finish, publish } = await sessions(t)
   const run = await begin()
-  await db.prepare('UPDATE verified_runs SET seed=781 WHERE id=?').bind(run.id).run()
+  await db.prepare('UPDATE verified_runs SET seed=? WHERE id=?').bind(opening.seed, run.id).run()
   await age(run.id)
-  const events = ['f3f4', 'b3b4', 'c2a1', 'd6e6'].map((move, i) => [i * 100, move])
+  const events = [...opening.miss, opening.nextCapture].map((move, i) => [i * 100, move])
   const result = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 1 }
   for (let i = 0; i < 2; i++) assert.deepEqual(await (await finish(run, events)).json(), result)
   const { id } = await (await publish(run)).json()

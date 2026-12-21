@@ -3,6 +3,9 @@
 Capture as many kings as you can in **60 seconds**. A solo, offline-friendly puzzle sprint
 for the Cloud9 × JetBrains Event Mini Game category.
 
+Every puzzle comes from a real game. A player rolled these dice and could
+have taken the king, but the game went on. Can you spot the win?
+
 [Play Dice Chess Blitz](https://blitz.fortemate.com/) ·
 [GitHub Pages mirror](https://fortemate.github.io/dicechess-blitz/) ·
 [Open the standalone HTML](https://fortemate.github.io/dicechess-blitz/Dice-Chess-Blitz.html)
@@ -228,34 +231,44 @@ The clock is the only finish line. Each capture earns up to three points. Solo a
 
 | Puzzle numbers          | One move | Regular two moves | Narrow two moves | Three moves |
 | ----------------------- | -------: | ----------------: | ---------------: | ----------: |
-| 1–10                    |        5 |                 4 |                0 |           1 |
-| 11–20                   |        3 |                 4 |                1 |           2 |
-| Each ten from 21 onward |        3 |                 3 |                1 |           3 |
+| 1–10                    |        5 |                 3 |                0 |           2 |
+| 11–20                   |        3 |                 3 |                1 |           3 |
+| Each ten from 21 onward |        4 |                 1 |                1 |           4 |
 
-The first three-move puzzles appear at positions 8, 13 and 18. From puzzle 21
-onward, each group of ten has three-move captures in slots 3, 7 and 10.
-A direct capture follows every three-move puzzle, including across waves.
-A miss advances the wave just like a capture. Play continues as long as
-a legal move remains, even if capturing the king has become impossible.
+The first three-move puzzles appear at positions 6, 9, 13, 16 and 19.
+From puzzle 21 onward, each group of ten has three-move captures in slots
+2, 4, 7 and 10. A direct capture follows every three-move puzzle, including
+across waves. A miss advances the wave just like a capture. Play continues
+as long as a legal move remains, even if capturing the king has become impossible.
 
-The 2,000 puzzles include 30 [compositions](src/puzzles.ts) and 1,970
-[positions from games between human players](src/positions.json). Only
-boards and rolls are included. White always moves. Positions with castling
-rights, en passant or reachable promotions are excluded. All six faces
-can appear. A king can capture the opposing king directly or move out
-of the way of a rook, bishop or queen.
+### Where the puzzles come from
+
+The [4,000 scored puzzles](src/positions.json) come from games between human players.
+We used the engine to verify that the original roll allowed a king capture.
+We also replayed the player's actual moves to confirm they completed a legal
+turn without taking the king. The game continued after that turn.
+The catalog contains only the board and dice.
+The [rook example](src/puzzles.ts) appears only on the home screen.
+
+White always moves. For games where Black rolled, we swapped the colors
+and flipped the ranks. We excluded castling rights, en passant and any
+reachable pawn promotion. A position and its horizontal mirror count as
+one board, even with different dice. All 56 possible rolls appear.
 
 | Pool             | Positions |
 | ---------------- | --------: |
-| Direct           |       500 |
-| Regular two-move |       600 |
-| Narrow two-move  |       200 |
-| Three-move       |       700 |
+| Direct           |     1,200 |
+| Regular two-move |       900 |
+| Narrow two-move  |       300 |
+| Three-move       |     1,600 |
 
-Of the three-move puzzles, 200 roll one piece type, 350 roll two and 150
-roll three. The wave above determines how often each pool appears in play.
-Positions and their horizontal reflections occur only once. Array order
-is part of the browser and Worker replay version.
+In a narrow two-move puzzle, at most one in twelve legal first moves leads
+to a shortest capture. Of the three-move puzzles, 450 roll one piece type,
+1,050 roll two and 100 roll three. The king can capture the opposing king
+directly or clear a line for a rook, bishop or queen.
+
+The [wave](src/draw.ts) determines how often each pool appears in play.
+Array order is part of the browser and Worker replay version.
 
 Each pool is drawn without replacement until exhausted, then refilled.
 Local games prefer positions you haven't seen in the last three runs on this

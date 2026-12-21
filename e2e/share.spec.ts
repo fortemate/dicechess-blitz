@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { solve } from './solve.ts'
 
 test('only explicit sharing publishes a solo result and reuses its link', async ({ page }) => {
   const posts: unknown[] = []
   const id = '12345678-1234-4000-8000-0123456789ab'
-  await page.addInitScript(() => {
-    Math.random = () => 0
-  })
   await page.route('**/api/results', async (route) => {
     posts.push(route.request().postDataJSON())
     if (posts.length === 1) return route.fulfill({ status: 503 })
@@ -15,8 +13,7 @@ test('only explicit sharing publishes a solo result and reuses its link', async 
   await page.goto('/')
   await page.locator('#verify').uncheck()
   await page.locator('#start').click()
-  await page.locator('[data-square=f3]').click()
-  await page.locator('[data-square=f7]').click()
+  await solve(page)
   await page.clock.fastForward(60100)
   await page.locator('#share').click()
   await page.clock.fastForward(11000)

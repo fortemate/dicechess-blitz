@@ -4,10 +4,10 @@ export function drawFrom<T>(catalog: Pools<T>, recent: readonly T[], random: () 
   // Each completed attempt advances one step. A direct capture follows every three-move puzzle.
   const { direct: D, double: M, narrow: N, triple: T } = catalog
   const opening = [
-    [D, D, M, D, M, D, M, T, D, M],
-    [D, M, T, D, M, N, M, T, D, M],
+    [D, D, M, D, M, T, D, M, T, D],
+    [M, M, T, D, N, T, D, M, T, D],
   ].flat()
-  const wave = [D, M, T, D, N, M, T, D, M, T]
+  const wave = [D, T, D, T, D, N, T, D, M, T]
 
   const blocked = new Set(recent)
   const used = new Set<T>()
