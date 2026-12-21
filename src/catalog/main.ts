@@ -12,6 +12,7 @@ const replay = document.querySelector<HTMLAnchorElement>('#replay')!
 const boardNumber = document.querySelector<HTMLInputElement>('#number')!
 const count = puzzles.length
 let index = 0
+let returningToMap = false
 
 function renderMap(group: (typeof groups)[number]) {
   const { start, end, columns, label, color } = group
@@ -95,14 +96,19 @@ function openBoard(i: number) {
 }
 
 function restore() {
+  returningToMap = false
   const i = boardIndex(location.hash)
   if (i === undefined) dialog.close()
   else renderBoard(i)
 }
 
 function closeBoard() {
-  if (history.state?.fromMap) history.back()
-  else {
+  if (returningToMap) return
+  if (history.state?.fromMap) {
+    // The board entry remains active until the browser completes the traversal.
+    returningToMap = true
+    history.back()
+  } else {
     history.replaceState(null, '', location.pathname + location.search)
     dialog.close()
   }

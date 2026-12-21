@@ -80,6 +80,41 @@ test('tap a specific tile, return to the map and find another board by number', 
   await expect(page).toHaveURL(/\/catalog\/$/)
 })
 
+test('two close requests before navigation completes go back only once', async ({ page }) => {
+  await page.goto('/')
+  await page.goto('/catalog/')
+  const sample = page.getByRole('button', { name: 'Two queen dice' })
+  const dialog = page.getByRole('dialog')
+  await sample.click()
+  await expect(dialog).toBeVisible()
+
+  // Dispatch both clicks in one task. WebKit can coalesce duplicate traversals,
+  // so check the calls as well as the final URL.
+  const calls = await page.evaluate(() => {
+    const button = document.querySelector<HTMLButtonElement>('#close')!
+    const back = history.back
+    let count = 0
+    history.back = () => {
+      count++
+      back.call(history)
+    }
+    button.click()
+    button.click()
+    history.back = back
+    return count
+  })
+  expect(calls).toBe(1)
+  await expect(dialog).not.toBeVisible()
+  await expect(page).toHaveURL(/\/catalog\/$/)
+
+  // A later close must still work once the map has been restored.
+  await sample.click()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(page).toHaveURL(/\/catalog\/$/)
+})
+
 test('the catalog works under a Pages path and returns to the original game', async ({ page }) => {
   const server = await preview({
     configFile: false,
