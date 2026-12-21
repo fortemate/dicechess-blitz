@@ -1,0 +1,262 @@
+/* The tutorial lives above the illustration. The board keeps its square aspect ratio. */
+#example,
+.exampleTarget,
+.examplePoints {
+  display: none;
+}
+body[data-example] {
+  --example-size: clamp(32px, 6.4svh, 52px);
+  --example-gap: clamp(10px, 2svh, 20px);
+  #stage {
+    margin-top: calc(var(--example-size) + var(--example-gap));
+  }
+  .pitch {
+    font-size: min(4.65cqw, 23px);
+  }
+  #example {
+    position: absolute;
+    bottom: calc(100% + var(--example-gap));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--example-size) * 0.35);
+    width: max-content;
+    font-size: clamp(14px, 2.45svh, 21px);
+    line-height: 1.25;
+  }
+  #exampleLabel {
+    display: block;
+    font-weight: 950;
+    text-transform: uppercase;
+    color: #6042b3;
+    font-size: 0.67em;
+    letter-spacing: 0.13em;
+  }
+  #exampleHint {
+    display: block;
+    width: 9.6em;
+    white-space: nowrap;
+    font-weight: 850;
+    letter-spacing: -0.02em;
+  }
+  #examplePause {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 13px;
+    background: #e2dcfa;
+    color: #544f75;
+  }
+  #examplePause:hover {
+    background: #d4cbf9;
+  }
+  #exampleDice {
+    display: flex;
+    gap: calc(var(--example-size) * 0.18);
+  }
+  #exampleDice .die {
+    width: var(--example-size);
+    border-width: 2px;
+    box-shadow: 0 3px var(--ink);
+  }
+  :is(#exampleDice, .roll) .die:first-child {
+    background: #ffec96;
+  }
+  .exampleTarget {
+    display: block;
+    position: absolute;
+    left: 62.5%;
+    width: 12.5%;
+    height: 12.5%;
+    z-index: 4;
+    outline-offset: -3px;
+  }
+  #exampleRook {
+    top: 62.5%;
+  }
+  #exampleKing {
+    top: 12.5%;
+  }
+  .origin .piece {
+    z-index: 3;
+  }
+}
+.frame {
+  container-type: inline-size;
+}
+[data-example='rook'] .origin,
+[data-example='still'] .origin {
+  background: #ffec96;
+}
+[data-example='rook'] {
+  .route {
+    opacity: 0;
+  }
+  :is(#exampleDice, .roll) .die:first-child {
+    animation: dieLift 0.48s 0.22s;
+  }
+  #exampleRook:after {
+    animation: exampleTap 0.55s 1.27s;
+  }
+}
+[data-example='king'] {
+  .origin:before {
+    content: '';
+    position: absolute;
+    inset: 4%;
+    border: 2px solid var(--ink);
+    border-radius: 16%;
+    background: #76e6b2;
+  }
+  #exampleKing:after {
+    animation: exampleTap 0.55s 1.62s;
+  }
+}
+.exampleTarget:after {
+  content: '';
+  position: absolute;
+  inset: 11%;
+  box-shadow:
+    0 0 0 0.45cqw white,
+    0 0 0 0.8cqw var(--ink);
+  background: #ffde5440;
+  border-radius: 50%;
+  opacity: 0;
+}
+@keyframes dieLift {
+  50% {
+    transform: translateY(-8%);
+  }
+}
+@keyframes exampleTap {
+  0% {
+    transform: scale(0.55);
+  }
+  20%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.38);
+  }
+}
+:is([data-example='capture'], [data-example='score']) {
+  .route,
+  .king:after,
+  .king .piece {
+    opacity: 0;
+  }
+  .king {
+    background: #79e5b6;
+  }
+  .origin .piece {
+    /* Move up four ranks, relative to the cell, even when the board resizes. */
+    top: calc(6% - 400%);
+  }
+  :is(#exampleDice, .roll) .die:first-child {
+    opacity: 0.45;
+  }
+  :is(#exampleDice, .roll) .die:first-child:after {
+    content: '';
+    position: absolute;
+    width: 110%;
+    height: 3px;
+    background: var(--ink);
+    transform: rotate(-45deg);
+    z-index: 2;
+  }
+}
+[data-example='capture'] {
+  .origin .piece {
+    animation: rookCapture 0.38s ease-in-out;
+  }
+  .king .piece {
+    animation: kingTaken 0.38s;
+  }
+}
+@keyframes rookCapture {
+  from {
+    top: 6%;
+  }
+}
+@keyframes kingTaken {
+  0%,
+  60% {
+    opacity: 1;
+  }
+}
+[data-example='score'] .examplePoints {
+  display: block;
+  position: absolute;
+  z-index: 3;
+  top: 24%;
+  left: 43%;
+  font:
+    400 14cqw/1 Anton,
+    Impact,
+    sans-serif;
+  color: var(--yellow);
+  -webkit-text-stroke: 1.4cqw var(--ink);
+  paint-order: stroke;
+  filter: drop-shadow(0 1cqw var(--ink));
+  animation: exampleAward 0.23s ease-out;
+  pointer-events: none;
+}
+@keyframes exampleAward {
+  from {
+    transform: scale(0.65);
+    opacity: 0;
+  }
+}
+@media (max-width: 800px) and (orientation: portrait) {
+  body[data-example] {
+    --example-size: clamp(28px, 10vw, 48px);
+    --example-gap: 13px;
+    #example {
+      gap: min(2.6vw, 16px);
+      font-size: clamp(14px, 3.9vw, 20px);
+    }
+    #home h1 {
+      font-size: 11.5cqw;
+      width: 49%;
+      margin-bottom: 4cqw;
+    }
+    .pitch {
+      font-size: clamp(14px, 4.5cqw, 20px);
+      margin-bottom: 4cqw;
+    }
+    #best {
+      margin-top: 5px;
+    }
+  }
+}
+@media (max-width: 800px) and (max-height: 690px) and (orientation: portrait) {
+  body[data-example] {
+    --example-size: 28px;
+    --example-gap: 9px;
+    #home h1 {
+      font-size: 9cqw;
+      width: 38%;
+      margin-bottom: 3cqw;
+    }
+    .pitch {
+      margin-bottom: 7px;
+    }
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  body[data-example] {
+    --size: min(44vw, 60svh);
+    --example-size: 26px;
+    --example-gap: 10px;
+    #example {
+      gap: 6px;
+      font-size: 12px;
+    }
+    .pitch {
+      font-size: 5cqw;
+    }
+  }
+}

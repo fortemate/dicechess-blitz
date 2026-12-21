@@ -4,6 +4,7 @@ import './style.css'
 import './booth.css'
 import { setupDaily, checkDaily } from './daily-ui.ts'
 import { dailyRound, type DailyRound } from './daily-run.ts'
+import { setupExample } from './example.ts'
 import { Booth } from './booth-ui.ts'
 import { piece, pieceNames, icon, spark } from './art.ts'
 import {
@@ -49,6 +50,7 @@ let frame = 0,
   flashTimer = 0
 let state: 'home' | 'run' | 'finish' = 'home'
 const booth = new Booth(modal, home)
+const example = setupExample((step, message) => booth.screen.example(step, message))
 const verify = $<HTMLInputElement>('#verify')
 if (!standalone) configureVerification(verify)
 const best = () => getRecords()[0]?.score ?? 0
@@ -211,6 +213,7 @@ function show(next: typeof state) {
   cancelAnimationFrame(frame)
   $('#flash').className = ''
   render()
+  example(next === 'home')
 }
 function home() {
   game = undefined

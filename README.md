@@ -7,7 +7,7 @@ for the Cloud9 × JetBrains Event Mini Game category.
 [GitHub Pages mirror](https://fortemate.github.io/dicechess-blitz/) ·
 [Open the standalone HTML](https://fortemate.github.io/dicechess-blitz/Dice-Chess-Blitz.html)
 
-![Dice Chess Blitz start screen with an example opening puzzle](docs/preview.png)
+![Dice Chess Blitz showing a rook capture on the home screen](docs/preview.png)
 
 ## Play
 
@@ -21,8 +21,13 @@ Tap a white piece or its die, then a marked square. The same piece can move twic
 two matching dice. Each position gives you one attempt. Capture the black king
 to score. If you run out of legal moves first, you score zero. Both outcomes
 immediately draw the next position.
-The home illustration always shows the white rook on f3 capturing the black king on f7.
-Each run draws its first puzzle when the round starts.
+
+Watch the home screen or try the example yourself. Tap the white rook on f3
+or its matching die, then tap the black king on f7. The example shows **+3**
+for the shortest capture. It never starts the clock, draws a puzzle or saves a score.
+Choose **Play** at any point to start a fresh round. Pause the example with
+the pause button. With reduced motion enabled, the arrow stays still until
+you try the move.
 
 ## Install on your phone
 
@@ -337,6 +342,8 @@ choose **Open spectator screen**, move the new window to the second display and
 use its fullscreen button. Allow pop-ups if prompted. **Play on one screen**
 works without a second monitor. To leave, choose **Booth on → Exit booth mode**.
 
+- While the station is idle, the spectator screen follows the same example.
+  Visitors can try the capture without entering the local top five.
 - Each visitor enters a public nickname (up to 12 characters) or skips it for
   a guest name. The timer only starts after confirmation. The result screen
   offers **Next player** and returns home automatically after 10 seconds.

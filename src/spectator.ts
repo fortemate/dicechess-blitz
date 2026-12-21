@@ -102,25 +102,32 @@ export class Spectator {
     })
     this.doc!.querySelector('.places')!.replaceChildren(...places(rows))
   }
+  example(step: string, message: string) {
+    if (!this.active) return
+    const doc = this.doc!
+    doc.body.dataset.example = step
+    doc.querySelector('.details')!.textContent = 'Example · ' + message
+  }
   update(rows: readonly Standing[], name: string, game?: Game) {
     if (!this.active) return
     const doc = this.doc!
     const get = (s: string) => doc.querySelector<HTMLElement>(s)!
+    delete doc.body.dataset.example
     doc.body.dataset.state = document.body.dataset.state
     get('.mirror').replaceChildren(document.querySelector('.frame')!.cloneNode(true))
     if (!game || game.result) {
       this.standings(rows)
-      get('.roll').replaceChildren()
-    } else {
-      get('.roll').replaceChildren(
-        ...Array.from(document.querySelectorAll('#dice .die'), (die) => die.cloneNode(true)),
-      )
+    }
+    const roll = get('.roll')
+    roll.replaceChildren()
+    if (!game?.result) {
+      const selector = game ? '#dice .die' : '#exampleDice .die'
+      for (const die of document.querySelectorAll(selector)) roll.append(die.cloneNode(true))
     }
     get('.entrant').textContent = game ? name : 'Beat the clock!'
     if (!game) {
       get('.phase').textContent = 'Up next'
       get('.timer').textContent = '1:00'
-      get('.details').textContent = '60 seconds · How many kings?'
       return
     }
     get('.phase').textContent = game.result ? 'Final score' : 'Now playing'

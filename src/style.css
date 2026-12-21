@@ -299,10 +299,12 @@ h1 .spark:last-of-type {
   font-size: clamp(12px, 3.45cqw, 15px);
 }
 #home:has(#verification:not([hidden])) {
-  h1 {
-    font-size: 19cqw;
-    width: 81%;
-    margin-bottom: 6cqw;
+  @media (min-width: 801px) {
+    h1 {
+      font-size: 19cqw;
+      width: 81%;
+      margin-bottom: 6cqw;
+    }
   }
   #best {
     margin-top: 9px;
@@ -391,9 +393,6 @@ h1 .spark:last-of-type {
   border-radius: 19%;
   opacity: 0.68;
 }
-.origin {
-  background: #ffec96;
-}
 .piece {
   width: 88%;
   height: 88%;
@@ -440,8 +439,7 @@ h1 .spark:last-of-type {
   background: #76e6b2;
 }
 .cell.selected .piece,
-.cell.enabled:hover .piece,
-.cell.origin .piece {
+.cell.enabled:hover .piece {
   transform: translateY(-5%);
 }
 .cell.dest:before {
@@ -828,10 +826,12 @@ summary {
     display: grid;
     justify-items: center;
   }
-  #home:has(#verification:not([hidden])) h1 {
-    width: 55%;
-    font-size: 13cqw;
-    margin-bottom: 5cqw;
+  @media (orientation: landscape) {
+    #home:has(#verification:not([hidden])) h1 {
+      width: 55%;
+      font-size: 13cqw;
+      margin-bottom: 5cqw;
+    }
   }
   h1 {
     width: 65%;
@@ -949,11 +949,6 @@ summary {
   body[data-state='home'] #stage {
     --size: min(85vw, 42svh);
   }
-  #home:has(#verification:not([hidden])) h1 {
-    width: 47%;
-    font-size: 11cqw;
-    margin-bottom: 4cqw;
-  }
   #best {
     margin-top: 8px;
   }
@@ -969,7 +964,7 @@ summary {
     display: none;
   }
   /* Keep the controls full size and fit the illustration in the space below. */
-  body[data-state='home']:has(#verification:not([hidden])) {
+  body[data-state='home'] {
     height: 100svh;
     main {
       min-height: 0;

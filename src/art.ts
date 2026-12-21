@@ -28,6 +28,7 @@ const icons: Record<string, string> = {
   monitor:
     '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M13 6l-4 5h6l-4 4"/>',
   expand: '<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>',
+  pause: '<path stroke-width="4" d="M8 5v14m8-14v14"/>',
   play: '<path stroke="none" fill="currentColor" d="M5 4c0-1.6 1.5-2.2 2.8-1.4l13 8c1 .6 1 2.2 0 2.8l-13 8C6.5 22.2 5 21.6 5 20Z"/>',
   help: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 2.6M12 17h.01"/>',
   sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q6 7 0 14"/>',

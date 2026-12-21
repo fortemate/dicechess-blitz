@@ -80,7 +80,7 @@ test('Play, verification and the example board fit small screens', async ({ page
     [800, 600],
   ]) {
     await page.setViewportSize({ width, height })
-    for (const selector of ['#start', '#verification', '#best', '#stage']) {
+    for (const selector of ['#start', '#verification', '#best', '#example', '#stage']) {
       await expect(page.locator(selector)).toBeInViewport({ ratio: 0.99 })
     }
     const board = await page.locator('#stage').boundingBox()
