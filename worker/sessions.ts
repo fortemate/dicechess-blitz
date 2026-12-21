@@ -1,14 +1,13 @@
 import { bearerToken, digest, pruneProfiles } from './auth.ts'
 import type { D1Database } from '@cloudflare/workers-types'
 import { duration, type Score } from '../src/score.ts'
-import type { Pools } from '../src/draw.ts'
-import type { PuzzleTree } from './replay.ts'
+import replayData from './replay.bin'
+import { readReplayGraph } from './replay-graph.ts'
 import { dailyStatus, startDaily } from './daily.ts'
 import { finishGrace, verifyDaily, verifyRun } from './verify.ts'
 
-declare const REPLAY_JSON: string
 declare const REPLAY_VERSION: string
-const trees: Pools<PuzzleTree> = JSON.parse(REPLAY_JSON)
+const trees = readReplayGraph(replayData)
 const reject = (status: number) => new Response(null, { status })
 
 async function start(db: D1Database, version: unknown, credential: string | null) {
