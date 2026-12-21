@@ -27,7 +27,7 @@ function refresh() {
   const mirror = location.origin === 'https://fortemate.github.io'
   steps.hidden = installed || (!!prompt && !mirror)
   steps.innerHTML = mirror
-    ? `For Daily Challenge, install from <a href="${site}">blitz.fortemate.com</a>. Each site has its own profile.`
+    ? `Open <a href="${site}/#daily">Daily Challenge on blitz.fortemate.com</a>. Each site has its own profile.`
     : 'On iPhone, use <b>Share → Add to Home Screen</b> in Safari. Your existing records stay in Safari. The app can start with a new profile and settings. On Android, choose <b>Install app</b> in the browser menu.'
 }
 
