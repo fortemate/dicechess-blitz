@@ -5,6 +5,7 @@ import { catalog, homeExample, puzzles } from '../src/puzzles.ts'
 import { createDraw } from '../src/deck.ts'
 import { validResult } from '../src/game.ts'
 import { analyze } from '../scripts/analyze.ts'
+import { cells, squares, blackKingSquare, position } from '../src/rules.ts'
 import { difficulty } from '../scripts/difficulty.ts'
 
 test('the original rook tutorial stays outside the scored catalog', () => {
@@ -133,5 +134,14 @@ test('catalog sizes and three-move roll diversity are preserved', () => {
     const faces = new Set(dfen.split(' ')[6])
     counts[faces.size - 1]++
   }
-  assert.deepEqual(counts, [450, 1050, 100])
+  assert.deepEqual(counts, [450, 1103, 47])
+})
+
+test('the king can take an adjacent king or reach it in three moves', () => {
+  const adjacent = catalog.direct.filter((dfen) => {
+    const from = squares[cells(dfen).indexOf('K')]
+    return Object.hasOwn(position(dfen).moves, from + blackKingSquare(dfen))
+  })
+  assert.equal(adjacent.length, 12)
+  assert.equal(catalog.triple.filter((dfen) => dfen.endsWith(' KKK')).length, 38)
 })

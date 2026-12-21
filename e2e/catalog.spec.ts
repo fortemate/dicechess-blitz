@@ -5,7 +5,7 @@ test('the queen example shows the dice and links to the original black turn only
   page,
   context,
 }) => {
-  const historyUrl = 'https://dicechess.com/game-history/81d481b1-6c05-11f1-8122-c7c3f5bbaf94'
+  const historyUrl = 'https://dicechess.com/game-history/61e88188-c26c-11f1-a770-150ad769038f'
   const visits: string[] = []
   await context.route('https://dicechess.com/**', (route) => {
     visits.push(route.request().url())
@@ -17,15 +17,15 @@ test('the queen example shows the dice and links to the original black turn only
   const dialog = page.getByRole('dialog', { name: 'Board 2,369 · 2 moves' })
   await expect(dialog).toBeVisible()
   await expect(
-    dialog.getByRole('figure', { name: /White to move.*Black king on f7.*White queen on d4/ }),
+    dialog.getByRole('figure', { name: /White to move.*Black king on g8.*White queen on d3/ }),
   ).toBeVisible()
   await expect(dialog.locator('[data-square]')).toHaveCount(64)
-  await expect(dialog.locator('[data-square=d4] .piece.white')).toBeVisible()
-  await expect(dialog.locator('[data-square=f7] .piece.black')).toBeVisible()
+  await expect(dialog.locator('[data-square=d3] .piece.white')).toBeVisible()
+  await expect(dialog.locator('[data-square=g8] .piece.black')).toBeVisible()
   await expect(
     dialog.getByRole('figure', { name: 'Roll: White bishop, White queen, White queen' }),
   ).toBeVisible()
-  await expect(dialog.locator('#turn')).toHaveText('Move 13 · Black')
+  await expect(dialog.locator('#turn')).toHaveText('Move 15 · Black')
   await expect(dialog.locator('#orientation')).toContainText('swaps colors')
   expect(visits).toEqual([])
   const opened = page.waitForEvent('popup')
@@ -70,12 +70,12 @@ test('tap a specific tile, return to the map and find another board by number', 
   await page.getByRole('button', { name: 'Go', exact: true }).click()
   await expect(page).toHaveURL(/#4000$/)
   await page.getByRole('button', { name: 'Next board' }).click()
-  await expect(page.locator('#turn')).toHaveText('Move 25 · White')
+  await expect(page.locator('#turn')).toHaveText('Move 16 · White')
   await expect(page).toHaveURL(/#1$/)
   await page.getByRole('button', { name: 'Previous board' }).click()
   await expect(page).toHaveURL(/#4000$/)
   await page.reload()
-  await expect(page.locator('#turn')).toHaveText('Move 8 · Black')
+  await expect(page.locator('#turn')).toHaveText('Move 8 · White')
   await page.getByRole('button', { name: 'Close board' }).click()
   await expect(page).toHaveURL(/\/catalog\/$/)
 })
@@ -124,7 +124,7 @@ test('the catalog works under a Pages path and returns to the original game', as
   try {
     const base = server.resolvedUrls!.local[0]
     await page.goto(base + 'catalog/#2369')
-    await expect(page.locator('#turn')).toHaveText('Move 13 · Black')
+    await expect(page.locator('#turn')).toHaveText('Move 15 · Black')
     await page.getByRole('button', { name: 'Close board' }).click()
     await page.getByRole('link', { name: 'Play Blitz' }).click()
     await expect(page).toHaveURL(base)

@@ -1,13 +1,13 @@
 import type { MoveTree } from '@fortemate/dicechess-engine'
 import { position, cells, squares } from '../src/rules.ts'
 
-// Follow the original turn tree. Black never moves and capture ends the turn,
+// Follow the original turn tree. The opposing king stays put until captured,
 // so looking at each destination is sufficient, even when dice remain.
 export function analyze(dfen: string, onWin?: (line: string[]) => void) {
   const pos = position(dfen)
   const board = cells(dfen)
   const pieces = board.filter((c) => c !== ' ').length
-  const target = squares[board.indexOf('k')]
+  const target = squares[board.indexOf(dfen.split(' ')[1] === 'w' ? 'k' : 'K')]
   const firstMoves = Object.keys(pos.moves).length
   const path: string[] = []
   let wins = 0

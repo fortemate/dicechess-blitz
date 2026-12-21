@@ -12,7 +12,7 @@ test('all three demonstrations follow shortest legal paths from the original rol
     [1, 2, 3],
   )
   for (const { opening, moves } of examples) {
-    if (opening !== homeExample) assert.ok(puzzles.includes(opening))
+    assert.ok(!puzzles.includes(opening))
     let turn = position(opening)
     const shortest = shortestCapture(turn)
     assert.equal(shortest, moves.length)

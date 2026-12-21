@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
+import { opening } from '../tests/draw-fixtures.ts'
 import { playMoves, useRookDraw } from './solve.ts'
 
 test.beforeEach(async ({ page }) => {
@@ -17,7 +18,7 @@ async function openScreen(page: Page) {
 }
 
 async function takeKing(page: Page) {
-  await playMoves(page, 'h4h6')
+  await playMoves(page, opening.capture)
 }
 
 for (const offline of [false, true]) {
@@ -38,10 +39,10 @@ for (const offline of [false, true]) {
       await page.locator('#accept').click()
       await expect(screen.locator('.entrant')).toHaveText('Blitz')
       await expect(screen.locator('.roll .die')).toHaveCount(3)
-      await playMoves(page, 'h4h1')
+      await playMoves(page, opening.miss[0])
       await expect(screen.locator('.roll .used')).toHaveCount(1)
-      await expect(screen.locator('[data-square=h1]')).toHaveAttribute('data-piece', 'R')
-      await playMoves(page, 'g3f2', 'f2e1', 'b5c4')
+      await expect(screen.locator('[data-square=g1]')).toHaveAttribute('data-piece', 'R')
+      await playMoves(page, opening.miss[1], opening.miss[2], 'g6f8')
       await page.clock.fastForward(11000)
       await expect
         .poll(
