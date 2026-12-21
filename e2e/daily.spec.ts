@@ -44,6 +44,23 @@ test('the Daily link never interrupts regular play or a booth session', async ({
   expect(calls).toEqual([])
 })
 
+test('a failed Daily link preview can retry without consuming an attempt', async ({ page }) => {
+  const errors: Error[] = []
+  const calls: string[] = []
+  page.on('pageerror', (error) => errors.push(error))
+  await page.route('**/api/**', (route) => {
+    calls.push(new URL(route.request().url()).pathname)
+    if (calls.length === 1) return route.fulfill({ status: 503 })
+    return route.fulfill({ json: { ...ready, token } })
+  })
+  await page.goto('/#daily')
+  await expect(page.locator('#dailyInfo')).toContainText('Could not load')
+  await page.getByRole('button', { name: 'Check again' }).click()
+  await expect(page.locator('#dailyAction')).toHaveText('Start challenge')
+  expect(calls).toEqual(['/api/daily/status', '/api/daily/status'])
+  expect(errors).toEqual([])
+})
+
 test('Daily preview, lost start response, private finish, sharing and local practice', async ({
   page,
 }) => {

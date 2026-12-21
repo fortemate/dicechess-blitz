@@ -146,12 +146,15 @@ export function setupDaily(
   close.onclick = () => dialog.close()
   if (standalone) return
 
-  function openLink() {
+  function openLink(): void {
     if (location.hash !== '#daily') return
     history.replaceState(null, '', location.pathname + location.search)
     if (!canOpen()) return
     if (pages) return location.replace(url)
-    if (verify.checked) return openDaily(start)
+    if (verify.checked) {
+      void openDaily(start)
+      return
+    }
     revision++
     date.textContent = ''
     show(
