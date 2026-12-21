@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { replayVersion as version } from '../scripts/version.ts'
+import { opening } from '../tests/draw-fixtures.ts'
+import { playMoves } from './solve.ts'
 
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
@@ -12,7 +14,7 @@ async function expectPlayPeriods(page: Page) {
 
 async function finishPlay(page: Page) {
   await page.locator('#start').click()
-  for (const sq of ['f3', 'f7']) await page.locator('[data-square=' + sq + ']').click()
+  await playMoves(page, opening.capture)
   await page.clock.fastForward(60100)
   await expect(page.locator('#rankScore')).toBeVisible()
 }
@@ -28,7 +30,7 @@ test('a verified score stays private until posting, with rename and confirmed wi
     if (path === '/api/sessions')
       return route.fulfill({
         status: 201,
-        json: { id, token, seed: 781, alias: 'Rook-12345678', version: data.version },
+        json: { id, token, seed: opening.seed, alias: 'Rook-12345678', version: data.version },
       })
     if (path === '/api/sessions/finish') return route.fulfill({ json: score })
     calls.push([path, data, req.headers().authorization])
@@ -181,7 +183,7 @@ test('Daily results stay private until confirmed, with independent ranks and a s
     if (path === '/api/sessions')
       return route.fulfill({
         status: 201,
-        json: { id, token, seed: 781, alias: name, version: body.version },
+        json: { id, token, seed: opening.seed, alias: name, version: body.version },
       })
     if (path === '/api/sessions/finish') return route.fulfill({ json: score })
     calls.push(path)

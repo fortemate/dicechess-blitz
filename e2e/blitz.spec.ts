@@ -1,36 +1,30 @@
 import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { homeExample, puzzles } from '../src/puzzles.ts'
-import { solve } from './solve.ts'
+import { solve, useRookDraw } from './solve.ts'
 import { cells, winningLines } from '../src/rules.ts'
 
 const puzzleByBoard = new Map(puzzles.map((dfen) => [cells(dfen).join(''), dfen]))
 const diceFor = (board: string) => puzzleByBoard.get(board)!.split(' ')[6]
 
-// Pin the first draw only for tests that exercise specific move sequences.
-async function useFirstDraw(page: Page) {
-  await page.addInitScript(() => {
-    Math.random = () => 0
-  })
-}
 test('miss, capture, expiry, leaderboard and replay', async ({ page }, info) => {
-  await useFirstDraw(page)
+  await useRookDraw(page)
   await page.clock.install()
   await page.goto('/')
   const press = async (selector: string) =>
     info.project.use.hasTouch ? page.locator(selector).tap() : page.locator(selector).click()
   await press('#start')
-  await press('[data-square=f3]')
-  await press('[data-square=f4]')
+  await press('[data-square=h4]')
+  await press('[data-square=h1]')
   await expect(page.locator('.used')).toHaveCount(1)
   await expect(page.locator('#retry')).toHaveCount(0)
-  for (const sq of ['b3', 'b4', 'c2', 'a1']) await press('[data-square=' + sq + ']')
+  for (const sq of ['g3', 'f2', 'f2', 'e1']) await press('[data-square=' + sq + ']')
   await expect(page.locator('#flash')).toHaveText('+0')
   await expect(page.locator('#hint')).toContainText('Miss!')
   await expect(page.locator('.used')).toHaveCount(0)
   await expect(page.locator('#points')).toHaveText('0')
-  await press('[data-square=g3]')
-  await press('[data-square=c7]')
+  await press('[data-square=b5]')
+  await press('[data-square=c4]')
   await expect(page.locator('#points')).toHaveText('3')
   await solve(page)
   await expect(page.locator('#points')).toHaveText('6')
@@ -49,14 +43,14 @@ test('miss, capture, expiry, leaderboard and replay', async ({ page }, info) => 
   await expect(page.locator('.rank td')).toHaveText(['6', '2', '2', '100%'])
 })
 test('keyboard and automatic reset after a round', async ({ page }) => {
-  await useFirstDraw(page)
+  await useRookDraw(page)
   await page.clock.install()
   await page.goto('/')
   await page.locator('#start').click()
   await expect(page.locator('#run')).toBeVisible()
-  await page.locator('[data-square=f3]').focus()
+  await page.locator('[data-square=h4]').focus()
   await page.keyboard.press('Enter')
-  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp')
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
   await expect(page.locator('#points')).toHaveText('3')
   await page.clock.fastForward(60100)
@@ -89,7 +83,7 @@ test('Play, verification and the example board fit small screens', async ({ page
 })
 
 test('standalone file plays without network, including help and licenses', async ({ page }) => {
-  await useFirstDraw(page)
+  await useRookDraw(page)
   await page.context().setOffline(true)
   await page.goto(pathToFileURL('dist/Dice-Chess-Blitz.html').href)
   await expect(page.locator('#verification')).toBeHidden()
@@ -113,8 +107,8 @@ test('standalone file plays without network, including help and licenses', async
   await page.keyboard.press('Escape')
   await page.locator('#accept').click()
   await page.locator('#start').click()
-  await page.locator('[data-square=f3]').click()
-  await page.locator('[data-square=f7]').click()
+  await page.locator('[data-square=h4]').click()
+  await page.locator('[data-square=h6]').click()
   await expect(page.locator('#points')).toHaveText('3')
 })
 test('the standalone build also stays local when served over HTTP', async ({ page }) => {
@@ -165,6 +159,7 @@ test('the same rook illustration returns between 20 fresh playable openings', as
     await page.locator('#start').click()
     await expect(page.locator('.route')).toBeHidden()
     const before = await layout(page)
+    expect(before).not.toBe(cells(homeExample).join(''))
     expect(recent.slice(-3)).not.toContain(before)
     recent.push(before)
     const puzzle = puzzleByBoard.get(before)!
@@ -183,7 +178,7 @@ test('the same rook illustration returns between 20 fresh playable openings', as
 test('mixed captures, points and original kings-only records stay distinct after reload', async ({
   page,
 }) => {
-  await useFirstDraw(page)
+  await useRookDraw(page)
   await page.clock.install()
   await page.goto('/')
   await page.evaluate(() =>
@@ -196,9 +191,9 @@ test('mixed captures, points and original kings-only records stay distinct after
   await expect(page.locator('#best')).toContainText('0 pts')
   await page.locator('#start').click()
   for (const [squares, award] of [
-    ['b3 b4 c2 a1 f3 f7', '+1'],
-    ['b3 a1 g3 c7', '+2'],
-    ['e5 c4 e2 e7', '+3'],
+    ['g3 f2 f2 e1 h4 h6', '+1'],
+    ['b5 b4 b4 c4', '+2'],
+    ['d4 d5 d5 e6', '+3'],
   ]) {
     for (const sq of squares.split(' ')) await page.locator('[data-square=' + sq + ']').click()
     await expect(page.locator('#flash')).toHaveText(award)
@@ -217,7 +212,7 @@ test('mixed captures, points and original kings-only records stay distinct after
 })
 
 test('board, move hints and headings stay accessible throughout a run', async ({ page }) => {
-  await useFirstDraw(page)
+  await useRookDraw(page)
   await page.clock.install()
   await page.goto('/')
   await expect(page.getByRole('region', { name: /Example: white rook/ })).toBeVisible()
@@ -229,11 +224,11 @@ test('board, move hints and headings stay accessible throughout a run', async ({
   await page.locator('#accept').click()
   await page.locator('#start').click()
   await expect(board.getByRole('button')).toHaveCount(64)
-  const rook = board.getByRole('button', { name: 'f3, white rook, playable' })
+  const rook = board.getByRole('button', { name: 'h4, white rook, playable' })
   await rook.click()
-  await expect(rook).toHaveAccessibleName('f3, white rook, playable, selected')
+  await expect(rook).toHaveAccessibleName('h4, white rook, playable, selected')
   await expect(page.getByRole('status')).toHaveText('Choose a highlighted square.')
-  await board.getByRole('button', { name: 'f7, black king, move here' }).click()
+  await board.getByRole('button', { name: 'h6, black king, move here' }).click()
   await expect(page.getByRole('status')).toHaveText('Perfect! +3 points')
   await expect(board.getByRole('button', { name: /selected|move here/ })).toHaveCount(0)
   await page.clock.fastForward(60100)

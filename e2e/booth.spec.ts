@@ -1,11 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
+import { playMoves, useRookDraw } from './solve.ts'
 
-// These flows depend on the exact f3–f7 opener.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    Math.random = () => 0
-  })
+  await useRookDraw(page)
 })
 
 async function openScreen(page: Page) {
@@ -19,8 +17,7 @@ async function openScreen(page: Page) {
 }
 
 async function takeKing(page: Page) {
-  await page.locator('[data-square=f3]').click()
-  await page.locator('[data-square=f7]').click()
+  await playMoves(page, 'h4h6')
 }
 
 for (const offline of [false, true]) {
@@ -41,12 +38,10 @@ for (const offline of [false, true]) {
       await page.locator('#accept').click()
       await expect(screen.locator('.entrant')).toHaveText('Blitz')
       await expect(screen.locator('.roll .die')).toHaveCount(3)
-      await page.locator('[data-square=f3]').click()
-      await page.locator('[data-square=f4]').click()
+      await playMoves(page, 'h4h1')
       await expect(screen.locator('.roll .used')).toHaveCount(1)
-      await expect(screen.locator('[data-square=f4]')).toHaveAttribute('data-piece', 'R')
-      for (const sq of ['b3', 'b4', 'c2', 'a1', 'g3', 'c7'])
-        await page.locator('[data-square=' + sq + ']').click()
+      await expect(screen.locator('[data-square=h1]')).toHaveAttribute('data-piece', 'R')
+      await playMoves(page, 'g3f2', 'f2e1', 'b5c4')
       await page.clock.fastForward(11000)
       await expect
         .poll(

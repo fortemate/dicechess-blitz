@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { replayVersion as version } from '../scripts/version.ts'
+import { opening } from '../tests/draw-fixtures.ts'
+import { playMoves } from './solve.ts'
 
 // WebKit can bypass page.route after a worker controls a reload.
 // pwa.spec exercises the real Daily HTTP round trip with the worker active.
@@ -9,7 +11,7 @@ const day = '2026-12-19'
 const token = '9ce8590d-dcdd-4664-9f22-a453ea2ef075'
 const id = 'cdb39f63-a4e0-4bb3-9eb3-36de394acdb3'
 const ready = { day, version, state: 'ready' }
-const attempt = { day, version, seed: 781, id, elapsed: 0 }
+const attempt = { day, version, seed: opening.seed, id, elapsed: 0 }
 const score = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 1 }
 
 test('the Daily link never interrupts regular play or a booth session', async ({ page }) => {
@@ -93,7 +95,7 @@ test('Daily preview, lost start response, private finish, sharing and local prac
     expect(path).toBe('/api/daily/finish')
     expect(body).toEqual({
       id,
-      events: ['f3f4', 'b3b4', 'c2a1', 'd6e6'].map((move) => [expect.any(Number), move]),
+      events: [...opening.miss, opening.nextCapture].map((move) => [expect.any(Number), move]),
     })
     expect(body.events[0][0]).toBeGreaterThanOrEqual(12000)
     finished = true
@@ -114,8 +116,7 @@ test('Daily preview, lost start response, private finish, sharing and local prac
   await expect(page.locator('#run')).toBeVisible()
   expect(starts[0]).toEqual({ day, version, requestId: expect.stringMatching(/^[\da-f-]{36}$/) })
   expect(starts[1]).toEqual(starts[0])
-  for (const sq of ['f3', 'f4', 'b3', 'b4', 'c2', 'a1', 'd6', 'e6'])
-    await page.locator('[data-square=' + sq + ']').click()
+  await playMoves(page, ...opening.miss, opening.nextCapture)
   expect(calls).toHaveLength(4)
   await page.clock.fastForward(48001)
   await expect(page.locator('#summary')).toContainText('Verified')
@@ -133,8 +134,7 @@ test('Daily preview, lost start response, private finish, sharing and local prac
   await page.locator('#dailyClose').click()
   await page.locator('#again').click()
   await expect(page.locator('#run h2')).toHaveText('Daily practice')
-  await page.locator('[data-square=f3]').click()
-  await page.locator('[data-square=f7]').click()
+  await playMoves(page, opening.capture)
   await page.clock.fastForward(60100)
   await expect(page.locator('#finalScore')).toHaveText('3')
   await expect(page.locator('#rankScore')).toBeHidden()
@@ -420,7 +420,13 @@ test('a late Play session in another tab preserves the Daily profile and post', 
     }
     await route.fulfill({
       status: 201,
-      json: { id, seed: 781, version, alias: 'Knight', token: auth ? undefined : otherToken },
+      json: {
+        id,
+        seed: opening.seed,
+        version,
+        alias: 'Knight',
+        token: auth ? undefined : otherToken,
+      },
     })
   })
   await other.locator('#start').click()

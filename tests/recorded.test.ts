@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { seededDraw } from '../src/draw.ts'
-import { catalog, homeExample, puzzles } from '../src/puzzles.ts'
+import { catalog, puzzles } from '../src/puzzles.ts'
 import { recordedGame } from '../src/recorded.ts'
+import { opening, checkpoints, seed42Indices } from './draw-fixtures.ts'
 
 test('seeded draw is stable across all tiers and the transition to waves', () => {
-  const checkpoints = [0, 1, 2, 7, 12, 15, 17, 19, 20, 24, 29, 30]
   for (const [seed, expected] of [
-    [0, [133, 0, 633, 1754, 1932, 1231, 1737, 572, 121, 1258, 1367, 378]],
-    [42, [300, 223, 1011, 1737, 1822, 1200, 1726, 782, 418, 1153, 1318, 86]],
+    [0, [319, 0, 1400, 3272, 3129, 3845, 2316, 3455, 3311, 145, 291, 3704, 2372, 2556, 903]],
+    [42, seed42Indices],
   ] as const) {
     const next = seededDraw(catalog, seed)
     const deck = Array.from({ length: 31 }, (_, attempts) => next(attempts))
@@ -23,20 +23,20 @@ test('seeded draw is stable across all tiers and the transition to waves', () =>
 })
 
 test('journal records only accepted player actions, with relative millisecond timestamps', () => {
-  const { game, actions } = recordedGame(50.5, 781)
-  assert.equal(game.turn.dfen, homeExample)
+  const { game, actions } = recordedGame(50.5, opening.seed)
+  assert.equal(game.turn.dfen, opening.board)
   assert.throws(() => game.play('a1a1', 55))
-  game.play('f3f4', 60.75)
-  game.play('b3b4', 66)
-  assert.equal(game.play('c2a1', 67), 'miss')
+  game.play(opening.miss[0], 60.75)
+  game.play(opening.miss[1], 66)
+  assert.equal(game.play(opening.miss[2], 67), 'miss')
   assert.equal(game.missed, 1)
-  assert.notEqual(game.turn.dfen, homeExample)
-  assert.equal(game.play('d6e6', 60050.4), 'capture')
+  assert.notEqual(game.turn.dfen, opening.board)
+  assert.equal(game.play(opening.nextCapture, 60050.4), 'capture')
   assert.equal(game.play('a1a1', 60052), 'closed')
   assert.deepEqual(actions, [
-    [10, 'f3f4'],
-    [15, 'b3b4'],
-    [16, 'c2a1'],
-    [59999, 'd6e6'],
+    [10, opening.miss[0]],
+    [15, opening.miss[1]],
+    [16, opening.miss[2]],
+    [59999, opening.nextCapture],
   ])
 })

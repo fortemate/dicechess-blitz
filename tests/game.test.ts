@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game, accuracy, efficiency, record, getRecords } from '../src/game.ts'
-import { catalog, puzzles } from '../src/puzzles.ts'
+import { catalog, puzzles, homeExample } from '../src/puzzles.ts'
 import { analyze } from '../scripts/analyze.ts'
 import { createDraw } from '../src/deck.ts'
 import { shortestCapture, winningLines, position, step, cells } from '../src/rules.ts'
@@ -29,8 +29,8 @@ test('all puzzles have a valid target, three dice, no promotions and a winning p
 test('one continuous clock, immediate capture and advance', () => {
   const draw = createDraw([], () => 0)
   const game = new Game(20, position(draw(0)), draw)
-  assert.equal(game.turn.dfen, puzzles[0])
-  assert.equal(game.play('f3f7', 650), 'capture')
+  assert.equal(game.turn.dfen, catalog.direct[0])
+  assert.equal(game.play('a4b5', 650), 'capture')
   assert.equal(game.turn.dfen, catalog.direct[1])
   assert.equal(game.skipped, 0)
   assert.equal(game.remaining(1000), 59020)
@@ -47,7 +47,7 @@ test('one continuous clock, immediate capture and advance', () => {
 })
 test('late input cannot score even when the last timer tick was delayed', () => {
   for (const time of [59999, 60000, 60200]) {
-    const game = new Game(0, position(puzzles[0]), () => puzzles[0])
+    const game = new Game(0, position(homeExample), () => puzzles[0])
     game.play('f3f7', time)
     game.play('f3f7', time + 1)
     assert.equal(game.score, time < 60000 ? 3 : 0)
@@ -55,7 +55,7 @@ test('late input cannot score even when the last timer tick was delayed', () => 
   }
 })
 test('a spent die cannot be reused, and no legal continuation ends the attempt even with dice left', () => {
-  assert.throws(() => step(step(position(puzzles[0]), 'f3f4'), 'f4f7'))
+  assert.throws(() => step(step(position(homeExample), 'f3f4'), 'f4f7'))
   const p = 'k7/8/8/8/8/8/8/R1K5 w - - 0 1 RBP'
   const game = new Game(0, position(p), () => puzzles[0])
   assert.equal(game.play('a1a2', 1), 'miss')
@@ -85,28 +85,28 @@ test('the clock alone ends a sprint, even beyond 90 points', () => {
   assert.equal(efficiency(game), 100)
 })
 
-test('missing the eighth puzzle advances the wave once with no penalty or early hint', () => {
+test('missing the sixth puzzle advances the wave once with no penalty or early hint', () => {
   const draw = createDraw([], () => 0)
   const game = new Game(0, position(draw(0)), draw)
-  for (let i = 0; i < 7; i++) solve(game, 1000 + i)
+  for (let i = 0; i < 5; i++) solve(game, 1000 + i)
   assert.equal(game.turn.dfen, catalog.triple[0])
-  assert.equal(game.play('a4b2', 2000), 'move')
+  assert.equal(game.play('d1a1', 2000), 'move')
   assert.equal(game.play('a1a2', 3000), 'move')
   assert.equal(game.missed, 0)
   assert.equal(game.play('a2a3', 4000), 'miss')
   assert.equal(game.missed, 1)
-  assert.equal(game.score, 21)
-  assert.equal(game.kings, 7)
-  assert.equal(game.perfect, 7)
+  assert.equal(game.score, 15)
+  assert.equal(game.kings, 5)
+  assert.equal(game.perfect, 5)
   assert.equal(game.remaining(4000), 56000)
   assert.ok(catalog.direct.includes(game.turn.dfen))
   solve(game, 59999)
-  assert.equal(game.score, 24)
+  assert.equal(game.score, 18)
   assert.ok(catalog.double.includes(game.turn.dfen))
 })
 
 test('the buzzer does not count an unfinished attempt as a miss', () => {
-  const game = new Game(0, position(puzzles[0]), () => puzzles[1])
+  const game = new Game(0, position(homeExample), () => puzzles[1])
   game.play('f3f4', 500)
   game.play('b3b4', 59000)
   assert.equal(game.play('c2a1', 60000), 'closed')
@@ -115,13 +115,15 @@ test('the buzzer does not count an unfinished attempt as a miss', () => {
 })
 
 test('all six combinations of minimum and actual moves score by excess only', () => {
+  const twoMoves = '8/4k3/8/4N3/8/8/2P1R3/2K5 w - - 0 1 NRP'
+  const threeMoves = '4k3/8/8/8/N7/8/8/R1K5 w - - 0 1 RNR'
   for (const [opening, moves, points] of [
-    [catalog.direct[0], 'f3f7', 3],
-    [catalog.direct[0], 'b3b4 f3f7', 2],
-    [catalog.direct[0], 'b3b4 c2a1 f3f7', 1],
-    [catalog.double[0], 'e5c4 e2e7', 3],
-    [catalog.double[0], 'c2c3 e5c4 e2e7', 2],
-    [catalog.triple[0], 'a4b2 a1a8 a8e8', 3],
+    [homeExample, 'f3f7', 3],
+    [homeExample, 'b3b4 f3f7', 2],
+    [homeExample, 'b3b4 c2a1 f3f7', 1],
+    [twoMoves, 'e5c4 e2e7', 3],
+    [twoMoves, 'c2c3 e5c4 e2e7', 2],
+    [threeMoves, 'a4b2 a1a8 a8e8', 3],
   ] as const) {
     const game = new Game(0, position(opening), () => opening)
     for (const move of moves.split(' ')) game.play(move, 1)
@@ -142,8 +144,11 @@ test('all six combinations of minimum and actual moves score by excess only', ()
   }
 })
 test('accuracy counts solved puzzles while efficiency measures capture points', () => {
-  const draw = createDraw([], () => 0)
-  const game = new Game(0, position(draw(0)), draw)
+  const game = new Game(
+    0,
+    position(homeExample),
+    createDraw([], () => 0),
+  )
   for (const move of ['f3f4', 'b3b4', 'c2a1']) game.play(move, 100)
   assert.equal(accuracy(game.kings, game.missed), 0)
   solve(game, 200)
