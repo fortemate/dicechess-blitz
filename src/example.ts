@@ -49,7 +49,9 @@ function point(move: ExampleMove, final: boolean) {
 }
 
 function renderRoll(move: ExampleMove) {
-  get('#exampleDice').innerHTML = move.roll
+  const dice = get('#exampleDice')
+  const hadFocus = dice.contains(document.activeElement)
+  dice.innerHTML = move.roll
     .map(({ face, active, used, blocked }) => {
       if (used) return `<span class="die used">${piece(face)}</span>`
       if (face !== move.mover) {
@@ -60,6 +62,7 @@ function renderRoll(move: ExampleMove) {
       return `<button class="die ${active ? 'current' : ''}" aria-label="Select the example ${name}">${piece(face)}</button>`
     })
     .join('')
+  if (hadFocus) get('#exampleDice .current').focus({ preventScroll: true })
 }
 
 // Only the station schedules transitions. No game, draw, clock or saved score.

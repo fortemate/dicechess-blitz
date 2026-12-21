@@ -159,6 +159,24 @@ test('either queen die starts a manual sequence and Play cancels the last move',
   await expect(page.locator('#clock')).toHaveText('0:38')
 })
 
+test('a focused die remains usable when the example changes automatically', async ({ page }) => {
+  await openHome(page)
+  const current = page.locator('#exampleDice .current')
+  await current.focus()
+  await page.clock.runFor(5379)
+  await expect(current).toBeFocused()
+  await page.clock.runFor(1)
+  await expect(current).toHaveAccessibleName('Select the example queen')
+  await expect(current).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#exampleTo')).toBeFocused()
+  await expectArrow(page, 'd4', 'd7')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(380)
+  await expect(page.locator('#exampleFrom')).toBeFocused()
+  await expect(page.locator('#exampleHint')).toHaveText('Same queen again!')
+})
+
 test('reduced motion keeps the arrow and allows the example by keyboard', async ({ page }) => {
   await openHome(page)
   await page.clock.runFor(1700)
