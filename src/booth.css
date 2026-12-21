@@ -113,9 +113,16 @@ label[for='nickname'] span {
   background: var(--yellow);
 }
 .mirror {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   min-width: 0;
+}
+/* WebKit can resolve 100% height to zero inside this aspect-ratio grid item. */
+.mirror .frame {
+  position: absolute;
+  inset: 0;
+  height: auto;
 }
 .standings {
   min-width: 0;
