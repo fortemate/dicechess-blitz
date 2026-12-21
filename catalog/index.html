@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#241e4b" />
+    <title>4,000 missed wins · Dice Chess Blitz</title>
+    <meta
+      name="description"
+      content="Explore 4,000 real Dice Chess positions. See the roll, find the winning capture and compare it with the original game."
+    />
+    <link rel="icon" type="image/svg+xml" href="../blitz.svg" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../"
+        ><img src="../blitz.svg" alt="" width="40" height="40" /> Dice Chess <span>Blitz</span></a
+      >
+      <a class="play" href="../">Play Blitz</a>
+    </header>
+    <main>
+      <h1><span>4,000</span> missed wins.</h1>
+      <p class="lead">
+        Pick a position from a real game. Can you spot the capture the player missed?
+      </p>
+      <div id="map"></div>
+      <nav aria-label="Find a puzzle">
+        <button id="sample">Two queen dice</button>
+        <button id="random">Random board</button>
+        <form>
+          <label for="number">Board</label>
+          <input
+            type="number"
+            inputmode="numeric"
+            id="number"
+            required
+            min="1"
+            max="4000"
+            placeholder="1–4000"
+          />
+          <button>Go</button>
+        </form>
+      </nav>
+      <noscript>Enable JavaScript to explore the boards.</noscript>
+    </main>
+    <footer>
+      <a href="https://github.com/fortemate/dicechess-blitz#where-the-puzzles-come-from"
+        >How we selected the positions</a
+      >
+      <a href="../notices.txt">Licenses</a>
+    </footer>
+    <dialog aria-labelledby="title">
+      <div class="top">
+        <h2 id="title" aria-live="polite"></h2>
+        <button id="close" aria-label="Close board" autofocus></button>
+      </div>
+      <div id="board" role="img"></div>
+      <div class="controls">
+        <button id="prev" aria-label="Previous board">Prev</button>
+        <div id="roll" role="img"></div>
+        <button id="next" aria-label="Next board">Next</button>
+      </div>
+      <div class="source">
+        <strong id="turn"></strong>
+        <a id="replay" target="_blank" rel="noopener noreferrer">Game history ↗</a>
+      </div>
+      <p id="orientation"></p>
+    </dialog>
+    <script type="module" src="../src/catalog/main.ts"></script>
+  </body>
+</html>
