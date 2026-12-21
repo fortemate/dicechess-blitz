@@ -217,13 +217,36 @@ pairs of elapsed milliseconds and a UCI move. The verifier derives captures
 and misses from the tree and rejects reset and skip commands. Both sides
 use the number of completed attempts to select the next difficulty.
 
-`npm run build:trees` compiles the ordered catalog into
-`.cloudflare/replay/trees.json` outside the public build. The Cloudflare build
-runs this step too. Each tree contains the shortest capture length and all legal
-branches through the first capture or dead end. `verifyRun(trees, seed, events)`
-replays those branches without importing the engine. Run
-`node --test worker-tests/replay.test.mjs` after generation to compare every
-branch with the browser engine and replay a full journal.
+The build compiles every legal branch through capture or dead end, including
+the shortest solution length for each puzzle. `npm run build:trees` writes
+`.cloudflare/replay/trees.json` as a reference for the engine checks.
+
+`npm run build:cloudflare` also [packs the trees](scripts/pack-replay.ts)
+into a directed acyclic graph. Identical continuations share one node.
+Each board keeps its own slot in the original pool order, even when two
+boards have identical moves. This keeps seeded draws and refills in sync.
+
+```mermaid
+flowchart LR
+    A[Ordered catalog] --> B[Engine move trees]
+    B --> C[Reference JSON]
+    C --> D[Merge equal branches]
+    D --> E[replay.bin]
+    E --> F[Worker]
+    G[Move journal] --> F
+    F --> H[Verified score]
+```
+
+The Worker imports `replay.bin` as a private data module. At startup it reads
+the header and the ordered roots. During replay the [reader](worker/replay-graph.ts)
+expands one set of legal moves at a time. Each 32-bit edge stores the two
+squares in 12 bits and a continuation ID in 20 bits. IDs 0 and 1 mark a miss
+and a capture. The packer rejects moves that need a promotion suffix.
+
+After `npm run build` and `npm run build:cloudflare`, run
+`node --test worker-tests/replay*.test.mjs` to compare every packaged branch
+with the JSON and the browser engine, then replay Play and Daily journals.
+Neither replay file ships in the static site or the offline HTML.
 
 ## Difficulty waves
 

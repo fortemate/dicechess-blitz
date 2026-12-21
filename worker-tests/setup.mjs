@@ -25,15 +25,11 @@ export async function setup(t, { legacy = false, beforeMissed = false } = {}) {
   const dir = '.cloudflare/output/v1/workers/default'
   const config = JSON.parse(await readFile(dir + '/worker.config.json', 'utf8'))
   const { mainModule, modules } = config.manifest
-  config.manifest = {
-    mainModule,
-    modules: {
-      [mainModule]: {
-        ...modules[mainModule],
-        contents: await readFile(dir + '/bundle/' + mainModule, 'utf8'),
-      },
-    },
+  for (const [name, module] of Object.entries(modules)) {
+    const contents = await readFile(dir + '/bundle/' + name)
+    module.contents = module.type === 'data' ? contents : contents.toString('utf8')
   }
+  config.manifest = { mainModule, modules }
   const mf = new Miniflare({ workers: [{ config }], telemetry: { enabled: false } })
   t.after(() => mf.dispose())
   const db = await mf.getD1Database('RESULTS')
