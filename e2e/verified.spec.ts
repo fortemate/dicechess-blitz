@@ -219,26 +219,29 @@ test('a stale profile retries once with a fresh credential', async ({ page }) =>
   expect(await page.evaluate(() => localStorage.getItem('fortemate.blitz.player-1'))).toBe(token)
 })
 
-test('the king die selects the white king for a direct capture', async ({ page }, info) => {
-  // Seed 353 opens board 12 with KNN, where only Kf4xe5 wins.
+test('two king dice let the player move the same king twice', async ({ page }, info) => {
+  // Seed 33 reaches board 1,759 on the third roll. Kf4–g5–h6 wins.
   await page.route('**/api/sessions', (route) =>
     route.fulfill({
       status: 201,
-      json: { ...session, seed: 353, version: route.request().postDataJSON().version },
+      json: { ...session, seed: 33, version: route.request().postDataJSON().version },
     }),
   )
   await page.goto('/')
   await page.locator('#start').click()
-  const die = page.locator('[data-face=K]')
-  await expect(die).toBeEnabled()
-  const target = page.locator('[data-square=e5]')
-  if (info.project.use.hasTouch) {
-    await die.tap()
-    await target.tap()
-  } else {
-    await die.click()
-    await target.click()
+  await playMoves(page, 'd5c6', 'c5c8')
+  const dice = page.locator('[data-face=K]:enabled')
+  await expect(dice).toHaveCount(2)
+  for (const square of ['g5', 'h6']) {
+    const target = page.locator(`[data-square=${square}]`)
+    if (info.project.use.hasTouch) {
+      await dice.first().tap()
+      await target.tap()
+    } else {
+      await dice.first().click()
+      await target.click()
+    }
   }
-  await expect(page.locator('#points')).toHaveText('3')
-  await expect(page.locator('#kings')).toHaveText('1')
+  await expect(page.locator('#points')).toHaveText('9')
+  await expect(page.locator('#kings')).toHaveText('3')
 })
