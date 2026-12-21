@@ -30,7 +30,7 @@ import { topShare, type Standings, type Place } from './standings.ts'
 import { addInstallGuide, setupInstall } from './install.ts'
 import { offerShare } from './share.ts'
 import { startDeck } from './deck.ts'
-import { homeExample } from './puzzles.ts'
+import type { ExampleMove } from './examples.ts'
 import { position, squares, cells } from './rules.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -50,7 +50,7 @@ let frame = 0,
   flashTimer = 0
 let state: 'home' | 'run' | 'finish' = 'home'
 const booth = new Booth(modal, home)
-const example = setupExample((step, message) => booth.screen.example(step, message))
+const example = setupExample(drawExample, (phase, message) => booth.screen.example(phase, message))
 const verify = $<HTMLInputElement>('#verify')
 if (!standalone) configureVerification(verify)
 const best = () => getRecords()[0]?.score ?? 0
@@ -133,7 +133,7 @@ function renderSquare(i: number, c: string, moves: string[]) {
   const target = selected !== '' && moves.includes(selected + name)
   const enabled = moves.some((move) => move.startsWith(name))
   tile.classList.toggle('king', c === 'k')
-  tile.classList.toggle('origin', state === 'home' && name === 'f3')
+  tile.classList.remove('origin', 'freed')
   tile.classList.toggle('enabled', state === 'run' && enabled)
   tile.classList.toggle('selected', selected === name)
   tile.classList.toggle('dest', target)
@@ -171,14 +171,22 @@ function renderDice(dice: string, remaining: string, pieces: string[], moves: st
     .join('')
 }
 
+function drawExample(move: ExampleMove, freed?: string) {
+  move.pieces.forEach((c, i) => renderSquare(i, c, []))
+  tiles[squares.indexOf(move.from)].classList.add('origin')
+  if (freed) tiles[squares.indexOf(freed)].classList.add('freed')
+}
+
 function render() {
-  const pieces = cells(game?.turn.dfen ?? homeExample)
-  const moves = Object.keys(game?.turn.moves ?? {})
-  pieces.forEach((c, i) => renderSquare(i, c, moves))
-  if (game && state === 'run') {
-    renderDice(game.dice, game.turn.dfen.split(' ')[6] ?? '', pieces, moves)
-    $('#points').textContent = String(game.score)
-    $('#kings').textContent = String(game.kings)
+  if (game) {
+    const pieces = cells(game.turn.dfen)
+    const moves = Object.keys(game.turn.moves)
+    pieces.forEach((c, i) => renderSquare(i, c, moves))
+    if (state === 'run') {
+      renderDice(game.dice, game.turn.dfen.split(' ')[6] ?? '', pieces, moves)
+      $('#points').textContent = String(game.score)
+      $('#kings').textContent = String(game.kings)
+    }
   }
   booth.render(game)
 }
@@ -199,10 +207,7 @@ function show(next: typeof state) {
   document.body.dataset.state = next
   board.inert = next === 'home'
   board.setAttribute('aria-hidden', String(board.inert))
-  $('#stage').setAttribute(
-    'aria-label',
-    next === 'home' ? 'Example: white rook on f3 captures the black king on f7' : 'Chessboard',
-  )
+  if (next !== 'home') $('#stage').setAttribute('aria-label', 'Chessboard')
   for (const id of ['run', 'home', 'finish']) $('#' + id).hidden = id !== next
   $('#booth').hidden = next !== 'home'
   $('#scores').hidden = $('#help').hidden = next === 'run'
@@ -212,8 +217,9 @@ function show(next: typeof state) {
   clearTimeout(homeTimer)
   cancelAnimationFrame(frame)
   $('#flash').className = ''
+  if (next !== 'home') example(false)
   render()
-  example(next === 'home')
+  if (next === 'home') example(true)
 }
 function home() {
   game = undefined
@@ -499,7 +505,7 @@ $('#help').onclick = () => {
   modal(
     'How to play',
     `
- <p><b>1. Follow the dice.</b> Each die lets you move one matching white piece once. Use them in any order.</p>
+ <p><b>1. Follow the dice.</b> Each die lets you move one matching white piece once. Use them in any order. Two matching dice let you move the same piece twice.</p>
  <p><b>2. Take the black king.</b> Tap a white piece, then a marked square. The shortest capture earns <b>3 points</b>, even if it takes all three dice. Each extra move costs one point, down to 1.</p>
  <p><b>3. Beat the clock.</b> You have 60 seconds. One attempt per puzzle. Run out of moves without taking the king and you score zero. The next puzzle starts immediately.</p>
  <small>Perfect counts shortest captures. Accuracy is the share of completed puzzles you solved. Efficiency compares your points with 3 per captured king.</small>

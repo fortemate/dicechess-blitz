@@ -8,19 +8,37 @@ async function openHome(page: Page, url = '/') {
   await expect(page.locator('#example')).toBeVisible()
 }
 
-async function expectCapture(page: Page) {
+async function expectCapture(page: Page, from = 'f3', target = 'f7') {
   await expect(page.locator('.examplePoints')).toHaveText('+3')
   await expect(page.locator('.examplePoints')).toBeVisible()
   await expect(page.locator('.king .piece')).toHaveCSS('opacity', '0')
-  const square = page.locator('[data-square=f7]')
+  const square = page.locator(`[data-square=${target}]`)
   const king = (await square.boundingBox())!
-  const rook = (await page.locator('[data-square=f3] .piece').boundingBox())!
-  expect(Math.abs(rook.x + rook.width / 2 - king.x - king.width / 2)).toBeLessThan(2)
-  expect(Math.abs(rook.y + rook.height / 2 - king.y - king.height / 2)).toBeLessThan(2)
+  const piece = (await page.locator(`[data-square=${from}] .piece`).boundingBox())!
+  expect(Math.abs(piece.x + piece.width / 2 - king.x - king.width / 2)).toBeLessThan(2)
+  expect(Math.abs(piece.y + piece.height / 2 - king.y - king.height / 2)).toBeLessThan(2)
   const light = await page
     .locator('[data-square=d3]')
     .evaluate((el) => getComputedStyle(el).backgroundColor)
-  await expect(page.locator('[data-square=f3]')).toHaveCSS('background-color', light)
+  await expect(page.locator(`[data-square=${from}]`)).toHaveCSS('background-color', light)
+}
+
+// Check the arrowhead itself. A correct hint can still accompany a stale arrow.
+async function expectArrow(page: Page, from: string, to: string) {
+  await expect(page.locator('.origin')).toHaveAttribute('data-square', from)
+  await expect(page.locator('.route')).toHaveCSS('opacity', '1')
+  const geometry = await page.locator('.arrow').evaluate((node, target) => {
+    const arrow = node as SVGGraphicsElement
+    const tip = new DOMPoint(0, 0).matrixTransform(arrow.getScreenCTM()!)
+    const square = document.querySelector(`[data-square=${target}]`)!.getBoundingClientRect()
+    const dx = (tip.x - square.left) / square.width - 0.5
+    const dy = (tip.y - square.top) / square.height - 0.5
+    const layer = (selector: string) =>
+      Number(getComputedStyle(document.querySelector(selector)!).zIndex)
+    return { distance: Math.hypot(dx, dy), visible: layer('.route') > layer('#exampleTo') }
+  }, to)
+  expect(geometry.visible).toBe(true)
+  expect(geometry.distance).toBeLessThan(0.56)
 }
 
 test('the example loops without starting a round or awarding real points', async ({ page }) => {
@@ -36,11 +54,39 @@ test('the example loops without starting a round or awarding real points', async
   await expect(page.locator('.route')).toHaveCSS('opacity', '0')
   await page.clock.runFor(1)
   await expect(hint).toHaveText('Tap the black king.')
-  await expect(page.locator('.route')).toHaveCSS('opacity', '1')
+  await expectArrow(page, 'f3', 'f7')
   await page.clock.runFor(2379)
   await expect(page.locator('.examplePoints')).toBeHidden()
   await page.clock.runFor(1)
   await expectCapture(page)
+  await page.clock.runFor(1399)
+  await expect(hint).toHaveText('Shortest capture!')
+  await page.clock.runFor(1)
+  await expect(hint).toHaveText('Two queen dice.')
+  await page.clock.runFor(1220)
+  await expectArrow(page, 'd4', 'd7')
+  await page.clock.runFor(1550)
+  await expect(hint).toHaveText('Same queen again!')
+  await expect(page.locator('#exampleDice .used')).toHaveCount(1)
+  await expect(page.locator('[data-square=d4]')).toHaveAttribute('data-piece', ' ')
+  await expect(page.locator('[data-square=d7]')).toHaveAttribute('data-piece', 'Q')
+  await page.clock.runFor(1000)
+  await expectArrow(page, 'd7', 'f7')
+  await page.clock.runFor(1550)
+  await expectCapture(page, 'd7')
+  await page.clock.runFor(1400 + 1220)
+  await expectArrow(page, 'c1', 'b1')
+  await page.clock.runFor(2550)
+  await expectArrow(page, 'd2', 'c1')
+  await expect(page.locator('.freed')).toHaveAttribute('data-square', 'c1')
+  await page.clock.runFor(2550)
+  await expectArrow(page, 'd1', 'd8')
+  await expect(page.locator('.freed')).toHaveAttribute('data-square', 'd2')
+  await expect(page.locator('[data-square=b1]')).toHaveAttribute('data-piece', 'R')
+  await expect(page.locator('[data-square=c1]')).toHaveAttribute('data-piece', 'B')
+  await expect(page.locator('#exampleDice .used')).toHaveCount(2)
+  await page.clock.runFor(1550)
+  await expectCapture(page, 'd1', 'd8')
   await page.clock.runFor(1399)
   await expect(hint).toHaveText('Shortest capture!')
   await page.clock.runFor(1)
@@ -61,15 +107,15 @@ test('the player can take over, pause and start Play mid-capture', async ({ page
   await expect(page.locator('#examplePause')).toHaveAccessibleName('Resume example')
   await expect(page.locator('.route')).toHaveCSS('opacity', '1')
   await press('#examplePause')
-  await press('#exampleRook')
+  await press('#exampleFrom')
   await page.clock.runFor(4000)
   await expect(page.locator('#exampleHint')).toHaveText('Tap the black king.')
-  await press('#exampleKing')
+  await press('#exampleTo')
   await page.clock.runFor(380)
   await expectCapture(page)
   await page.clock.runFor(1400)
-  await press('#exampleDice button')
-  await press('#exampleKing')
+  await press('#exampleDice .current')
+  await press('#exampleTo')
   await page.clock.runFor(150)
   await press('#start')
   await expect(page.locator('#clock')).toHaveText('1:00')
@@ -81,6 +127,56 @@ test('the player can take over, pause and start Play mid-capture', async ({ page
   await expect(page.locator('.king .piece')).toHaveCSS('opacity', '1')
 })
 
+test('either queen die starts a manual sequence and Play cancels the last move', async ({
+  page,
+}) => {
+  await openHome(page)
+  await page.locator('#verify').uncheck()
+  await page.clock.runFor(5380)
+  const dice = page.getByRole('button', { name: 'Select the example queen' })
+  await expect(dice).toHaveCount(2)
+  await dice.first().press('Enter')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(380)
+  await expect(page.locator('#exampleFrom')).toBeFocused()
+  await expect(dice).toHaveCount(1)
+  await page.clock.runFor(7999)
+  await expect(page.locator('#exampleHint')).toHaveText('Same queen again!')
+  await dice.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(380)
+  await expectCapture(page, 'd7')
+  // One millisecond before the end of the last queen slide.
+  await page.clock.runFor(1400 + 2770 + 2550 + 2549)
+  await expect(page.locator('#exampleHint')).toHaveText('Take the king.')
+  await expect(page.locator('.examplePoints')).toBeHidden()
+  await page.locator('#start').click()
+  // Advance past the last animation frame at the 22-second boundary.
+  await page.clock.runFor(22100)
+  await expect(page.locator('body')).not.toHaveAttribute('data-example')
+  await expect(page.locator('#board .freed, #board .origin')).toHaveCount(0)
+  await expect(page.locator('#points')).toHaveText('0')
+  await expect(page.locator('#clock')).toHaveText('0:38')
+})
+
+test('a focused die remains usable when the example changes automatically', async ({ page }) => {
+  await openHome(page)
+  const current = page.locator('#exampleDice .current')
+  await current.focus()
+  await page.clock.runFor(5379)
+  await expect(current).toBeFocused()
+  await page.clock.runFor(1)
+  await expect(current).toHaveAccessibleName('Select the example queen')
+  await expect(current).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#exampleTo')).toBeFocused()
+  await expectArrow(page, 'd4', 'd7')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(380)
+  await expect(page.locator('#exampleFrom')).toBeFocused()
+  await expect(page.locator('#exampleHint')).toHaveText('Same queen again!')
+})
+
 test('reduced motion keeps the arrow and allows the example by keyboard', async ({ page }) => {
   await openHome(page)
   await page.clock.runFor(1700)
@@ -89,8 +185,8 @@ test('reduced motion keeps the arrow and allows the example by keyboard', async 
   await page.clock.runFor(12000)
   await expect(page.locator('.route')).toHaveCSS('opacity', '1')
   await expect(page.locator('#exampleHint')).toHaveText('Tap the white rook.')
-  await page.locator('#exampleRook').press('Enter')
-  const target = page.locator('#exampleKing')
+  await page.locator('#exampleFrom').press('Enter')
+  const target = page.locator('#exampleTo')
   await expect(target).toBeFocused()
   expect(await target.evaluate((el) => getComputedStyle(el, '::after').animationName)).toBe('none')
   await page.keyboard.press('Enter')
@@ -100,6 +196,12 @@ test('reduced motion keeps the arrow and allows the example by keyboard', async 
   await expect(page.locator('.examplePoints')).toHaveCSS('animation-name', 'none')
 })
 
+async function expectSquareBoard(screen: Page) {
+  const box = (await screen.locator('.mirror #board').boundingBox())!
+  expect(box.width).toBeGreaterThan(0)
+  expect(Math.abs(box.height - box.width)).toBeLessThan(1)
+}
+
 test('the offline spectator follows the station without running its own game', async ({ page }) => {
   await page.context().setOffline(true)
   await openHome(page, pathToFileURL('dist/Dice-Chess-Blitz.html').href)
@@ -108,12 +210,32 @@ test('the offline spectator follows the station without running its own game', a
   await page.locator('#openScreen').click()
   const screen = await popup
   await expect(screen.locator('.mirror')).toHaveAttribute('inert', '')
+  await expectSquareBoard(screen)
   await expect(screen.locator('.roll .die')).toHaveCount(3)
-  await page.locator('#exampleRook').click()
+  await page.locator('#exampleFrom').click()
   await expect(screen.locator('.details')).toContainText('Tap the black king.')
-  await page.locator('#exampleKing').click()
+  await page.locator('#exampleTo').click()
   await page.clock.runFor(380)
   await expectCapture(screen)
+  await page.clock.runFor(1400 + 2770)
+  await expect(screen.locator('.details')).toHaveText('2 moves · Same queen again!')
+  await expect(screen.locator('.roll .used')).toHaveCount(1)
+  await expect(screen.locator('[data-square=d7]')).toHaveAttribute('data-piece', 'Q')
+  await page.locator('#examplePause').click()
+  await page.clock.runFor(22000)
+  await expectArrow(screen, 'd7', 'f7')
+  await page.locator('#examplePause').click()
+  await page.clock.runFor(2550)
+  await expectCapture(screen, 'd7')
+  await page.clock.runFor(1400 + 2770 + 2550 + 1000)
+  for (const view of [page, screen]) {
+    await expectArrow(view, 'd1', 'd8')
+    await expect(view.locator('[data-square=c1]')).toHaveAttribute('data-piece', 'B')
+    await expect(view.locator('.freed')).toHaveAttribute('data-square', 'd2')
+  }
+  await expect(screen.locator('.roll .used')).toHaveCount(2)
+  await page.clock.runFor(1550)
+  await expectCapture(screen, 'd1', 'd8')
   await expect(screen.locator('.timer')).toHaveText('1:00')
   await expect(screen.locator('.places .vacant')).toHaveCount(5)
   await page.locator('#start').click()
@@ -122,4 +244,5 @@ test('the offline spectator follows the station without running its own game', a
   await expect(screen.locator('.examplePoints')).toBeHidden()
   await expect(screen.locator('.details')).toContainText('0 pts')
   await expect(screen.locator('.phase')).toHaveText('Now playing')
+  await expectSquareBoard(screen)
 })

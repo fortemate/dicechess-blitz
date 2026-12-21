@@ -25,12 +25,20 @@ two matching dice. Each position gives you one attempt. Capture the black king
 to score. If you run out of legal moves first, you score zero. Both outcomes
 immediately draw the next position.
 
-Watch the home screen or try the example yourself. Tap the white rook on f3
-or its matching die, then tap the black king on f7. The example shows **+3**
-for the shortest capture. It never starts the clock, draws a puzzle or saves a score.
-Choose **Play** at any point to start a fresh round. Pause the example with
-the pause button. With reduced motion enabled, the arrow stays still until
-you try the move.
+Watch the three examples on the home screen or try the moves yourself.
+
+1. The rook goes straight from f3 to the black king on f7.
+2. Two queen dice let the same queen move from d4 to d7 and then capture on f7.
+3. The rook moves from c1 to b1. The bishop takes the vacated square on c1,
+   clearing the way for the queen to capture from d1 on d8.
+
+Each shows **+3** for a shortest capture. Tap the highlighted piece or die,
+then the destination. You have eight seconds to continue a move yourself
+before the demonstration resumes. Pause keeps the current step available.
+With reduced motion, you can step through the examples by hand.
+
+Choose **Play** at any time for a fresh round. The examples never start the
+clock, draw a puzzle or save a score.
 
 ## Install on your phone
 
@@ -271,7 +279,8 @@ We used the engine to verify that the original roll allowed a king capture.
 We also replayed the player's actual moves to confirm they completed a legal
 turn without taking the king. The game continued after that turn.
 The catalog contains only the board and dice.
-The [rook example](src/puzzles.ts) appears only on the home screen.
+The [rook example](src/puzzles.ts) stays outside the scored draw. The other
+two [examples](src/examples.ts) use fixed layouts from the catalog.
 
 White always moves. For games where Black rolled, we swapped the colors
 and flipped the ranks. We excluded castling rights, en passant and any
@@ -378,8 +387,9 @@ choose **Open spectator screen**, move the new window to the second display and
 use its fullscreen button. Allow pop-ups if prompted. **Play on one screen**
 works without a second monitor. To leave, choose **Booth on → Exit booth mode**.
 
-- While the station is idle, the spectator screen follows the same example.
-  Visitors can try the capture without entering the local top five.
+- While the station is idle, both screens cycle through the same three
+  examples. The spectator follows the station's moves, dice and hints.
+  Visitors can try the captures without entering the local top five.
 - Each visitor enters a public nickname (up to 12 characters) or skips it for
   a guest name. The timer only starts after confirmation. The result screen
   offers **Next player** and returns home automatically after 10 seconds.

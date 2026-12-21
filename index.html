@@ -128,31 +128,24 @@
         <div class="frame">
           <fieldset id="board" aria-label="White to move"></fieldset>
           <svg class="route" viewBox="0 0 800 800" aria-hidden="true">
-            <path
-              stroke="#211d42"
-              stroke-width="14"
-              d="M550 491V252"
-              stroke-linecap="round"
-              stroke-dasharray="14 27"
-            />
-            <path
-              fill="#ffdb48"
-              stroke="#211d42"
-              stroke-width="6"
-              stroke-linejoin="round"
-              d="M550 204 515 256 550 246 585 256Z"
-            />
+            <g stroke="#211d42">
+              <path
+                class="shaft"
+                stroke-width="14"
+                stroke-linecap="round"
+                stroke-dasharray="14 27"
+              />
+              <path
+                class="arrow"
+                fill="#ffdb48"
+                stroke-width="6"
+                stroke-linejoin="round"
+                d="M0 0 -52 -35 -42 0 -52 35Z"
+              />
+            </g>
           </svg>
-          <button
-            id="exampleRook"
-            class="exampleTarget"
-            aria-label="Example: tap the white rook on f3"
-          ></button>
-          <button
-            id="exampleKing"
-            class="exampleTarget"
-            aria-label="Example: capture the black king on f7"
-          ></button>
+          <button id="exampleFrom" class="exampleTarget"></button>
+          <button id="exampleTo" class="exampleTarget"></button>
           <span class="examplePoints" aria-hidden="true"></span>
         </div>
         <div id="flash" aria-hidden="true"></div>

@@ -102,11 +102,21 @@ export class Spectator {
     })
     this.doc!.querySelector('.places')!.replaceChildren(...places(rows))
   }
+  private mirrorBoard(doc: Document, dice?: string) {
+    doc.querySelector('.mirror')!.replaceChildren(document.querySelector('.frame')!.cloneNode(true))
+    const roll = doc.querySelector('.roll')!
+    roll.replaceChildren()
+    if (dice) {
+      for (const die of document.querySelectorAll(dice)) roll.append(die.cloneNode(true))
+    }
+  }
   example(step: string, message: string) {
     if (!this.active) return
     const doc = this.doc!
+    // Copy the new position once per move. Both windows then animate the same frame.
+    if (step === 'pick' || step === 'still') this.mirrorBoard(doc, '#exampleDice .die')
     doc.body.dataset.example = step
-    doc.querySelector('.details')!.textContent = 'Example · ' + message
+    doc.querySelector('.details')!.textContent = message
   }
   update(rows: readonly Standing[], name: string, game?: Game) {
     if (!this.active) return
@@ -114,22 +124,17 @@ export class Spectator {
     const get = (s: string) => doc.querySelector<HTMLElement>(s)!
     delete doc.body.dataset.example
     doc.body.dataset.state = document.body.dataset.state
-    get('.mirror').replaceChildren(document.querySelector('.frame')!.cloneNode(true))
     if (!game || game.result) {
       this.standings(rows)
     }
-    const roll = get('.roll')
-    roll.replaceChildren()
-    if (!game?.result) {
-      const selector = game ? '#dice .die' : '#exampleDice .die'
-      for (const die of document.querySelectorAll(selector)) roll.append(die.cloneNode(true))
-    }
+
     get('.entrant').textContent = game ? name : 'Beat the clock!'
     if (!game) {
       get('.phase').textContent = 'Up next'
       get('.timer').textContent = '1:00'
       return
     }
+    this.mirrorBoard(doc, game.result ? undefined : '#dice .die')
     get('.phase').textContent = game.result ? 'Final score' : 'Now playing'
     get('.timer').textContent = game.result ? '✓' : document.querySelector('#clock')!.textContent
     get('.details').textContent =

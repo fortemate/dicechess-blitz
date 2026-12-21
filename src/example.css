@@ -61,23 +61,34 @@ body[data-example] {
     border-width: 2px;
     box-shadow: 0 3px var(--ink);
   }
-  :is(#exampleDice, .roll) .die:first-child {
+  :is(#exampleDice, .roll) .die.current {
     background: #ffec96;
+  }
+  #exampleDice .die.used:after {
+    position: absolute;
+    height: 7%;
   }
   .exampleTarget {
     display: block;
     position: absolute;
-    left: 62.5%;
     width: 12.5%;
     height: 12.5%;
     z-index: 4;
     outline-offset: -3px;
   }
-  #exampleRook {
-    top: 62.5%;
+  .freed {
+    background: #a5edd0;
   }
-  #exampleKing {
-    top: 12.5%;
+  .freed:before {
+    content: '';
+    position: absolute;
+    inset: 8%;
+    border: 2px dashed #30655e;
+    border-radius: 16%;
+  }
+  /* Keep short arrows above the highlighted destination. */
+  .route {
+    z-index: 5;
   }
   .origin .piece {
     z-index: 3;
@@ -86,20 +97,30 @@ body[data-example] {
 .frame {
   container-type: inline-size;
 }
-[data-example='rook'] .origin,
+[data-example='pick'] .origin,
 [data-example='still'] .origin {
   background: #ffec96;
 }
-[data-example='rook'] .route {
+[data-example='pick'] .route {
   opacity: 0;
 }
-[data-example='king'] .origin:before {
+[data-example='aim'] .origin:before {
   content: '';
   position: absolute;
   inset: 4%;
   border: 2px solid var(--ink);
   border-radius: 16%;
   background: #76e6b2;
+}
+[data-example='aim'] .frame:not(.capture) #exampleTo {
+  background: #ffde54;
+}
+[data-example='aim'] .frame:not(.capture) #exampleTo:before {
+  content: '';
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background: #27204666;
 }
 .exampleTarget:after {
   content: '';
@@ -113,20 +134,20 @@ body[data-example] {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-example='rook'] :is(#exampleDice, .roll) .die:first-child {
+  [data-example='pick'] :is(#exampleDice, .roll) .die.current {
     animation: dieLift 0.48s 0.22s;
   }
-  [data-example='rook'] #exampleRook:after {
-    animation: exampleTap 0.55s 1.27s;
+  [data-example='pick'] #exampleFrom:after {
+    animation: exampleTap 0.55s var(--pick-delay);
   }
-  [data-example='king'] #exampleKing:after {
-    animation: exampleTap 0.55s 1.62s;
+  [data-example='aim'] #exampleTo:after {
+    animation: exampleTap 0.55s var(--aim-delay);
   }
-  [data-example='capture'] .origin .piece {
-    animation: rookCapture 0.38s ease-in-out;
+  [data-example='move'] .origin .piece {
+    animation: exampleMove var(--travel-time) ease-in-out;
   }
-  [data-example='capture'] .king .piece {
-    animation: kingTaken 0.38s;
+  [data-example='move'] .capture .king .piece {
+    animation: kingTaken var(--travel-time);
   }
   [data-example='score'] .examplePoints {
     animation: exampleAward 0.23s ease-out;
@@ -149,23 +170,23 @@ body[data-example] {
     transform: scale(1.38);
   }
 }
-:is([data-example='capture'], [data-example='score']) {
+:is([data-example='move'], [data-example='score']) {
   .route,
-  .king:after,
-  .king .piece {
+  .capture .king:after,
+  .capture .king .piece {
     opacity: 0;
   }
-  .king {
+  .capture .king {
     background: #79e5b6;
   }
   .origin .piece {
-    /* Move up four ranks, relative to the cell, even when the board resizes. */
-    top: calc(6% - 400%);
+    left: calc(6% + var(--travel-x));
+    top: calc(6% + var(--travel-y));
   }
-  :is(#exampleDice, .roll) .die:first-child {
+  :is(#exampleDice, .roll) .die.current {
     opacity: 0.45;
   }
-  :is(#exampleDice, .roll) .die:first-child:after {
+  :is(#exampleDice, .roll) .die.current:after {
     content: '';
     position: absolute;
     width: 110%;
@@ -175,8 +196,9 @@ body[data-example] {
     z-index: 2;
   }
 }
-@keyframes rookCapture {
+@keyframes exampleMove {
   from {
+    left: 6%;
     top: 6%;
   }
 }
