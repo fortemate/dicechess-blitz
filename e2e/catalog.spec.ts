@@ -16,11 +16,14 @@ test('the queen example shows the dice and links to the original black turn only
   await expect(page).toHaveURL(/\/catalog\/#2369$/)
   const dialog = page.getByRole('dialog', { name: 'Board 2,369 · 2 moves' })
   await expect(dialog).toBeVisible()
+  await expect(
+    dialog.getByRole('figure', { name: /White to move.*Black king on f7.*White queen on d4/ }),
+  ).toBeVisible()
   await expect(dialog.locator('[data-square]')).toHaveCount(64)
   await expect(dialog.locator('[data-square=d4] .piece.white')).toBeVisible()
   await expect(dialog.locator('[data-square=f7] .piece.black')).toBeVisible()
   await expect(
-    dialog.getByRole('img', { name: 'Roll: White bishop, White queen, White queen' }),
+    dialog.getByRole('figure', { name: 'Roll: White bishop, White queen, White queen' }),
   ).toBeVisible()
   await expect(dialog.locator('#turn')).toHaveText('Move 13 · Black')
   await expect(dialog.locator('#orientation')).toContainText('swaps colors')

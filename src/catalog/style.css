@@ -295,6 +295,7 @@ h2 {
   font-style: normal;
 }
 #roll {
+  margin: 0;
   gap: 6px;
 }
 #roll i {

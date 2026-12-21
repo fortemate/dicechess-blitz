@@ -71,7 +71,7 @@ function renderBoard(i: number) {
       const file = j >= 56 ? '<em>' + square[0] + '</em>' : ''
       if (c !== ' ') description.push(pieceLabel(c) + ' on ' + square)
       const shade = (j + Math.floor(j / 8)) % 2 ? 'dark' : ''
-      return `<div data-square="${square}" class="${c === 'k' ? 'king' : shade}">${rank}${file}${c === ' ' ? '' : piece(c)}</div>`
+      return `<div aria-hidden="true" data-square="${square}" class="${c === 'k' ? 'king' : shade}">${rank}${file}${c === ' ' ? '' : piece(c)}</div>`
     })
     .join('')
   board.setAttribute('aria-label', description.join(', '))
