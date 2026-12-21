@@ -220,18 +220,18 @@ test('a stale profile retries once with a fresh credential', async ({ page }) =>
 })
 
 test('the king die selects the white king for a direct capture', async ({ page }, info) => {
-  // Seed 2 opens with KPP, where only Kg3xg4 wins.
+  // Seed 353 opens board 12 with KNN, where only Kf4xe5 wins.
   await page.route('**/api/sessions', (route) =>
     route.fulfill({
       status: 201,
-      json: { ...session, seed: 2, version: route.request().postDataJSON().version },
+      json: { ...session, seed: 353, version: route.request().postDataJSON().version },
     }),
   )
   await page.goto('/')
   await page.locator('#start').click()
   const die = page.locator('[data-face=K]')
   await expect(die).toBeEnabled()
-  const target = page.locator('[data-square=g4]')
+  const target = page.locator('[data-square=e5]')
   if (info.project.use.hasTouch) {
     await die.tap()
     await target.tap()

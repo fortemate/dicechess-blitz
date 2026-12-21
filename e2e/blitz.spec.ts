@@ -14,17 +14,17 @@ test('miss, capture, expiry, leaderboard and replay', async ({ page }, info) => 
   const press = async (selector: string) =>
     info.project.use.hasTouch ? page.locator(selector).tap() : page.locator(selector).click()
   await press('#start')
-  await press('[data-square=h4]')
-  await press('[data-square=h1]')
+  await press('[data-square=g5]')
+  await press('[data-square=g1]')
   await expect(page.locator('.used')).toHaveCount(1)
   await expect(page.locator('#retry')).toHaveCount(0)
-  for (const sq of ['g3', 'f2', 'f2', 'e1']) await press('[data-square=' + sq + ']')
+  for (const sq of ['c1', 'b1', 'b1', 'a1']) await press('[data-square=' + sq + ']')
   await expect(page.locator('#flash')).toHaveText('+0')
   await expect(page.locator('#hint')).toContainText('Miss!')
   await expect(page.locator('.used')).toHaveCount(0)
   await expect(page.locator('#points')).toHaveText('0')
-  await press('[data-square=b5]')
-  await press('[data-square=c4]')
+  await press('[data-square=g6]')
+  await press('[data-square=f8]')
   await expect(page.locator('#points')).toHaveText('3')
   await solve(page)
   await expect(page.locator('#points')).toHaveText('6')
@@ -48,7 +48,7 @@ test('keyboard and automatic reset after a round', async ({ page }) => {
   await page.goto('/')
   await page.locator('#start').click()
   await expect(page.locator('#run')).toBeVisible()
-  await page.locator('[data-square=h4]').focus()
+  await page.locator('[data-square=g5]').focus()
   await page.keyboard.press('Enter')
   for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
@@ -107,8 +107,8 @@ test('standalone file plays without network, including help and licenses', async
   await page.keyboard.press('Escape')
   await page.locator('#accept').click()
   await page.locator('#start').click()
-  await page.locator('[data-square=h4]').click()
-  await page.locator('[data-square=h6]').click()
+  await page.locator('[data-square=g5]').click()
+  await page.locator('[data-square=g7]').click()
   await expect(page.locator('#points')).toHaveText('3')
 })
 test('the standalone build also stays local when served over HTTP', async ({ page }) => {
@@ -191,8 +191,8 @@ test('mixed captures, points and original kings-only records stay distinct after
   await expect(page.locator('#best')).toContainText('0 pts')
   await page.locator('#start').click()
   for (const [squares, award] of [
-    ['g3 f2 f2 e1 h4 h6', '+1'],
-    ['b5 b4 b4 c4', '+2'],
+    ['c1 b1 b1 a1 g5 g7', '+1'],
+    ['e1 d2 g6 f8', '+2'],
     ['d4 d5 d5 e6', '+3'],
   ]) {
     for (const sq of squares.split(' ')) await page.locator('[data-square=' + sq + ']').click()
@@ -224,11 +224,11 @@ test('board, move hints and headings stay accessible throughout a run', async ({
   await page.locator('#accept').click()
   await page.locator('#start').click()
   await expect(board.getByRole('button')).toHaveCount(64)
-  const rook = board.getByRole('button', { name: 'h4, white rook, playable' })
+  const rook = board.getByRole('button', { name: 'g5, white rook, playable' })
   await rook.click()
-  await expect(rook).toHaveAccessibleName('h4, white rook, playable, selected')
+  await expect(rook).toHaveAccessibleName('g5, white rook, playable, selected')
   await expect(page.getByRole('status')).toHaveText('Choose a highlighted square.')
-  await board.getByRole('button', { name: 'h6, black king, move here' }).click()
+  await board.getByRole('button', { name: 'g7, black king, move here' }).click()
   await expect(page.getByRole('status')).toHaveText('Perfect! +3 points')
   await expect(board.getByRole('button', { name: /selected|move here/ })).toHaveCount(0)
   await page.clock.fastForward(60100)

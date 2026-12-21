@@ -1,11 +1,11 @@
 // Fixed expectations for a real KKR opening. The rook can capture immediately
-// or leave the h-file target out of reach after spending its only die.
+// or leave the g-file target out of reach after spending its only die.
 export const opening = {
   seed: 592,
-  board: '8/4P3/7k/p2N4/P2P2NR/5PK1/1PP5/8 w - - 0 1 KKR',
-  capture: 'h4h6',
-  miss: ['h4h1', 'g3f2', 'f2e1'],
-  nextCapture: 'c4c3',
+  board: 'r1b1r3/pp4k1/3N3p/5PR1/5P2/8/PP2p2P/2K2B2 w - - 0 1 KKR',
+  capture: 'g5g7',
+  miss: ['g5g1', 'c1b1', 'b1a1'],
+  nextCapture: 'e5e7',
 } as const
 
 // Zero-based catalog indices at the opening, wave transitions and first repeat.

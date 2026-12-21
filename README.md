@@ -275,23 +275,31 @@ as long as a legal move remains, even if capturing the king has become impossibl
 
 ### Where the puzzles come from
 
-The [4,000 scored puzzles](src/positions.json) come from games between human players.
-We used the engine to verify that the original roll allowed a king capture.
-We also replayed the player's actual moves to confirm they completed a legal
-turn without taking the king. The game continued after that turn.
-The game stores only the board and dice for each puzzle.
+Each of the [4,000 scored puzzles](src/positions.json) comes from a different
+game between human players. Each game contains exactly one missed win across
+both sides. A miss means the roll allowed a legal king capture in one, two or
+three moves and the player completed the turn without taking the king.
+Several winning lines on the same roll count once. The replay cannot tell
+us why the player chose another move.
+
+We [replayed every roll](scripts/single-miss.ts) from the starting position
+through the final king capture, including forced passes. We matched the
+single missed turn to the board and dice in the catalog. We excluded direct
+captures by an adjacent bishop, rook or queen. Kings can still capture each
+other, including [in one move](https://blitz.fortemate.com/catalog/#12)
+or [in three](https://blitz.fortemate.com/catalog/#2406).
 
 The [interactive catalog](https://blitz.fortemate.com/catalog/) groups the boards by the
 fewest moves needed to capture the king. Select a tile, enter a board number or
 try [the two-queen-dice puzzle](https://blitz.fortemate.com/catalog/#2369).
 Use Left and Right to step through the deck. Up and Down stay in the same
-column within a difficulty group. Copy the address to share a board.
+column within a difficulty group. Copy the address to share a board. Board
+numbers refer to the current edition of the catalog.
 
 **Game history** opens a public replay on DiceChess.com in a new tab. Find the
 move number and color shown below the board. For example, board 2,369 comes
-from Black’s turn on move 13. The replay shows the original colors and may
-show player names. The 4,000 positions link to 3,454 distinct games. When
-more than one game matched, we chose one verified example.
+from Black’s turn on move 15. The replay shows the original colors and may
+show player names.
 
 Only the catalog page loads the [public replay references](src/catalog/replays.json).
 Each pair contains a game ID and a one-based turn number in the same order as
@@ -301,8 +309,8 @@ cannot silently change the links. The browser contacts DiceChess.com only
 when you follow a link. The game, offline file and PWA cache stay independent
 of these references.
 
-The [rook example](src/puzzles.ts) stays outside the scored draw. The other
-two [examples](src/examples.ts) use fixed layouts from the catalog.
+The three [animated examples](src/examples.ts) use fixed layouts outside
+the scored draw. They stay the same when the catalog changes.
 
 White always moves. For games where Black rolled, we swapped the colors
 and flipped the ranks. We excluded castling rights, en passant and any
@@ -318,7 +326,7 @@ one board, even with different dice. All 56 possible rolls appear.
 
 In a narrow two-move puzzle, at most one in twelve legal first moves leads
 to a shortest capture. Of the three-move puzzles, 450 roll one piece type,
-1,050 roll two and 100 roll three. The king can capture the opposing king
+1,103 roll two and 47 roll three. The king can capture the opposing king
 directly or clear a line for a rook, bishop or queen.
 
 The [wave](src/draw.ts) determines how often each pool appears in play.
