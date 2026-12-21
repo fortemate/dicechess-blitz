@@ -33,7 +33,7 @@ for (const offline of [false, true]) {
       const screen = await openScreen(page)
       await expect(page.locator('#verification')).toBeHidden()
       await expect(page.locator('#start')).toHaveText('Start game')
-      await expect(page.locator('#challenge')).toBeHidden()
+      await expect(page.getByRole('button', { name: /Daily Challenge/ })).toHaveCount(0)
       await expect(screen.locator('.mirror .cell')).toHaveCount(64)
       await expect(screen.locator('.mirror')).toHaveAttribute('inert', '')
       await page.locator('#start').click()

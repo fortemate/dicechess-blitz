@@ -131,7 +131,7 @@ test('Pages path works offline and Daily status reaches the server after reload'
       expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(
         base + 'sw.js',
       )
-      await page.locator('#challenge').click()
+      await page.goto(base + '#daily')
       await expect(page.locator('#dailyAction')).toHaveText('Start challenge')
     }
     expect(calls).toEqual([undefined, 'Bearer ' + token])

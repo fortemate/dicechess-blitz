@@ -1002,6 +1002,9 @@ summary {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  #start {
+    transform: none;
+  }
   * {
     animation: none !important;
     transition: none !important;

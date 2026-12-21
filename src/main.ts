@@ -2,7 +2,7 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource/anton/latin-400.css'
 import './style.css'
 import './booth.css'
-import { dailyHome, setupDaily, checkDaily } from './daily-ui.ts'
+import { setupDaily, checkDaily } from './daily-ui.ts'
 import { dailyRound, type DailyRound } from './daily-run.ts'
 import { Booth } from './booth-ui.ts'
 import { piece, pieceNames, icon, spark } from './art.ts'
@@ -55,7 +55,6 @@ const best = () => getRecords()[0]?.score ?? 0
 const now = () => performance.now()
 const icons: Record<string, string> = {
   booth: 'monitor',
-  challenge: 'calendar',
   dailyClose: 'close',
   start: 'play',
   again: 'retry',
@@ -216,7 +215,6 @@ function show(next: typeof state) {
 function home() {
   game = undefined
   daily = undefined
-  dailyHome(booth.active)
   online = undefined
   entry = undefined
   $('#start span').textContent = booth.active ? 'Start game' : 'Play'
@@ -566,4 +564,13 @@ $('#again').onclick = () => (daily ? startDaily(dailyRound(daily.set)) : play())
 $('#back').onclick = home
 home()
 setupInstall()
-setupDaily(startDaily, verify, (day) => showScores(false, undefined, day))
+setupDaily(
+  startDaily,
+  verify,
+  (day) => showScores(false, undefined, day),
+  () =>
+    state === 'home' &&
+    !booth.active &&
+    !$('main').inert &&
+    !document.querySelector('dialog[open]'),
+)

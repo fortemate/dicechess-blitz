@@ -8,7 +8,6 @@ import {
   type Preview,
 } from './daily-run.ts'
 import { site, standalone } from './online.ts'
-import { utcDayKey } from './daily.ts'
 
 const dialog = document.querySelector<HTMLDialogElement>('#dailyDialog')!
 const close = dialog.querySelector<HTMLButtonElement>('#dailyClose')!
@@ -17,26 +16,14 @@ const scores = dialog.querySelector<HTMLButtonElement>('#dailyBoard')!
 const date = dialog.querySelector('#dailyDate')!
 const info = dialog.querySelector('#dailyInfo')!
 const note = dialog.querySelector('#dailyNote')!
-const button = document.querySelector<HTMLButtonElement>('#challenge')!
-const caption = button.querySelector('small')!
 const pages = location.origin === 'https://fortemate.github.io'
 const url = site + '/#daily'
 type Start = (run: DailyRound) => void
 let revision = 0
-let completed: { day: string; score: number } | undefined
+let receiptDay: string | undefined
 
 function displayDay(day: string) {
   return new Date(day).toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
-}
-
-let rollover = 0
-function refresh() {
-  clearTimeout(rollover)
-  const now = Date.now()
-  if (completed?.day === utcDayKey(now)) {
-    caption.textContent = completed.score + (completed.score === 1 ? ' pt today' : ' pts today')
-    rollover = window.setTimeout(refresh, Date.parse(completed.day) + 86_400_000 - now)
-  } else caption.textContent = 'First try counts'
 }
 
 function show(message: string, detail = '', label = 'Got it', click = () => dialog.close()) {
@@ -107,10 +94,6 @@ function describe(start: Start, status: Preview) {
         status.missed +
         ' missed.'
       : 'Today’s attempt has ended without a verified score.'
-  if (status.state === 'finished') {
-    completed = { day: status.day, score: status.score }
-    refresh()
-  }
   const reset = 'New puzzles at midnight UTC.'
   if (!set) return show(message, reset)
   show(
@@ -139,7 +122,8 @@ async function openDaily(start: Start) {
     const status = await dailyPreview(controller.signal)
     if (dialog.open && revision === request) {
       describe(start, status)
-      scores.hidden = status.state !== 'finished'
+      receiptDay = status.state === 'finished' ? status.day : undefined
+      scores.hidden = !receiptDay
     }
   } catch {
     if (dialog.open && revision === request) unavailable(start, 'Could not load today’s challenge.')
@@ -148,17 +132,27 @@ async function openDaily(start: Start) {
   }
 }
 
-export function setupDaily(start: Start, verify: HTMLInputElement, board: (day: string) => void) {
+export function setupDaily(
+  start: Start,
+  verify: HTMLInputElement,
+  board: (day: string) => void,
+  canOpen: () => boolean,
+) {
   scores.onclick = () => {
-    if (!completed) return
+    if (!receiptDay) return
     dialog.close()
-    board(completed.day)
+    board(receiptDay)
   }
   close.onclick = () => dialog.close()
-  button.onclick = () => {
-    revision++
-    if (pages) return location.assign(url)
+  if (standalone) return
+
+  function openLink() {
+    if (location.hash !== '#daily') return
+    history.replaceState(null, '', location.pathname + location.search)
+    if (!canOpen()) return
+    if (pages) return location.replace(url)
     if (verify.checked) return openDaily(start)
+    revision++
     date.textContent = ''
     show(
       'Daily Challenge uses online verification.',
@@ -168,17 +162,8 @@ export function setupDaily(start: Start, verify: HTMLInputElement, board: (day: 
     )
     dialog.showModal()
   }
-  if (standalone) return
-  window.addEventListener('focus', refresh)
-  if (location.hash === '#daily' && !pages) {
-    history.replaceState(null, '', location.pathname + location.search)
-    button.click()
-  }
-}
-
-export function dailyHome(booth: boolean) {
-  button.hidden = booth || standalone
-  refresh()
+  window.addEventListener('hashchange', openLink)
+  openLink()
 }
 
 export async function checkDaily(run: DailyRound, current: () => boolean) {
@@ -191,13 +176,9 @@ export async function checkDaily(run: DailyRound, current: () => boolean) {
   }
   summary.textContent = 'Checking moves…'
   const verified = await run.finish(run.game)
-  if (verified) {
-    completed = { day: run.set.day, score: run.game.score }
-    refresh()
-  }
   if (!current()) return
   if (!verified) {
-    summary.textContent = 'Could not confirm score. Check Daily from home.'
+    summary.textContent = 'Could not confirm score. Reopen the Daily Challenge link to check.'
     return
   }
   summary.textContent = 'Verified · ' + displayDay(run.set.day)

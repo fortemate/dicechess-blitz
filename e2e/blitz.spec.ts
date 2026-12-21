@@ -68,10 +68,11 @@ test('Play, verification and the example board fit small screens', async ({ page
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const challenge = page.locator('#challenge')
-  await challenge.hover()
-  await expect(challenge).toHaveCSS('transform', 'none')
-  await expect(challenge).toHaveCSS('transition-duration', '0s')
+  const play = page.getByRole('button', { name: 'Play', exact: true })
+  await expect(page.locator('#home').getByText('Daily Challenge')).toHaveCount(0)
+  await play.hover()
+  await expect(play).toHaveCSS('transform', 'none')
+  await expect(play).toHaveCSS('transition-duration', '0s')
   for (const [width, height] of [
     [320, 568],
     [640, 320],
@@ -79,7 +80,7 @@ test('Play, verification and the example board fit small screens', async ({ page
     [800, 600],
   ]) {
     await page.setViewportSize({ width, height })
-    for (const selector of ['#start', '#challenge', '#verification', '#best', '#stage']) {
+    for (const selector of ['#start', '#verification', '#best', '#stage']) {
       await expect(page.locator(selector)).toBeInViewport({ ratio: 0.99 })
     }
     const board = await page.locator('#stage').boundingBox()
@@ -92,7 +93,7 @@ test('standalone file plays without network, including help and licenses', async
   await page.context().setOffline(true)
   await page.goto(pathToFileURL('dist/Dice-Chess-Blitz.html').href)
   await expect(page.locator('#verification')).toBeHidden()
-  await expect(page.locator('#challenge')).toBeHidden()
+  await expect(page.getByRole('button', { name: /Daily Challenge/ })).toHaveCount(0)
   await expect(page.locator('.cell')).toHaveCount(64)
   const die = page.locator('.brand img')
   await expect(die).toHaveAttribute('src', /^data:image\/svg\+xml;base64,/)
@@ -122,13 +123,14 @@ test('the standalone build also stays local when served over HTTP', async ({ pag
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.startsWith('/api/')) calls.push(request.url())
   })
-  await page.goto('/Dice-Chess-Blitz.html')
+  await page.goto('/Dice-Chess-Blitz.html#daily')
+  await expect(page.locator('#dailyDialog')).toBeHidden()
   await expect(page.locator('link[rel=manifest]')).toHaveCount(0)
   expect(
     await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length)),
   ).toBe(0)
   await expect(page.locator('#verification')).toBeHidden()
-  await expect(page.locator('#challenge')).toBeHidden()
+  await expect(page.getByRole('button', { name: /Daily Challenge/ })).toHaveCount(0)
   await page.locator('#scores').click()
   await expect(page.locator('.periods')).toHaveCount(0)
   await page.locator('#close').click()

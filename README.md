@@ -42,8 +42,9 @@ profile sync between storage containers or between sites.
 
 ## Daily Challenge
 
-Open [Daily Challenge](https://blitz.fortemate.com/#daily) to see whether
-your attempt is available without starting the clock. Everyone gets the same sequence. Choose
+The only game mode on the home screen is **Play**.
+Use the [Daily Challenge link](https://blitz.fortemate.com/#daily) to check
+your attempt without starting the clock. Everyone gets the same sequence. Choose
 **Start challenge** when ready. Each browser profile gets one scored attempt per
 UTC day. Leaving early uses the attempt. Only the server can confirm the result.
 The next challenge opens at midnight UTC.
@@ -65,9 +66,11 @@ Each square represents one puzzle. 🟩 earns three points, 🟨 two, 🟧 one a
 ⬜ zero. The link opens the challenge for the current UTC day. The text
 contains no moves, puzzle seed, profile credentials or link to a saved score.
 
-The GitHub Pages button opens the main site, where Daily runs. The standalone
-file and Booth Mode keep their offline controls. With verification turned off,
-opening Daily asks before going online and keeps regular Play local.
+The [GitHub Pages link](https://fortemate.github.io/dicechess-blitz/#daily)
+opens Daily on the main site. Reopen the link from home to check your score
+or practice. Opening `#daily` in the same tab cannot interrupt a round or
+Booth Mode. The standalone file ignores the link. With verification turned
+off, opening Daily asks before going online and keeps regular Play local.
 
 ## Share a result
 

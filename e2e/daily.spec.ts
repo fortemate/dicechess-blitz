@@ -12,6 +12,38 @@ const ready = { day, version, state: 'ready' }
 const attempt = { day, version, seed: 781, id, elapsed: 0 }
 const score = { score: 3, kings: 1, perfect: 1, skipped: 0, missed: 1 }
 
+test('the Daily link never interrupts regular play or a booth session', async ({ page }) => {
+  const calls: string[] = []
+  await page.route('**/api/**', (route) => {
+    calls.push(route.request().url())
+    return route.abort()
+  })
+  await page.goto('/?source=test')
+  const home = page.url()
+  await page.locator('#help').click()
+  await page.goto(home + '#daily')
+  await expect(page).toHaveURL(home)
+  await expect(page.locator('#dailyDialog')).toBeHidden()
+  await expect(page.locator('#modalTitle')).toHaveText('How to play')
+  await page.locator('#close').click()
+  await page.locator('#verify').uncheck()
+  await page.locator('#start').click()
+  await expect(page.locator('#run')).toBeVisible()
+  await page.goto(home + '#daily')
+  await expect(page).toHaveURL(home)
+  await expect(page.locator('#dailyDialog')).toBeHidden()
+  await expect(page.locator('#run')).toBeVisible()
+  await page.locator('#exit').click()
+  await page.locator('#accept').click()
+  await page.locator('#booth').click()
+  await page.locator('#accept').click()
+  await page.goto(home + '#daily')
+  await expect(page).toHaveURL(home)
+  await expect(page.locator('#dailyDialog')).toBeHidden()
+  await expect(page.locator('#start')).toHaveText('Start game')
+  expect(calls).toEqual([])
+})
+
 test('Daily preview, lost start response, private finish, sharing and local practice', async ({
   page,
 }) => {
@@ -56,7 +88,9 @@ test('Daily preview, lost start response, private finish, sharing and local prac
   await expect(action).toHaveText('Start challenge')
   await expect(page.locator('#dailyNote')).toContainText('Leaving')
   await page.locator('#dailyClose').click()
-  await page.locator('#challenge').click()
+  await expect(action).toBeHidden()
+  await page.goto('/#daily')
+  await expect(action).toBeVisible()
   await expect(action).toHaveText('Start challenge')
   expect(calls).toEqual(['/api/daily/status', '/api/daily/status'])
   await action.click()
@@ -88,16 +122,17 @@ test('Daily preview, lost start response, private finish, sharing and local prac
   await expect(page.locator('#share')).toBeHidden()
   await page.locator('#back').click()
   await expect(page.locator('#best')).toContainText('0 pts')
-  await expect(page.locator('#challenge')).toContainText('3 pts today')
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+  await expect(page.locator('#home')).not.toContainText('Daily Challenge')
   expect(calls).toHaveLength(6)
   await page.reload()
-  await page.locator('#challenge').click()
+  await page.goto('/#daily')
   await expect(action).toHaveText('Practice')
   await expect(page.locator('#dailyInfo')).toContainText('3 pts')
   await page.locator('#dailyBoard').click()
   await expect(page.locator('.postDaily')).toBeVisible()
   await page.locator('#close').click()
-  await page.locator('#challenge').click()
+  await page.goto('/#daily')
   await expect(action).toHaveText('Practice')
   await action.click()
   await expect(page.locator('#run h2')).toHaveText('Daily practice')
@@ -118,10 +153,9 @@ test('local preference and offline, stale, spent or incompatible challenges neve
     return route.fulfill({ json: { ...status, token } })
   })
   await page.goto('/')
-  const button = page.locator('#challenge')
   const action = page.locator('#dailyAction')
   await page.locator('#verify').uncheck()
-  await button.click()
+  await page.goto('/#daily')
   await expect(action).toHaveText('Check challenge')
   expect(calls).toHaveLength(0)
   await context.setOffline(true)
@@ -147,7 +181,7 @@ test('local preference and offline, stale, spent or incompatible challenges neve
     ['unavailable', version, 'version'],
   ]) {
     status = { day, state, version: v }
-    await button.click()
+    await page.goto('/#daily')
     await expect(page.locator('#dailyInfo')).toContainText(message)
     await action.click()
   }
@@ -212,7 +246,8 @@ test('Pages sends the player to the main site without forwarding its profile', a
   })
   await page.goto(pages)
   await page.evaluate((old) => localStorage.setItem('fortemate.blitz.player-1', old), id)
-  await page.locator('#challenge').click()
+  await expect(page.locator('#home')).not.toContainText('Daily Challenge')
+  await page.goto(pages + '#daily')
   await expect(page.locator('#dailyAction')).toHaveText('Start challenge')
   await expect(page).toHaveURL(site)
   expect(calls).toEqual([site + 'api/daily/status'])
@@ -356,7 +391,7 @@ test('a late Play session in another tab preserves the Daily profile and post', 
     const auth = route.request().headers().authorization
     sessions.push(auth)
     if (!auth) {
-      await page.locator('#challenge').dispatchEvent('click')
+      await page.goto('/#daily')
       await expect(page.locator('#dailyBoard')).toBeVisible()
     }
     await route.fulfill({
