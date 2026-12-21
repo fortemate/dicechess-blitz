@@ -25,8 +25,8 @@ import {
   type OnlineRun,
   type Proof,
 } from './online.ts'
-import { addBoards, editName } from './leaderboard.ts'
-import { topShare, type Standings, type DailyStandings, type Place } from './standings.ts'
+import { addBoards, addDailyBoard, editName } from './leaderboard.ts'
+import { topShare, type Standings, type Place } from './standings.ts'
 import { addInstallGuide, setupInstall } from './install.ts'
 import { offerShare } from './share.ts'
 import { startDeck } from './deck.ts'
@@ -394,7 +394,7 @@ async function verifyScore(run: OnlineRun, result: Result) {
   }
 }
 
-function updatePlaces(data: Standings | DailyStandings) {
+function updatePlaces(data: Standings) {
   if (!entry || state !== 'finish') return
   if (data.name) entry.name = data.name
   else entry.posted = false
@@ -403,7 +403,6 @@ function updatePlaces(data: Standings | DailyStandings) {
     $('#summary').textContent = 'Verified · ' + entry.name
     return
   }
-  if ('day' in data) return
   const today = data.today.find((row) => row.mine)
   const all = data.all.find((row) => row.mine)
   const line = (label: string, row: Place) =>
@@ -416,7 +415,7 @@ function updatePlaces(data: Standings | DailyStandings) {
 }
 
 $('#rankScore').onclick = () => {
-  if (daily) return showScores(false, undefined, daily.set.day)
+  if (daily) return showDailyScores(daily.set.day)
   const current = entry
   if (!current) return
   if (current.posted) return showScores(true)
@@ -514,7 +513,7 @@ function shortDate(date: number) {
   return new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }
 $('#best').onclick = $('#scores').onclick = () => showScores()
-function showScores(global = false, data?: Standings, day?: string) {
+function showScores(global = false, data?: Standings) {
   if (booth.active) return booth.scores()
   const records = getRecords()
   const current = records.length
@@ -538,7 +537,11 @@ function showScores(global = false, data?: Standings, day?: string) {
         .join('')}</ol></details>`
     : ''
   modal('Leaderboard', '<div id="personal">' + current + previous + '</div>')
-  addBoards($('#personal'), updatePlaces, global, data, day)
+  addBoards($('#personal'), updatePlaces, global, data)
+}
+function showDailyScores(day: string) {
+  modal('Daily leaderboard', '<div id="world" aria-live="polite"></div>')
+  addDailyBoard($('#world'), day)
 }
 async function play() {
   const main = $('main')
@@ -570,7 +573,7 @@ setupInstall()
 setupDaily(
   startDaily,
   verify,
-  (day) => showScores(false, undefined, day),
+  showDailyScores,
   () =>
     state === 'home' &&
     !booth.active &&

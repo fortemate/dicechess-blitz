@@ -1,4 +1,5 @@
 import './leaderboard.css'
+import { utcDayKey } from './daily.ts'
 import { efficiency } from './score.ts'
 import { DailyBoardClosed, dailyStandings, standings, standalone, type Proof } from './online.ts'
 import {
@@ -130,7 +131,7 @@ function render(
   rows: Place[],
   name: string | null,
   period: Period,
-  edit: () => void,
+  edited: Changed,
 ) {
   panel.innerHTML = `
     <div class="boardNote"><span></span><button type="button">Edit nickname</button></div>
@@ -155,7 +156,7 @@ function render(
   }
   const button = panel.querySelector('button')!
   button.hidden = !name
-  button.onclick = edit
+  if (name) button.onclick = () => editName(name, edited)
   const list = panel.querySelector<HTMLElement>('.leadersList')!
   const label = labels[period]
   list.querySelector('table')!.setAttribute('aria-label', label + ' leaderboard')
@@ -177,12 +178,12 @@ function render(
 function renderDaily(
   panel: HTMLElement,
   data: DailyStandings,
-  edit: () => void,
+  edited: Changed,
   posted: (next: DailyStandings) => void,
   onClosed: () => void,
 ) {
   const { day, rows, name, pending } = data
-  render(panel, rows, name, 'daily', edit)
+  render(panel, rows, name, 'daily', edited)
   const date = new Date(day).toLocaleDateString('en-GB', { timeZone: 'UTC', dateStyle: 'medium' })
   panel.querySelector('.boardNote span')!.textContent = date + ' · UTC'
   if (!pending) return
@@ -202,49 +203,24 @@ function renderDaily(
   panel.querySelector('.leadersList')!.before(post)
 }
 
-export function addBoards(
-  personal: HTMLElement,
-  changed: (data: Standings | DailyStandings) => void,
-  global: boolean,
-  initial?: Standings,
-  day?: string,
-) {
-  if (standalone) return
-  const choices = document.createElement('div')
-  choices.className = 'periods'
-  choices.setAttribute('role', 'group')
-  choices.setAttribute('aria-label', 'Leaderboard period')
-  choices.innerHTML =
-    '<button>Personal</button><button>Today</button><button>All time</button><button>Daily</button>'
-  personal.before(choices)
-  const panel = document.createElement('div')
-  panel.id = 'world'
-  panel.setAttribute('aria-live', 'polite')
-  personal.after(panel)
-  let current: 'personal' | Period = 'personal'
+function retry(panel: HTMLElement, reload: () => void) {
+  panel.innerHTML = '<p>Could not load scores.</p><button class="reloadScores">Try again</button>'
+  panel.querySelector('button')!.onclick = reload
+}
+
+export function addDailyBoard(panel: HTMLElement, day: string) {
   const now = Date.now()
-  let selectedDay = day && Date.parse(day) <= now && now < closesAt(day) ? day : undefined
-  let request = 0
+  let selectedDay = Date.parse(day) <= now && now < closesAt(day) ? day : undefined
   let expiry = 0
-  personal.closest('dialog')?.addEventListener(
+  let active = true
+  panel.closest('dialog')?.addEventListener(
     'close',
     () => {
+      active = false
       clearTimeout(expiry)
-      request++
     },
     { once: true },
   )
-  let snapshot = initial
-  const buttons = choices.querySelectorAll('button')
-  const periods = ['personal', 'today', 'all', 'daily'] as const
-  function edit(name: string | null) {
-    if (!name) return
-    editName(name, (updated) => {
-      snapshot = updated
-      changed(updated)
-      void load()
-    })
-  }
   function closed() {
     clearTimeout(expiry)
     selectedDay = undefined
@@ -253,59 +229,82 @@ export function addBoards(
     panel.querySelector('button')!.onclick = load
   }
   function displayDaily(data: DailyStandings) {
+    if (!active) return
     clearTimeout(expiry)
     const remaining = closesAt(data.day) - Date.now()
     if (selectedDay && remaining <= 0) return closed()
     if (remaining > 0 && remaining <= 2 * 86_400_000) expiry = window.setTimeout(closed, remaining)
-    renderDaily(
-      panel,
-      data,
-      () => edit(data.name),
-      (next) => {
-        snapshot = undefined
-        changed(next)
-        displayDaily(next)
-      },
-      closed,
-    )
+    renderDaily(panel, data, () => void load(), displayDaily, closed)
   }
   async function load() {
     clearTimeout(expiry)
+    if (selectedDay && Date.now() >= closesAt(selectedDay)) return closed()
+    panel.textContent = 'Loading scores…'
+    try {
+      displayDaily(await dailyStandings(selectedDay))
+    } catch (error) {
+      if (!active) return
+      if (error instanceof DailyBoardClosed) return closed()
+      retry(panel, load)
+    }
+  }
+  void load()
+}
+
+const playPeriods = ['personal', 'today', 'all'] as const
+type PlayPeriod = (typeof playPeriods)[number]
+
+export function addBoards(
+  personal: HTMLElement,
+  changed: Changed,
+  global: boolean,
+  initial?: Standings,
+) {
+  if (standalone) return
+  const choices = document.createElement('div')
+  choices.className = 'periods'
+  choices.setAttribute('role', 'group')
+  choices.setAttribute('aria-label', 'Leaderboard period')
+  const buttons = playPeriods.map((period) => {
+    const button = document.createElement('button')
+    button.textContent = period === 'personal' ? 'Personal' : labels[period]
+    button.onclick = () => select(period)
+    choices.append(button)
+    return { button, period }
+  })
+  personal.before(choices)
+  const panel = document.createElement('div')
+  panel.id = 'world'
+  panel.setAttribute('aria-live', 'polite')
+  personal.after(panel)
+  let request = 0
+  personal.closest('dialog')?.addEventListener('close', () => request++, { once: true })
+  let snapshot = initial
+  let snapshotDay = utcDayKey(Date.now())
+  async function select(period: PlayPeriod) {
     const revision = ++request
-    const period = current
+    for (const option of buttons)
+      option.button.setAttribute('aria-pressed', String(option.period === period))
+    personal.hidden = period !== 'personal'
+    panel.hidden = !personal.hidden
     if (period === 'personal') return
     panel.textContent = 'Loading scores…'
     try {
-      if (period === 'daily') {
-        if (selectedDay && Date.now() >= closesAt(selectedDay)) return closed()
-        const data = await dailyStandings(selectedDay)
-        if (revision === request) displayDaily(data)
-        return
-      }
-      const data = snapshot ?? (await standings())
+      // One response contains both Play periods. Reuse it only within the same UTC day.
+      const day = utcDayKey(Date.now())
+      const data = snapshot && snapshotDay === day ? snapshot : await standings()
       if (revision !== request) return
       snapshot = data
-      render(panel, data[period], data.name, period, () => edit(data.name))
-    } catch (error) {
-      if (revision !== request) return
-      if (error instanceof DailyBoardClosed) return closed()
-      panel.innerHTML =
-        '<p>Could not load scores.</p><button class="reloadScores">Try again</button>'
-      panel.querySelector('button')!.onclick = load
+      snapshotDay = day
+      render(panel, data[period], data.name, period, (updated) => {
+        snapshot = updated
+        changed(updated)
+        void select(period)
+      })
+    } catch {
+      if (revision === request) retry(panel, () => select(period))
     }
   }
-  function select(period: typeof current) {
-    current = period
-    for (const [i, button] of buttons.entries())
-      button.setAttribute('aria-pressed', String(periods[i] === current))
-    personal.hidden = current !== 'personal'
-    panel.hidden = !personal.hidden
-    void load()
-  }
-  buttons.forEach((button, i) => {
-    button.onclick = () => select(periods[i])
-  })
   const preferred = initial && !initial.today.some((row) => row.mine) ? 'all' : 'today'
-  if (day) select('daily')
-  else select(global ? preferred : 'personal')
+  void select(global ? preferred : 'personal')
 }
