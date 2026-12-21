@@ -284,9 +284,10 @@ us why the player chose another move.
 
 We [replayed every roll](scripts/single-miss.ts) from the starting position
 through the final king capture, including forced passes. We matched the
-single missed turn to the board and dice in the catalog. We excluded direct
-captures by an adjacent bishop, rook or queen. Kings can still capture each
-other, including [in one move](https://blitz.fortemate.com/catalog/#12)
+single missed turn to the board and dice in the catalog. We excluded rolls
+where an adjacent bishop, rook, queen or king could take the opposing king
+immediately, even if another piece could also win. Try a king capture
+[in two moves](https://blitz.fortemate.com/catalog/#1759)
 or [in three](https://blitz.fortemate.com/catalog/#2406).
 
 The [interactive catalog](https://blitz.fortemate.com/catalog/) groups the boards by the
@@ -326,8 +327,8 @@ one board, even with different dice. All 56 possible rolls appear.
 
 In a narrow two-move puzzle, at most one in twelve legal first moves leads
 to a shortest capture. Of the three-move puzzles, 450 roll one piece type,
-1,103 roll two and 47 roll three. The king can capture the opposing king
-directly or clear a line for a rook, bishop or queen.
+1,103 roll two and 47 roll three. The king can also clear a line for a rook,
+bishop or queen.
 
 The [wave](src/draw.ts) determines how often each pool appears in play.
 Array order is part of the browser and Worker replay version.
@@ -393,15 +394,16 @@ The analyzer turns Black's positions into White's by reversing ranks and
 swapping colours. It sorts the three rolled faces, including K. The
 `boardKey` groups horizontal reflections and rolls on the same board. Use it
 to pick at most one candidate per layout. Castling rights, en passant,
-reachable promotions and positions without a win are excluded.
+reachable promotions and positions without a win are excluded. The candidate
+filter also rejects a roll if the king can take the other king on the first move.
 
 - `distinctFaces` counts types on the dice. A king on a die can be unused.
 - `optimalLines` counts all shortest captures. `pieceOrders` and
   `capturePieces` give the distinct mover sequences and finishing types.
   Two legal knight destinations may lead to the same piece order.
 - `kingOpens` marks a shortest line where the white king vacates a ray for a
-  stationary rook, bishop or queen to capture. A direct king capture has K in
-  `capturePieces` and does not count as a clearance.
+  stationary rook, bishop or queen to capture. A line ending with the king
+  making the capture does not count as a clearance.
 - `optimalShare` measures how often a legal first move can still earn full
   points. Compare this within a tier, then balance rolls, finishing pieces
   and board density. Validate human difficulty with playtests.

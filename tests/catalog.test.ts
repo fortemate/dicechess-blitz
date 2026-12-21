@@ -47,7 +47,7 @@ test('verified board, roll and replay pairings stay in sync', () => {
   const pairs = puzzles.map((dfen, i) => [dfen, ...replays[i]])
   assert.equal(
     createHash('sha256').update(JSON.stringify(pairs)).digest('hex'),
-    'a69d55fc55d80cd66abce410f0210dba2c3eab23db0d15d6d10bdbce41aa3aca',
+    'aba96a8672c828549424ea7e17ce410a89c680a5316c2ecc79e245e8f786efb5',
   )
 })
 

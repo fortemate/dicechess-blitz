@@ -137,11 +137,13 @@ test('catalog sizes and three-move roll diversity are preserved', () => {
   assert.deepEqual(counts, [450, 1103, 47])
 })
 
-test('the king can take an adjacent king or reach it in three moves', () => {
-  const adjacent = catalog.direct.filter((dfen) => {
+test('no scored roll lets the king capture immediately', () => {
+  for (const dfen of puzzles) {
     const from = squares[cells(dfen).indexOf('K')]
-    return Object.hasOwn(position(dfen).moves, from + blackKingSquare(dfen))
-  })
-  assert.equal(adjacent.length, 12)
+    assert.equal(Object.hasOwn(position(dfen).moves, from + blackKingSquare(dfen)), false, dfen)
+  }
+})
+
+test('three-step king captures stay in the catalog', () => {
   assert.equal(catalog.triple.filter((dfen) => dfen.endsWith(' KKK')).length, 38)
 })

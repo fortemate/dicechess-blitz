@@ -58,13 +58,17 @@ export function candidate(raw: string) {
   const metrics = analyze(dfen, (line) => lines.push(line))
   if (metrics.hasPromotion) return { rejected: 'promotion' }
   if (!metrics.shortest) return { rejected: 'no-win' }
+  const patterns = motifs(dfen, lines, metrics.shortest)
+  if (metrics.shortest === 1 && patterns.capturePieces.includes('K')) {
+    return { rejected: 'immediate-king-capture' }
+  }
   return {
     dfen,
     boardKey,
     dice,
     distinctFaces: new Set(dice).size,
     ...metrics,
-    ...motifs(dfen, lines, metrics.shortest),
+    ...patterns,
     kingOpens: kingOpensLine(dfen, lines, metrics.shortest),
     optimalShare: metrics.optimalStarts / metrics.firstMoves,
     tier: difficulty(metrics),
