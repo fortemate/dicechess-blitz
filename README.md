@@ -7,6 +7,7 @@ Every puzzle comes from a real game. A player rolled these dice and could
 have taken the king, but the game went on. Can you spot the win?
 
 [Play Dice Chess Blitz](https://blitz.fortemate.com/) ·
+[Explore 4,000 missed wins](https://blitz.fortemate.com/catalog/) ·
 [GitHub Pages mirror](https://fortemate.github.io/dicechess-blitz/) ·
 [Open the standalone HTML](https://fortemate.github.io/dicechess-blitz/Dice-Chess-Blitz.html)
 
@@ -278,7 +279,28 @@ The [4,000 scored puzzles](src/positions.json) come from games between human pla
 We used the engine to verify that the original roll allowed a king capture.
 We also replayed the player's actual moves to confirm they completed a legal
 turn without taking the king. The game continued after that turn.
-The catalog contains only the board and dice.
+The game stores only the board and dice for each puzzle.
+
+The [interactive catalog](https://blitz.fortemate.com/catalog/) groups the boards by the
+fewest moves needed to capture the king. Select a tile, enter a board number or
+try [the two-queen-dice puzzle](https://blitz.fortemate.com/catalog/#2369).
+Use Left and Right to step through the deck. Up and Down stay in the same
+column within a difficulty group. Copy the address to share a board.
+
+**Game history** opens a public replay on DiceChess.com in a new tab. Find the
+move number and color shown below the board. For example, board 2,369 comes
+from Black’s turn on move 13. The replay shows the original colors and may
+show player names. The 4,000 positions link to 3,454 distinct games. When
+more than one game matched, we chose one verified example.
+
+Only the catalog page loads the [public replay references](src/catalog/replays.json).
+Each pair contains a game ID and a one-based turn number in the same order as
+the scored puzzles. The first turn is White’s first move, the second is Black’s.
+The [catalog test](tests/catalog.test.ts) pins each pairing so a reordered deck
+cannot silently change the links. The browser contacts DiceChess.com only
+when you follow a link. The game, offline file and PWA cache stay independent
+of these references.
+
 The [rook example](src/puzzles.ts) stays outside the scored draw. The other
 two [examples](src/examples.ts) use fixed layouts from the catalog.
 

@@ -26,7 +26,7 @@
   "scripts": {
     "dev": "vite",
     "analyze": "node scripts/report.ts",
-    "build": "tsc --noEmit && vite build && node scripts/prepare-site.mjs && node scripts/offline.mjs && node scripts/pwa.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/prepare-site.mjs && node scripts/offline.mjs && node scripts/pwa.mjs && vite build catalog --base ./ --outDir ../dist/catalog --emptyOutDir",
     "build:trees": "node scripts/build-trees.ts",
     "build:cloudflare": "npm run build:trees && node scripts/cloudflare.ts && cf deploy --prebuilt --dry-run",
     "check": "prettier --check . && npm test && npm run build",
