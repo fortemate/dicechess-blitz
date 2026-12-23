@@ -40,6 +40,7 @@ export async function setup(t, { legacy = false, beforeMissed = false } = {}) {
   if (!legacy && !beforeMissed) {
     await applyMissed(db)
     await migrate(db, '0006_daily_challenges')
+    await migrate(db, '0007_campaign_metrics')
   }
   return { mf, db }
 }

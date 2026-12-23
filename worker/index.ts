@@ -1,3 +1,4 @@
+import { metrics } from './metrics.ts'
 import { dailyLeaderboard, leaderboard } from './leaderboard.ts'
 import type { D1Database, RateLimit } from '@cloudflare/workers-types'
 import { type Score, validScore } from '../src/score.ts'
@@ -29,6 +30,7 @@ const dailyRoutes = new Set([
   '/api/daily/finish',
 ])
 const routes = new Set([
+  '/api/metrics',
   ...dailyRoutes,
   '/api/leaderboard/daily',
   ...boardRoutes,
@@ -52,6 +54,7 @@ async function post(request: Request, env: Env, path: string) {
   if (!(await limiter.limit({ key: path + ':' + key })).success) return reply(429)
   const body = await request.json().catch(() => null)
   if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400)
+  if (path === '/api/metrics') return metrics(env.RESULTS, body)
   if (legacy) return isScore(body) ? publish(body, env) : reply(400)
   return dispatch(request, env, path, body)
 }

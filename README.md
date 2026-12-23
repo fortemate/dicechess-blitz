@@ -101,6 +101,40 @@ show any recorded skips and omit the two new statistics. Local cards are marked 
 verified round, the server creates the card from the saved result. Either kind
 of card is unlisted, omits the profile and returns 404 after 30 days.
 
+## Campaign counts
+
+Use [a tagged link](https://blitz.fortemate.com/?utm_source=reddit&utm_medium=social&utm_campaign=chessvariants)
+for each community. See [supported source and campaign pairs](src/campaign.ts).
+An untagged Reddit referral counts under `reddit` if the browser supplies the host.
+The medium is for link compatibility only. Unknown labels never enter the counters.
+
+With online verification enabled, a visible campaign landing can send four small
+requests to `POST /api/metrics`. Each increments one UTC daily counter in D1.
+A visit means a page load, so refreshing starts another visit. Start means the
+first regular round actually opened. Finish means the results screen appeared,
+even if online verification failed. Replay means another round started after that
+finish. Each step counts at most once per page. Offline play, standalone files,
+Daily rounds and booth rounds send no events. Turning off verification stops
+further events. A landing can count before switching to Booth Mode.
+
+Counters contain no visitor IDs, IPs, scores, credentials, moves or raw URLs.
+The Worker uses the connection IP for rate limiting only. These client reports
+are estimates. Requests may be blocked, lost, or fabricated. Events can cross
+midnight. Never use them for rankings or as counts of unique people.
+
+Run this read-only report in the results database for a UTC date range.
+
+```sql
+SELECT campaign,
+  SUM(CASE WHEN event='visit' THEN total ELSE 0 END) AS visits,
+  SUM(CASE WHEN event='start' THEN total ELSE 0 END) AS starts,
+  SUM(CASE WHEN event='finish' THEN total ELSE 0 END) AS finishes,
+  SUM(CASE WHEN event='replay' THEN total ELSE 0 END) AS replays
+FROM campaign_metrics
+WHERE day BETWEEN ?1 AND ?2
+GROUP BY campaign;
+```
+
 ## Online verification
 
 **Play** and **Play again** use the same flow. With verification enabled, the
@@ -566,8 +600,9 @@ For production, provision a dedicated D1 database and apply
 [the session schema](migrations/0002_verified_runs.sql),
 [the leaderboard schema](migrations/0003_leaderboards.sql),
 [the score distribution](migrations/0004_score_distribution.sql),
-[missed attempts](migrations/0005_missed.sql) and
-[Daily Challenge](migrations/0006_daily_challenges.sql) before deploying.
+[missed attempts](migrations/0005_missed.sql),
+[Daily Challenge](migrations/0006_daily_challenges.sql) and
+[campaign counters](migrations/0007_campaign_metrics.sql) before deploying.
 Apply each file as a batch, keeping trigger bodies intact. Migration 0004
 backfills existing bests and preserves the previous index for rollback.
 Apply 0005 once. It adds a nullable `missed` column to `shared_results`

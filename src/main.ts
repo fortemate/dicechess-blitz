@@ -1,3 +1,5 @@
+import { campaignFor, funnel } from './campaign.ts'
+import { post as sendMetric } from './online.ts'
 import '@fontsource-variable/dm-sans'
 import '@fontsource/anton/latin-400.css'
 import './style.css'
@@ -53,6 +55,12 @@ const booth = new Booth(modal, home)
 const example = setupExample(drawExample, (phase, message) => booth.screen.example(phase, message))
 const verify = $<HTMLInputElement>('#verify')
 if (!standalone) configureVerification(verify)
+const campaign = campaignFor(location.search, document.referrer)
+const track = funnel((event) => {
+  if (!campaign || standalone || !verify.checked || !navigator.onLine || booth.active || daily)
+    return
+  void sendMetric('metrics', { campaign, event }).catch(() => {})
+})
 const best = () => getRecords()[0]?.score ?? 0
 const now = () => performance.now()
 const icons: Record<string, string> = {
@@ -269,6 +277,7 @@ function start(run?: OnlineRun) {
   $('#run h2').textContent = daily ? dailyTitle(daily) : 'Capture the king!'
   cursor = squares.indexOf(Object.keys(game.turn.moves)[0].slice(0, 2))
   show('run')
+  if (!daily && !booth.active) track('start')
   hint()
   tick()
   chime(440, 660)
@@ -461,6 +470,7 @@ function finish() {
       ? booth.result(result)
       : 'Local · ' + personalResult(result)
   show('finish')
+  if (!daily && !booth.active) track('finish')
   $('#rankScore').hidden = true
   $('#finalScore').textContent = String(result.score)
   $('#unit').textContent = result.score === 1 ? 'point' : 'points'
@@ -586,3 +596,13 @@ setupDaily(
     !$('main').inert &&
     !document.querySelector('dialog[open]'),
 )
+
+if (campaign && !standalone && verify.checked && navigator.onLine && location.hash !== '#daily') {
+  function visibleVisit() {
+    if (document.hidden) return
+    document.removeEventListener('visibilitychange', visibleVisit)
+    track('visit')
+  }
+  document.addEventListener('visibilitychange', visibleVisit)
+  visibleVisit()
+}
