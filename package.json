@@ -39,7 +39,7 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/dm-sans": "6.0.0",
     "@fontsource/anton": "6.0.0",
     "@fortemate/dicechess-engine": "0.19.3"
   },
