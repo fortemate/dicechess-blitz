@@ -320,6 +320,14 @@ h1 .spark:last-of-type {
   position: relative;
   flex: none;
 }
+/* Piece colors identify sides. Keep the board, overlays and dice consistent
+   on the station and its spectator display while the rest of the page adapts. */
+.frame,
+.die,
+#flash,
+#kingLabel .piece {
+  color-scheme: only light;
+}
 .frame {
   height: 100%;
   position: relative;
@@ -531,6 +539,12 @@ h2 {
   width: 1.4em;
   height: 1.4em;
   filter: none;
+}
+@media (prefers-color-scheme: dark) {
+  #kingLabel .piece {
+    background: var(--paper);
+    border-radius: 50%;
+  }
 }
 #scoreLabel .icon,
 #total .icon {
