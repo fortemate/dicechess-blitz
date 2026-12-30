@@ -30,7 +30,7 @@ body[data-example] {
     display: block;
     font-weight: 950;
     text-transform: uppercase;
-    color: #6042b3;
+    color: var(--link, #6042b3);
     font-size: 0.67em;
     letter-spacing: 0.13em;
   }
@@ -46,11 +46,11 @@ body[data-example] {
     height: 32px;
     border-radius: 50%;
     font-size: 13px;
-    background: #e2dcfa;
-    color: #544f75;
+    background: var(--raised, #e2dcfa);
+    color: var(--muted, #544f75);
   }
   #examplePause:hover {
-    background: #d4cbf9;
+    background: var(--hover, #d4cbf9);
   }
   #exampleDice {
     display: flex;

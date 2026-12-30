@@ -12,10 +12,10 @@
     margin: 0 0 16px;
   }
   strong {
-    color: #564182;
+    color: var(--muted, #564182);
   }
   small {
-    color: #544f75;
+    color: var(--muted, #544f75);
     display: block;
     font-size: 15px;
   }

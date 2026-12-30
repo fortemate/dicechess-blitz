@@ -1,4 +1,9 @@
 :root {
+  color-scheme: light dark;
+  --text: var(--ink);
+  --panel: var(--paper);
+  --outline: var(--ink);
+  --accent: var(--ink);
   --ink: #221e42;
   --paper: #fffdf6;
   --yellow: #ffdb48;
@@ -7,7 +12,7 @@
   font:
     500 16px 'DM Sans Variable',
     sans-serif;
-  color: var(--ink);
+  color: var(--text);
   background: #eeeaff;
 }
 * {
@@ -40,7 +45,7 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 button:focus-visible {
-  outline: 3px solid #5942d6;
+  outline: 3px solid var(--link, #5942d6);
   outline-offset: 5px;
 }
 button:disabled {
@@ -78,17 +83,17 @@ nav {
   gap: 15px;
 }
 .tool {
-  background: var(--paper);
+  background: var(--panel);
   height: 44px;
   padding: 0 17px;
   border-radius: 24px;
-  border: 2px solid;
+  border: 2px solid var(--outline);
   box-shadow: 0 3px var(--ink);
   font-size: 15px;
 }
 .tool:hover,
 .rank:first-child {
-  background: #ffefaf;
+  background: var(--hover, #ffefaf);
 }
 #sound,
 #close,
@@ -193,11 +198,11 @@ h1 .spark:last-of-type {
   width: 10%;
   height: 1.5%;
   bottom: 27%;
-  background: var(--ink);
+  background: var(--accent);
   border-radius: 8px;
   box-shadow:
-    -2cqw 2.4cqw var(--ink),
-    2cqw -2.4cqw var(--ink);
+    -2cqw 2.4cqw var(--accent),
+    2cqw -2.4cqw var(--accent);
 }
 .pitch {
   font-weight: 600;
@@ -225,6 +230,7 @@ h1 .spark:last-of-type {
 }
 .primary {
   background: var(--yellow);
+  color: var(--ink);
   width: min(82%, 350px);
   margin: 0 auto;
   border: 3px solid;
@@ -257,12 +263,12 @@ h1 .spark:last-of-type {
   margin: 6.5cqw auto 0;
   font-size: clamp(15px, 3.8cqw, 19px);
   font-weight: 700;
-  color: #544f75;
+  color: var(--muted, #544f75);
   gap: 0.45em;
   padding: 6px;
 }
 #best strong {
-  color: var(--ink);
+  color: var(--text);
   font-weight: 950;
 }
 #best .icon {
@@ -275,7 +281,7 @@ h1 .spark:last-of-type {
 }
 #verification {
   margin: 14px auto 0;
-  color: #544f75;
+  color: var(--muted, #544f75);
   font-size: clamp(14px, 3.8cqw, 17px);
 }
 #verification label {
@@ -285,10 +291,10 @@ h1 .spark:last-of-type {
   min-height: 34px;
   cursor: pointer;
   font-weight: 750;
-  color: var(--ink);
+  color: var(--text);
 }
 #verify {
-  accent-color: #5942d6;
+  accent-color: var(--link, #5942d6);
   width: 1.15em;
   height: 1.15em;
   margin: 0;
@@ -329,6 +335,7 @@ h1 .spark:last-of-type {
   color-scheme: only light;
 }
 .frame {
+  color: var(--ink);
   height: 100%;
   position: relative;
   border: clamp(3px, 0.3vw, 5px) solid var(--ink);
@@ -557,13 +564,13 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 .urgent {
-  color: #bf2846;
+  color: var(--alert, #bf2846);
 }
 .track {
   height: 14px;
-  border: 2px solid;
+  border: 2px solid var(--outline);
   border-radius: 14px;
-  background: white;
+  background: var(--raised, white);
   overflow: hidden;
   margin: 5cqw 4cqw 9cqw;
 }
@@ -579,6 +586,7 @@ h2 {
   justify-content: center;
 }
 .die {
+  color: var(--ink);
   position: relative;
   width: 20cqw;
   aspect-ratio: 1;
@@ -630,15 +638,15 @@ h2 {
   font-size: 4.7cqw;
   font-weight: 800;
   margin: 0;
-  color: #564182;
+  color: var(--muted, #564182);
 }
 .stats {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   row-gap: 2cqw;
   margin: 5cqw 2cqw 7cqw;
-  background: var(--paper);
-  border: 2px solid;
+  background: var(--panel);
+  border: 2px solid var(--outline);
   border-radius: 4cqw;
   box-shadow: 0 3px var(--ink);
   padding: 3cqw 0;
@@ -650,11 +658,11 @@ h2 {
   gap: 1cqw;
 }
 .stats div + div {
-  border-left: 2px solid #dfd7f5;
+  border-left: 2px solid var(--divider, #dfd7f5);
 }
 .stats div:nth-child(n + 4) {
   grid-column: span 3;
-  border-top: 2px solid #dfd7f5;
+  border-top: 2px solid var(--divider, #dfd7f5);
   padding-top: 2cqw;
   flex-direction: row;
   align-items: center;
@@ -666,7 +674,7 @@ h2 {
 }
 .stats > div:nth-child(n + 4) dd {
   font-size: 5.6cqw;
-  color: #564182;
+  color: var(--muted, #564182);
 }
 .stats dt {
   font-weight: 750;
@@ -680,12 +688,12 @@ h2 {
   margin: 0;
 }
 dialog {
-  background: var(--paper);
+  background: var(--panel);
   padding: 36px 32px;
   width: min(92vw, 455px);
-  border: 3px solid;
+  border: 3px solid var(--outline);
   border-radius: 26px;
-  color: var(--ink);
+  color: var(--text);
   box-shadow: 0 8px var(--ink);
 }
 dialog::backdrop {
@@ -729,11 +737,11 @@ td {
 }
 thead,
 .rank span {
-  color: #62577f;
+  color: var(--muted, #62577f);
   font-size: 0.85em;
 }
 .rank {
-  border-top: 1px solid #d5cfe9;
+  border-top: 1px solid var(--divider, #d5cfe9);
 }
 .rank b {
   font-size: 1.2em;
@@ -1021,7 +1029,7 @@ summary {
 }
 
 #content a {
-  color: #4a3294;
+  color: var(--link, #4a3294);
 }
 #content small {
   display: block;
@@ -1218,7 +1226,7 @@ summary {
   min-height: 44px;
 }
 .resultActions #share {
-  color: var(--ink);
+  color: var(--text);
   font-weight: 900;
 }
 #share .icon {
@@ -1232,7 +1240,7 @@ summary {
   border-radius: 12px;
   font: inherit;
   color: inherit;
-  background: #eeeaff;
+  background: var(--raised, #eeeaff);
 }
 #shareStatus {
   display: block;
@@ -1240,7 +1248,7 @@ summary {
   line-height: 1.5;
   font-weight: 750;
   font-size: 15px;
-  color: #564182;
+  color: var(--muted, #564182);
 }
 #copyLink {
   width: auto;
@@ -1251,7 +1259,7 @@ summary {
 
 #installation {
   border-radius: 14px;
-  background: #eeeaff;
+  background: var(--raised, #eeeaff);
   padding: 0 14px;
   summary {
     padding: 11px 0;
@@ -1262,16 +1270,42 @@ summary {
     padding-bottom: 10px;
   }
   [role='status'] {
-    color: #564182;
+    color: var(--muted, #564182);
     font-weight: 800;
   }
   button {
     background: var(--yellow);
+    color: var(--ink);
     border: 2px solid;
     border-radius: 12px;
     box-shadow: 0 3px var(--ink);
     width: 100%;
     min-height: 44px;
     margin-bottom: 14px;
+  }
+}
+
+/* The interface follows the system. Keep the artwork palette independent. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: var(--paper);
+    --muted: #c9c1e9;
+    --panel: #2b254c;
+    --raised: #403668;
+    --hover: #51448a;
+    --outline: #9385c7;
+    --divider: #594f80;
+    --accent: #bdaaff;
+    --link: #d3c3ff;
+    --alert: #ff998c;
+    background: #17142f;
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 48% 46%, #362d66 0%, transparent 76%),
+      radial-gradient(#443970 1px, transparent 1.3px) 0 0/20px 20px;
+  }
+  dialog::backdrop {
+    background: #0e0a25ad;
   }
 }
