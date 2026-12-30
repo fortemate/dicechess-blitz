@@ -1,12 +1,13 @@
 #booth[aria-pressed='true'] {
   background: var(--yellow);
+  color: var(--ink);
 }
 #openScreen {
   width: 100%;
-  background: #e7dfff;
+  background: var(--raised, #e7dfff);
 }
 #openScreen:hover {
-  background: #d7caff;
+  background: var(--hover, #d7caff);
 }
 #screenInfo {
   text-align: center;
@@ -22,8 +23,8 @@ label[for='nickname'] span {
 #nickname {
   width: 100%;
   border: 2px solid;
-  color: var(--ink);
-  background: #f4f0ff;
+  color: var(--text);
+  background: var(--raised, #f4f0ff);
   padding: 12px 16px;
   border-radius: 12px;
   font:
@@ -31,7 +32,7 @@ label[for='nickname'] span {
     sans-serif;
 }
 #nickname:focus-visible {
-  outline: 3px solid #8167ec;
+  outline: 3px solid var(--link, #8167ec);
   outline-offset: 2px;
 }
 #summary {
@@ -105,12 +106,13 @@ label[for='nickname'] span {
   font-size: 1.7cqw;
   padding: 0.55em;
   border-radius: 50%;
-  border: 2px solid;
-  background: var(--paper);
+  border: 2px solid var(--outline);
+  background: var(--panel);
   box-shadow: 0 2px var(--ink);
 }
 .expand:hover {
   background: var(--yellow);
+  color: var(--ink);
 }
 .mirror {
   position: relative;
@@ -207,13 +209,13 @@ body[data-state='run'] .phase {
   gap: min(0.55em, 1.15vh);
 }
 .places li {
-  border: max(2px, 0.46cqw) solid;
+  border: max(2px, 0.46cqw) solid var(--outline);
   border-radius: 2.6cqw;
   display: grid;
   align-items: center;
   grid-template-columns: 8cqw 1fr auto;
   gap: 2.2cqw;
-  background: var(--paper);
+  background: var(--panel);
   font-size: 4.65cqw;
   font-weight: 850;
   line-height: 1.25;
@@ -222,11 +224,12 @@ body[data-state='run'] .phase {
 }
 .places li:first-child:not(.vacant) {
   background: var(--yellow);
+  color: var(--ink);
 }
 .places li.vacant {
-  color: #6e638f;
+  color: var(--muted, #6e638f);
   box-shadow: none;
-  background: #f4f0ff;
+  background: var(--raised, #f4f0ff);
   border-style: dashed;
   font-weight: 600;
 }

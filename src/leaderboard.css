@@ -1,5 +1,5 @@
 #rankScore {
-  background: #e6dfff;
+  background: var(--raised, #e6dfff);
   padding: 0 5cqw;
   border: 2px solid;
   border-radius: 999px;
@@ -11,7 +11,7 @@
   fill: var(--yellow);
 }
 #rankScore:hover {
-  background: #d7caff;
+  background: var(--hover, #d7caff);
 }
 #rankScore:not([hidden]) + #again {
   margin-top: 0;
@@ -22,7 +22,7 @@
 .periods {
   display: flex;
   margin: 18px 0 5px;
-  background: #e9e3ff;
+  background: var(--raised, #e9e3ff);
   border: 2px solid;
   border-radius: 16px;
   padding: 3px;
@@ -36,6 +36,7 @@
   border-radius: 11px;
 }
 .periods button[aria-pressed='true'] {
+  color: var(--ink);
   background: var(--yellow);
   border-color: var(--ink);
   box-shadow: 0 2px var(--ink);
@@ -46,7 +47,7 @@
 #world > small {
   display: block;
   margin-top: 8px;
-  color: #62577f;
+  color: var(--muted, #62577f);
   font-size: 13px;
 }
 .boardNote {
@@ -69,6 +70,7 @@
   font-variant-numeric: tabular-nums;
 }
 .standing strong {
+  color: var(--ink);
   padding: 3px 9px;
   background: var(--yellow);
   border: 1.5px solid var(--ink);
@@ -81,7 +83,7 @@
 .boardNote button,
 .reloadScores,
 #withdraw {
-  color: #553e9c;
+  color: var(--link, #553e9c);
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 42px;
@@ -103,15 +105,15 @@
 .leadersList thead th {
   position: sticky;
   top: 0;
-  background: #ede8ff;
-  color: #534674;
+  background: var(--raised, #ede8ff);
+  color: var(--muted, #534674);
   padding: 8px 4px;
   z-index: 1;
 }
 .leadersList tbody th,
 .leadersList td {
   padding: 7px 4px;
-  border-top: 1px solid #e3dcf9;
+  border-top: 1px solid var(--divider, #e3dcf9);
 }
 .leadersList th:nth-child(2),
 .leadersList tbody th {
@@ -122,10 +124,10 @@
   line-height: 1.15;
 }
 .leadersList tr.mine {
-  background: #f3efff;
+  background: var(--raised, #f3efff);
 }
 .leadersList tr.mine th {
-  color: #513990;
+  color: var(--link, #513990);
 }
 .leadersList .outside > * {
   border-top: 2px dashed #9484ce;
@@ -148,6 +150,7 @@
   font-weight: 950;
 }
 .leadersList [data-medal] {
+  color: var(--ink);
   border-radius: 50%;
   border: 1.5px solid var(--ink);
 }
@@ -169,7 +172,7 @@
   width: 100%;
   padding: 12px;
   margin: 7px auto;
-  background: #eeeaff;
+  background: var(--raised, #eeeaff);
   border: 2px solid;
   border-radius: 12px;
   font: inherit;
@@ -178,12 +181,12 @@
 #nameDialog small {
   font-weight: 550;
   display: block;
-  color: #544f75;
+  color: var(--muted, #544f75);
 }
 #nameStatus:not(:empty) {
   display: block;
   margin-top: 12px;
-  color: #67448b;
+  color: var(--muted, #67448b);
   font-weight: 750;
 }
 #withdraw,
@@ -201,6 +204,7 @@
   margin: 20px auto 0;
 }
 .postDaily {
+  color: var(--ink);
   margin: 2px auto 14px;
   background: var(--yellow);
   border: 2px solid;

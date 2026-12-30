@@ -492,3 +492,32 @@ h2 {
     font-size: clamp(16px, 3vw, 23px);
   }
 }
+
+@media (prefers-color-scheme: dark) {
+  dialog {
+    background: #2b254c;
+    color: var(--paper);
+  }
+  dialog :focus-visible {
+    outline-color: #bdaaff;
+  }
+  .source {
+    border-color: #594f80;
+  }
+  #orientation {
+    color: #c9c1e9;
+  }
+  dialog button,
+  #sample,
+  #random,
+  input {
+    color: var(--paper);
+    background: #403668;
+    border-color: #9385c7;
+  }
+  dialog button:not(.pool):hover,
+  #sample:hover,
+  #random:hover {
+    background: #51448a;
+  }
+}

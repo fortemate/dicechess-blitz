@@ -38,7 +38,7 @@
 #card footer {
   font-size: 14px;
   line-height: 1.75;
-  color: #544f75;
+  color: var(--muted, #544f75);
 }
 #card footer a {
   color: inherit;
