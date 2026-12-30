@@ -250,6 +250,12 @@ h2 {
   border-radius: 50%;
   font-size: 20px;
 }
+/* Match the game's piece colors even when the browser darkens the dialog. */
+#board,
+#roll {
+  color-scheme: only light;
+  color: var(--ink);
+}
 #board {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
